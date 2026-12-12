@@ -1,0 +1,23 @@
+# ASTRON analysis settings (used with --config on analyze, discover, inject, compare).
+# Every key is optional; omitted keys keep the defaults shown here.
+# Unknown keys are rejected, so a typo cannot silently fall back to a default.
+# Never put tokens or passwords in this file: use environment variables.
+
+dq_policy: DEFAULT          # DEFAULT | EXCLUDE_NONZERO | INCLUDE_ALL
+threshold_sigma: 3.0        # detection threshold above the local background noise
+n_pixels: null              # minimum connected pixels; null = half the PSF core area (min 3)
+kernel_fwhm_px: null        # detection kernel FWHM; null = measured PSF FWHM
+background_box: null        # Background2D box size [px]; null = 1/8 of the shorter side, 8..64
+refine_background: true     # second background pass with detected sources masked
+measure_psf: true           # measure the FWHM from bright isolated stars
+deblend: true               # split blended sources
+
+anomaly:
+  min_snr: 5.0              # sources below this SNR are not ranked
+  seed: 42                  # fixed seed: the same input gives the same ranks
+  n_estimators: 200
+  top_n: 25                 # at most this many sources selected by rank
+  rank_threshold: 97.0      # ...and only if their ensemble percentile rank is at least this
+  sharp_ratio: 0.6          # FWHM/PSF below this flags SHARPER_THAN_PSF (artefact warning)
+  sharp_peak_ratio: 2.0     # or peak fraction/PSF above this
+  elongation_threshold: 4.0 # elongation above this flags HIGHLY_ELONGATED (selection reason)

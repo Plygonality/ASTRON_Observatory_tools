@@ -103,11 +103,18 @@ def cmd_validate(args):
     ds = open_dataset(args.file, adapter=args.adapter)
     issues = []
     if isinstance(ds, Observation):
-        issues = [i.__dict__ for i in list(ds.issues) + validate_observation(ds)]
+        seen = set()
+        for issue in list(ds.issues) + validate_observation(ds):   # adapters may already include the generic checks
+            key = (issue.severity, issue.code, issue.message)
+            if key not in seen:
+                seen.add(key)
+                issues.append(dict(issue.__dict__))
     errors = [i for i in issues if i["severity"] == "ERROR"]
+    warnings = [i for i in issues if i["severity"] == "WARNING"]
     _print({"file": args.file, "type": type(ds).__name__, "data_kind": ds.data_kind.value,
             "data_kind_note": getattr(ds, "data_kind_note", "") or ds.metadata.get("data_kind_note", ""),
-            "issues": issues, "status": "INVALID" if errors else "VALID_WITH_WARNINGS" if issues else "VALID"})
+            "issues": issues,
+            "status": "INVALID" if errors else "VALID_WITH_WARNINGS" if warnings else "VALID"})
     return 1 if errors else 0
 
 
@@ -361,7 +368,8 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--log-file", default=argparse.SUPPRESS, help="also write the log to this file")
     p = argparse.ArgumentParser(prog="astron", parents=[common],
                                 description="ASTRON - Astronomical Survey and Transient Research Observatory Network")
-    p.set_defaults(verbose=0, quiet=False, log_file=None)
+    # No p.set_defaults() for these: the action objects are shared with every
+    # subparser, so a default here would overwrite a flag given before the command.
     p.add_argument("--version", action="version", version=f"astron {__version__}")
     sp = p.add_subparsers(dest="command", metavar="COMMAND")
 
@@ -535,6 +543,9 @@ def main(argv: list[str] | None = None) -> int:
     if not getattr(args, "func", None):
         parser.print_help()
         return 0
+    for name, default in (("verbose", 0), ("quiet", False), ("log_file", None)):
+        if not hasattr(args, name):
+            setattr(args, name, default)
     setup_logging(-1 if args.quiet else args.verbose, args.log_file)
     import warnings
 
@@ -559,6 +570,14 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         print("Interrupted.", file=sys.stderr)
         return 130
+    except OSError as exc:  # includes requests/urllib3 connection errors
+        if args.verbose:
+            raise
+        name = type(exc).__name__
+        print(f"ERROR ({name}): {str(exc)[:400]}\n"
+              "If this is a network problem: check your internet connection, proxy or firewall, and the archive's "
+              "status page; then retry. Run with -v for the full traceback.", file=sys.stderr)
+        return 3
 
 
 if __name__ == "__main__":

@@ -156,7 +156,7 @@ class CandidateStore:
                          obs.observatory, obs.instrument, obs.filter_name, obs.data_kind.value,
                          S.DETECTED.value, ScientificClass.DETECTED_SIGNAL.value, now,
                          _f(r.get("anomaly_rank")), _f(r.get("snr")), str(r.get("rule_flags", "") or ""),
-                         str(r.get("selection_reason", "") or "")))
+                         str(r.get("selection_reasons", r.get("selection_reason", "")) or "")))
                     con.execute("INSERT INTO transitions (candidate_id, utc, from_status, to_status, actor, reason, evidence_ids) "
                                 "VALUES (?,?,?,?,?,?,?)",
                                 (cid, now, None, S.DETECTED.value, SOFTWARE, "Selected by the ASTRON pipeline.", "[]"))

@@ -35,6 +35,11 @@ def test_ids_are_stable_and_not_duplicated(store, epoch1_result):
     assert designation(150.0, 2.0).startswith("ASTRON-CAND J100000.00+0200")
 
 
+def test_selection_reasons_are_stored(store, epoch1_result):
+    stored = {c["candidate_id"]: c for c in (store.get(i) for i in store.list()["candidate_id"])}
+    assert stored and all(c["selection_reason"] for c in stored.values())
+
+
 def test_rows_cannot_be_deleted(store):
     for table in ("candidates", "transitions", "evidence"):
         with pytest.raises(sqlite3.DatabaseError), sqlite3.connect(store.path) as con:

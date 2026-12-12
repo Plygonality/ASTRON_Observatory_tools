@@ -26,7 +26,7 @@ from astron.reporting import figures
 from astron.reporting.document import Document
 
 KEY_COLUMNS = ["x_centroid", "y_centroid", "ra", "dec", "snr", "segment_flux", "aper_flux", "fwhm_over_psf",
-               "elongation", "anomaly_rank", "rule_flags", "selection_reason"]
+               "elongation", "anomaly_rank", "rule_flags", "selection_reasons"]
 
 
 def table_write(frame: pd.DataFrame, path: Path, fmt: str, meta: dict | None = None) -> Path:

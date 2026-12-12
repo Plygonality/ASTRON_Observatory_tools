@@ -39,6 +39,26 @@ def test_validate_and_inspect(capsys, small_fits):
     assert json.loads(out)["provenance"]["sha256"]
 
 
+def test_validate_reports_each_issue_once_and_info_is_not_a_warning(capsys, small_fits):
+    code, out = run(capsys, "validate", str(small_fits))
+    rep = json.loads(out)
+    keys = [(i["severity"], i["code"], i["message"]) for i in rep["issues"]]
+    assert len(keys) == len(set(keys))
+    if all(i["severity"] == "INFO" for i in rep["issues"]):
+        assert rep["status"] == "VALID"
+
+
+@pytest.mark.parametrize("argv", [["-q", "doctor"], ["doctor", "-q"], ["-v", "doctor"], ["doctor", "-vv"]])
+def test_global_flags_before_or_after_command(argv):
+    from astron.cli import build_parser
+
+    args = build_parser().parse_args(argv)
+    if "-q" in argv:
+        assert args.quiet is True
+    else:
+        assert args.verbose == argv[-1].count("v") if argv[0] == "doctor" else args.verbose == 1
+
+
 def test_analyze_and_candidates(capsys, tmp_path, small_fits):
     code, out = run(capsys, "discover", str(small_fits), "--out", str(tmp_path / "o"), "--db", str(tmp_path / "c.db"))
     assert code == 0
@@ -91,3 +111,14 @@ def test_full_demo(tmp_path, capsys):
     assert code == 0
     assert steps["epoch_changes"]["NEW_IN_EPOCH2"] >= 1
     assert (tmp_path / "demo" / "analysis_epoch1" / "report.pdf").exists()
+
+
+def test_network_error_is_a_clean_message(capsys, monkeypatch):
+    import astron.cli as cli
+
+    def boom(args):
+        raise ConnectionError("archive unreachable")
+
+    monkeypatch.setattr(cli, "cmd_search", boom)
+    assert cli.main(["search", "--ra", "1", "--dec", "2", "-q"]) == 3
+    assert "network problem" in capsys.readouterr().err

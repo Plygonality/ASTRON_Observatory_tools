@@ -78,17 +78,43 @@ def estimate_background(
     working = np.array(data, dtype=np.float64, copy=True)
     working[~np.isfinite(working)] = 0.0  # masked anyway; Background2D rejects NaN outside the mask
     rms_kw = "bkg_rms_estimator" if "bkg_rms_estimator" in _BKG_PARAMS else "bkgrms_estimator"
-    bkg = Background2D(
-        working,
-        box_size=box,
-        filter_size=filt,
-        sigma_clip=SigmaClip(sigma=3.0, maxiters=10),
-        bkg_estimator=MedianBackground(),
-        mask=fit_mask,
-        **{rms_kw: StdBackgroundRMS()},
-    )
+
+    def run(fmask, exclude):
+        return Background2D(
+            working,
+            box_size=box,
+            filter_size=filt,
+            sigma_clip=SigmaClip(sigma=3.0, maxiters=10),
+            bkg_estimator=MedianBackground(),
+            mask=fmask,
+            exclude_percentile=exclude,
+            **{rms_kw: StdBackgroundRMS()},
+        )
+
+    method = BackgroundResult.method
+    # Masked-fraction tolerance per box: photutils' default 10 % for the first
+    # pass; source masks in crowded fields cover far more, so the refinement
+    # pass accepts boxes up to 50 %, then 80 % masked. If even that fails the
+    # unrefined (source-unmasked) estimate is used and recorded.
+    attempts = [(fit_mask, 10.0)] if source_mask is None else [(fit_mask, 50.0), (fit_mask, 80.0)]
+    attempts.append((np.asarray(mask, dtype=bool), 50.0))
+    last_error = None
+    for i, (fmask, exclude) in enumerate(attempts):
+        try:
+            bkg = run(fmask, exclude)
+            if exclude != 10.0:
+                method += f"; boxes with up to {exclude:g}% masked pixels used"
+            if source_mask is not None and i == len(attempts) - 1:
+                method += "; source mask too extensive - refinement skipped, sources not masked"
+            elif source_mask is not None:
+                method += "; detected sources masked (refinement pass)"
+            break
+        except ValueError as exc:
+            last_error = exc
+    else:
+        raise InvalidDataError(f"Background estimation failed: {last_error}")
     return BackgroundResult(np.asarray(bkg.background, dtype=np.float64),
-                            np.asarray(bkg.background_rms, dtype=np.float64), box, filt)
+                            np.asarray(bkg.background_rms, dtype=np.float64), box, filt, method)
 
 
 def subtract_background(data: np.ndarray, background: BackgroundResult) -> np.ndarray:

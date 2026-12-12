@@ -92,7 +92,7 @@ def inspect_position(obs: Observation, x: float, y: float, image: np.ndarray | N
     sci = obs.science if image is None else image
     ev: list[Evidence] = []
     meas: dict[str, Any] = {}
-    fwhm = psf_fwhm_px or obs.resolution_fwhm_px or 2.5
+    fwhm = psf_fwhm_px or obs.resolution_fwhm_px() or 2.5
     r_ap = max(2, int(np.ceil(fwhm)))
     ny, nx = sci.shape
     xi, yi = int(round(x)), int(round(y))

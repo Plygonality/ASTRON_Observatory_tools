@@ -1,0 +1,67 @@
+{
+  "candidates": {
+    "SCREENED": 7
+  },
+  "cube_velocity_range_kms": [
+    -12.353834730043982,
+    13.004036557967307
+  ],
+  "detection_vs_truth": {
+    "compact_bright": 1.0,
+    "cosmic_ray": 1.0,
+    "diffuse_lsb": 1.0,
+    "elongated_arc": 1.0,
+    "galaxy": 0.95,
+    "hot_pixel": 1.0,
+    "saturated_star": 1.0,
+    "star": 0.95
+  },
+  "detection_vs_truth_note": "fraction of planted objects with a detection within 5 px",
+  "epoch_changes": {
+    "ABSENT_IN_EPOCH2": 3,
+    "NEW_IN_EPOCH2": 1,
+    "NOT_COVERED_IN_OTHER": 7,
+    "STABLE": 444,
+    "VARIABLE": 2
+  },
+  "flux_at_50pct": 137.82541218415662,
+  "injection_completeness": {
+    "clopper_pearson_95": [
+      0.7096721043523087,
+      0.8910863118524706
+    ],
+    "completeness": 0.8125,
+    "eligible": 80,
+    "recovered": 65,
+    "status": "DEFINED",
+    "wilson_95": [
+      0.7134167737100688,
+      0.8829468953302267
+    ]
+  },
+  "multiwavelength_detected_in": {
+    "infrared": 4,
+    "infrared,optical": 212,
+    "optical": 137
+  },
+  "note": "All inputs are SYNTHETIC. Nothing here is an astronomical result.",
+  "spectrum_lines": [
+    [
+      "EMISSION",
+      6562.99,
+      "H\u03b1"
+    ],
+    [
+      "ABSORPTION",
+      5892.09,
+      "Na D2"
+    ]
+  ],
+  "timeseries": {
+    "bls_depth": 0.0037130776310140595,
+    "bls_period_d": 3.1996525650399783,
+    "ls_period_d": 6.749652777777783,
+    "n_events": 10,
+    "n_events_off_ephemeris": 1
+  }
+}

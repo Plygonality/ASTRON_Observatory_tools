@@ -47,7 +47,7 @@ class ObservatoryAdapter(ABC):
     name: str = ""
     #: Human-readable observatory name.
     observatory: str = ""
-    #: Honest implementation status (see ``docs/observatories/status.md``).
+    #: Honest implementation status (see ``docs/observatories.md``).
     status: ImplementationStatus = ImplementationStatus.PLANNED
     #: What the adapter reads, in one sentence.
     supported_products: str = ""

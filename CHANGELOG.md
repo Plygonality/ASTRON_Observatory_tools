@@ -30,6 +30,13 @@ under the direction of Emil van Dam; see `docs/development_report.md`.
 - Archive search (MAST; ObsCore TAP experimental) and safe verified downloads.
 - CLI (`astron ...`), offline demo, 99+ tests, CI on Linux/Windows/macOS.
 
+### Fixed before release
+- `-q`/`-v`/`--log-file` given before the command were ignored (shared argparse defaults).
+- `astron validate` listed generic issues twice and reported INFO-only results as warnings.
+- Candidate `selection_reason` was never stored (column name mismatch).
+- Network failures printed a traceback; now a clean message and exit code 3.
+- Clean-install bugs on Python 3.11 (missing scikit-image dependency; photutils 3.0 centroid errors).
+
 ### Legacy repositories
 NGRST-Discovery-Toolkit, RomanRecover and RomanArtifactLens are unchanged;
 their relevant code was ported. See `docs/REPOSITORY_AUDIT.md`.

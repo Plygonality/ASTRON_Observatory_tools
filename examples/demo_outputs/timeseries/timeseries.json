@@ -1,0 +1,235 @@
+{
+  "bls": {
+    "depth": 0.0037130776310140595,
+    "depth_err": 2.8730319087131017e-05,
+    "depth_snr": 129.23899730293056,
+    "duration_h": 3.0,
+    "harmonic_delta_log_likelihood": -7941.728555520713,
+    "n_transits_with_data": 9,
+    "note": "A box-shaped dip. Odd/even depth difference or a positive harmonic \u0394log L argue for an eclipsing binary or variability; contamination by nearby stars is not assessed here.",
+    "odd_even_depth_difference_sigma": 1.1090549445883395,
+    "period_d": 3.1996525650399783,
+    "power": 129.23899730293056,
+    "status": "COMPUTED",
+    "t0": 3001.3
+  },
+  "cleaning": {
+    "n_cadences": 19440,
+    "n_used": 19009,
+    "quality_policy": "DEFAULT"
+  },
+  "detrended_robust_std": 0.0008660577482338165,
+  "detrending": {
+    "method": "running median",
+    "note": "Signals longer than the window are removed from the detrended curve (not from the LS search).",
+    "window_d": 1.0
+  },
+  "events": [
+    {
+      "duration_h": 1.133333333327755,
+      "mean_amplitude": 0.007673535193697445,
+      "n_points": 28,
+      "on_bls_ephemeris": false,
+      "peak_amplitude": 0.02029937607764154,
+      "peak_sigma": 23.438825088787446,
+      "t_end": 3015.447222222222,
+      "t_peak": 3015.4,
+      "t_start": 3015.4,
+      "type": "BRIGHTENING"
+    },
+    {
+      "duration_h": 2.866666666668607,
+      "mean_amplitude": -0.0037384512889599908,
+      "n_points": 55,
+      "on_bls_ephemeris": true,
+      "peak_amplitude": -0.006025508716590244,
+      "peak_sigma": 6.9573983130781825,
+      "t_end": 3007.759722222222,
+      "t_peak": 3007.6944444444443,
+      "t_start": 3007.6402777777776,
+      "type": "DIMMING"
+    },
+    {
+      "duration_h": 2.8000000000029104,
+      "mean_amplitude": -0.003922320497521038,
+      "n_points": 61,
+      "on_bls_ephemeris": true,
+      "peak_amplitude": -0.005924267855760057,
+      "peak_sigma": 6.840499802515057,
+      "t_end": 3001.3597222222224,
+      "t_peak": 3001.3152777777777,
+      "t_start": 3001.2430555555557,
+      "type": "DIMMING"
+    },
+    {
+      "duration_h": 2.866666666668607,
+      "mean_amplitude": -0.003892147003909625,
+      "n_points": 62,
+      "on_bls_ephemeris": true,
+      "peak_amplitude": -0.0059201096192981195,
+      "peak_sigma": 6.835698463954877,
+      "t_end": 3014.159722222222,
+      "t_peak": 3014.0666666666666,
+      "t_start": 3014.0402777777776,
+      "type": "DIMMING"
+    },
+    {
+      "duration_h": 2.8333333333248447,
+      "mean_amplitude": -0.0037360569154753355,
+      "n_points": 55,
+      "on_bls_ephemeris": true,
+      "peak_amplitude": -0.005612422322786026,
+      "peak_sigma": 6.480425045825923,
+      "t_end": 3017.358333333333,
+      "t_peak": 3017.251388888889,
+      "t_start": 3017.240277777778,
+      "type": "DIMMING"
+    },
+    {
+      "duration_h": 2.866666666668607,
+      "mean_amplitude": -0.0037579908393360864,
+      "n_points": 55,
+      "on_bls_ephemeris": true,
+      "peak_amplitude": -0.005599231958942852,
+      "peak_sigma": 6.465194694420288,
+      "t_end": 3004.5597222222223,
+      "t_peak": 3004.534722222222,
+      "t_start": 3004.4402777777777,
+      "type": "DIMMING"
+    },
+    {
+      "duration_h": 2.8333333333357587,
+      "mean_amplitude": -0.0039058618389554477,
+      "n_points": 59,
+      "on_bls_ephemeris": true,
+      "peak_amplitude": -0.005420303017985906,
+      "peak_sigma": 6.258593066154918,
+      "t_end": 3010.9597222222224,
+      "t_peak": 3010.8569444444443,
+      "t_start": 3010.8416666666667,
+      "type": "DIMMING"
+    },
+    {
+      "duration_h": 2.8333333333357587,
+      "mean_amplitude": -0.0040405809711113235,
+      "n_points": 67,
+      "on_bls_ephemeris": true,
+      "peak_amplitude": -0.005416022806806087,
+      "peak_sigma": 6.253650888582409,
+      "t_end": 3020.5597222222223,
+      "t_peak": 3020.5430555555554,
+      "t_start": 3020.4416666666666,
+      "type": "DIMMING"
+    },
+    {
+      "duration_h": 2.8000000000029104,
+      "mean_amplitude": -0.0036323832548931455,
+      "n_points": 47,
+      "on_bls_ephemeris": true,
+      "peak_amplitude": -0.00523413723287347,
+      "peak_sigma": 6.043635362131035,
+      "t_end": 3026.9569444444446,
+      "t_peak": 3026.938888888889,
+      "t_start": 3026.840277777778,
+      "type": "DIMMING"
+    },
+    {
+      "duration_h": 2.866666666668607,
+      "mean_amplitude": -0.0037616277362388173,
+      "n_points": 59,
+      "on_bls_ephemeris": true,
+      "peak_amplitude": -0.0051478315420194765,
+      "peak_sigma": 5.943981856311128,
+      "t_end": 3023.759722222222,
+      "t_peak": 3023.6472222222224,
+      "t_start": 3023.6402777777776,
+      "type": "DIMMING"
+    }
+  ],
+  "interpretation": "Periodicity, dips and brightenings are light-curve features. They require vetting (pixel-level centroid tests, contamination, systematics) before any astrophysical claim.",
+  "lightcurve": {
+    "band": null,
+    "data_kind": "SYNTHETIC",
+    "dec_deg": 2.2058,
+    "flux_column": "PDCSAP_FLUX",
+    "flux_err_status": "PRESENT",
+    "flux_unit": "e-/s",
+    "n_cadences": 19440,
+    "n_good": 19009,
+    "observatory": "SYNTHETIC-ASTRON-TIMESERIES",
+    "provenance": {
+      "adapter": "synthetic",
+      "adapter_version": "1",
+      "archive": null,
+      "archive_id": null,
+      "filename": "synthetic_lightcurve.fits",
+      "nbytes": 861120,
+      "notes": [
+        "File declares itself synthetic. It is not a telescope observation."
+      ],
+      "opened_utc": "2026-12-12T15:44:35Z",
+      "path": "<demo_output>/data/synthetic_lightcurve.fits",
+      "reader": "astropy.io.fits",
+      "sha256": "d5dde40156434def2159431ba7d49f64790c1d310426e085f863d9c8f1ee997d",
+      "source_url": null
+    },
+    "quality_dictionary": "TESS_CADENCE_QUALITY",
+    "ra_deg": 150.1163,
+    "sector": null,
+    "target": "SYNTHETIC-LC-1",
+    "time_format": "BTJD",
+    "time_offset": 2457000.0,
+    "time_scale": "TDB"
+  },
+  "lomb_scargle": {
+    "best_period_d": 6.749652777777783,
+    "false_alarm_probability": 0.0,
+    "fap_method": "Baluev 2008 analytic (white-noise assumption)",
+    "frequency_grid": [
+      0.07407788466484896,
+      50.0,
+      13480
+    ],
+    "power": 0.4451890072059834,
+    "semi_amplitude": 0.0015175784889249024,
+    "top_peaks": [
+      {
+        "period_d": 6.749652777777783,
+        "power": 0.4451890072059834
+      },
+      {
+        "period_d": 3.176307189542486,
+        "power": 0.02961831626772537
+      },
+      {
+        "period_d": 1.0629374453193359,
+        "power": 0.024421072789840036
+      },
+      {
+        "period_d": 0.5335693895476509,
+        "power": 0.022546732483735763
+      },
+      {
+        "period_d": 1.588153594771243,
+        "power": 0.022169849243117202
+      }
+    ]
+  },
+  "normalisation": {
+    "flux_column": "PDCSAP_FLUX",
+    "median_flux": 9999.415376655674,
+    "unit": "e-/s"
+  },
+  "schema": "astron.timeseries/1",
+  "utc": "2026-12-12T15:44:39Z",
+  "variability": {
+    "amplitude_p95_p5": 0.004756642484485041,
+    "excess_rms": 0.00139517631882278,
+    "median_err": 0.0008000467726019816,
+    "reduced_chi2_constant": 4.048569937441763,
+    "robust_std": 0.001541144729316664,
+    "skewness": -0.01048424480285626,
+    "std": 0.0016082884688247722,
+    "von_neumann_eta": 0.5162438046561529
+  }
+}

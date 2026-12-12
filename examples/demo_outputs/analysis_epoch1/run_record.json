@@ -1,0 +1,292 @@
+{
+  "anomaly": {
+    "config": {
+      "detectors": [
+        "isolation_forest",
+        "local_outlier_factor",
+        "robust_mahalanobis"
+      ],
+      "elongation_threshold": 4.0,
+      "min_snr": 5.0,
+      "n_estimators": 200,
+      "rank_threshold": 97.0,
+      "seed": 42,
+      "sharp_peak_ratio": 2.0,
+      "sharp_ratio": 0.6,
+      "top_n": 25
+    },
+    "features": [
+      "log_flux",
+      "log_area",
+      "axis_ratio",
+      "eccentricity",
+      "gini",
+      "concentration",
+      "peak_fraction",
+      "log_fwhm_over_psf"
+    ],
+    "interpretation": "Percentile ranks within this catalogue. Not probabilities of discovery.",
+    "n_detectors_combined": 3,
+    "n_scored": 334,
+    "status": "SCORED"
+  },
+  "background": {
+    "box_size": [
+      64,
+      64
+    ],
+    "filter_size": [
+      3,
+      3
+    ],
+    "median_background": 100.06692166207878,
+    "median_rms": 11.02397516525541,
+    "method": "photutils Background2D, sigma-clipped (3\u03c3) median, std RMS; boxes with up to 50% masked pixels used; detected sources masked (refinement pass)"
+  },
+  "catalog": {
+    "aperture_radius_px": 2.5443911059032884,
+    "correlated_noise_warning": false,
+    "flux_unit": "electron",
+    "flux_unit_note": "Fluxes are in the image unit summed over pixels; no zero point applied.",
+    "snr_estimator": "uncorrelated_err_rss"
+  },
+  "column_docs": {
+    "aper_flux": [
+      "MEASURED",
+      "Circular-aperture flux (radius aper_radius_px), local-annulus background subtracted."
+    ],
+    "aper_flux_err": [
+      "DERIVED",
+      "Aperture flux uncertainty (uncertainty plane, or annulus RMS)."
+    ],
+    "area": [
+      "MEASURED",
+      "Segment area (pixels)."
+    ],
+    "concentration": [
+      "MEASURED",
+      "aper_flux(r=FWHM) / aper_flux(r=3 FWHM); undefined (NaN) when the outer flux is <= 0."
+    ],
+    "dec": [
+      "DERIVED",
+      "ICRS declination (deg) through the image WCS."
+    ],
+    "eccentricity": [
+      "MEASURED",
+      "Moment eccentricity."
+    ],
+    "elongation": [
+      "MEASURED",
+      "Semi-major / semi-minor axis."
+    ],
+    "fwhm": [
+      "MEASURED",
+      "Moment-based FWHM of the segment (pixels)."
+    ],
+    "fwhm_over_psf": [
+      "DERIVED",
+      "Source FWHM divided by the PSF/beam FWHM; < ~0.6 is sharper than the PSF."
+    ],
+    "gini": [
+      "MEASURED",
+      "Gini coefficient of segment pixels (light concentration)."
+    ],
+    "label": [
+      "CLASSIFIED",
+      "Segment label, unique only within this run."
+    ],
+    "max_value": [
+      "MEASURED",
+      "Peak background-subtracted pixel value."
+    ],
+    "n_masked_pixels": [
+      "MEASURED",
+      "Masked (DQ or non-finite) pixels inside the segment."
+    ],
+    "peak_fraction_over_psf": [
+      "DERIVED",
+      "Peak/segment flux divided by the value for a point source; > 2 is sharper than the PSF."
+    ],
+    "pos_err_arcsec": [
+      "DERIVED",
+      "1\u03c3 positional uncertainty (arcsec), centroid only, excludes WCS error."
+    ],
+    "ra": [
+      "DERIVED",
+      "ICRS right ascension (deg) through the image WCS."
+    ],
+    "rank_status": [
+      "CLASSIFIED",
+      "RANKED, or the reason the source was not ranked (low SNR, undefined feature)."
+    ],
+    "segment_flux": [
+      "MEASURED",
+      "Sum of background-subtracted pixels in the segment (image unit \u00d7 pixel)."
+    ],
+    "segment_flux_err": [
+      "DERIVED",
+      "Uncertainty of segment_flux from the uncertainty plane."
+    ],
+    "snr": [
+      "DERIVED",
+      "Segment signal-to-noise ratio (see snr_estimator)."
+    ],
+    "touches_edge": [
+      "MEASURED",
+      "Segment touches the image border or a masked region boundary."
+    ],
+    "x_centroid": [
+      "MEASURED",
+      "Centroid column, 0-based pixel centres."
+    ],
+    "x_err_px": [
+      "DERIVED",
+      "1\u03c3 centroid uncertainty along x (pixels)."
+    ],
+    "y_centroid": [
+      "MEASURED",
+      "Centroid row, 0-based pixel centres."
+    ],
+    "y_err_px": [
+      "DERIVED",
+      "1\u03c3 centroid uncertainty along y (pixels)."
+    ]
+  },
+  "config": {
+    "anomaly": {
+      "detectors": [
+        "isolation_forest",
+        "local_outlier_factor",
+        "robust_mahalanobis"
+      ],
+      "elongation_threshold": 4.0,
+      "min_snr": 5.0,
+      "n_estimators": 200,
+      "notes": [],
+      "rank_threshold": 97.0,
+      "seed": 42,
+      "sharp_peak_ratio": 2.0,
+      "sharp_ratio": 0.6,
+      "top_n": 25
+    },
+    "background_box": null,
+    "deblend": true,
+    "dq_policy": "DEFAULT",
+    "kernel_fwhm_px": null,
+    "measure_psf": true,
+    "n_pixels": null,
+    "refine_background": true,
+    "threshold_sigma": 3.0
+  },
+  "detection": {
+    "deblend": true,
+    "deblend_contrast": 0.005,
+    "kernel_fwhm_px": 2.5443911059032884,
+    "kernel_source": "measured PSF",
+    "n_pixels": 3,
+    "noise_note": "white-noise threshold scaling",
+    "threshold_sigma": 3.0
+  },
+  "disclaimer": "ASTRON outputs are preliminary computational results. An anomaly score is a ranking, not a probability of discovery. A missing catalogue counterpart is not proof of novelty. No candidate in this report is a confirmed discovery unless its classification says CONFIRMED_DISCOVERY and cites independent verification.",
+  "dq_policy_applied": "DEFAULT[ASTRON_SYNTHETIC_DQ: exclude ['DO_NOT_USE'] + unnamed bits]",
+  "elapsed_s": 0.832,
+  "n_candidates": 7,
+  "n_masked_pixels": 512,
+  "n_sources": 396,
+  "observation": {
+    "beam": null,
+    "calibration": {},
+    "data_kind": "SYNTHETIC",
+    "data_kind_note": "File declares itself synthetic. It is not a telescope observation.",
+    "detector": null,
+    "dq_dictionary": "ASTRON_SYNTHETIC_DQ",
+    "dq_dictionary_source": "astron.synthetic (declared by the generator)",
+    "dq_status": "PRESENT",
+    "exposure_time_s": 1000.0,
+    "extra_planes": [],
+    "filter": "SYN-V",
+    "finite_fraction": 1.0,
+    "instrument": "SYNTH-IMAGER",
+    "issues": [
+      {
+        "code": "SYNTHETIC",
+        "message": "Synthetic data. Results are software demonstrations, not observations.",
+        "severity": "INFO"
+      }
+    ],
+    "observation_date": "2026-06-01T00:00:00",
+    "observation_id": "synthetic-e1",
+    "observatory": "SYNTHETIC-ASTRON",
+    "pixel_scale_arcsec": {
+      "note": null,
+      "source": "WCS (projection-plane scale)",
+      "value": 0.1000000000000008
+    },
+    "product_level": "SYNTHETIC",
+    "product_type": "SYNTHETIC_IMAGE",
+    "provenance": {
+      "adapter": "synthetic",
+      "adapter_version": "1",
+      "archive": null,
+      "archive_id": null,
+      "filename": "synthetic_field_epoch1.fits",
+      "nbytes": 3205440,
+      "notes": [],
+      "opened_utc": "2026-12-12T15:44:26Z",
+      "path": "<demo_output>/data/synthetic_field_epoch1.fits",
+      "reader": "astropy.io.fits",
+      "sha256": "f12e25d3744e79be61e450f5d58edebf7399ce935d5bc0cd2f78d15461360465",
+      "source_url": null
+    },
+    "psf_fwhm_arcsec": {
+      "note": null,
+      "source": "synthetic generator header PSF_FWHM",
+      "value": 0.25
+    },
+    "shape": [
+      512,
+      512
+    ],
+    "uncertainty_status": "PRESENT",
+    "uncertainty_type": "STDDEV",
+    "unit": "electron",
+    "unit_note": null,
+    "wavelength_um": {
+      "note": null,
+      "source": null,
+      "value": null
+    },
+    "wcs_kind": "FITS"
+  },
+  "outputs_dir": "<demo_output>/analysis_epoch1",
+  "psf_fwhm_px_used": 2.5443911059032884,
+  "psf_measurement": {
+    "fwhm_px": 2.5443911059032884,
+    "method": "median photutils moment FWHM of bright isolated compact sources",
+    "n_stars": 15,
+    "scatter_px": 0.02425527132552558,
+    "status": "MEASURED"
+  },
+  "schema": "astron.run_record/1",
+  "software": {
+    "astron_git_revision": "948c51485d56cc089293aa46e9a7cb4bbbd140f4",
+    "packages": {
+      "asdf": "6.0.0",
+      "astron-research": "0.1.0",
+      "astropy": "8.0.3",
+      "astroquery": "0.4.12",
+      "gwcs": "1.0.4",
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "photutils": "3.1.1",
+      "reproject": "0.21.0",
+      "roman_datamodels": "1.2.0",
+      "scikit-learn": "1.10.0",
+      "scipy": "1.18.1"
+    },
+    "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+    "python": "3.13.18"
+  },
+  "utc": "2026-12-12T15:44:27Z"
+}

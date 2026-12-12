@@ -20,8 +20,8 @@ from astron.candidates import CandidateStore, record_crossmatch, record_inspecti
 from astron.crossmatch import crossmatch, local_catalog
 from astron.pipeline import AnalysisConfig, analyze
 from astron.synthetic import make_demo_dataset
-from astron.validation.inspection import inspect_candidates
 from astron.validation.injection import InjectionConfig, run_injection_recovery
+from astron.validation.inspection import inspect_candidates
 
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "api_example_output")
 files = make_demo_dataset(out / "data")                      # synthetic FITS files + truth tables

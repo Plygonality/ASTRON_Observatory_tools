@@ -28,6 +28,9 @@ astron_workspace/
 workspace/
 data/
 outputs/
+runs/
+astron_demo/
+api_example_output/
 *.fits
 *.fits.gz
 *.fz

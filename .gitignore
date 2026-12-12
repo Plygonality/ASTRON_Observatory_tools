@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Credentials and local configuration
+.env
+*.env
+.netrc
+astron_credentials*
+*.token
+secrets/
+
+# Large astronomical data and generated outputs (keep them in the workspace)
+astron_workspace/
+workspace/
+data/
+outputs/
+*.fits
+*.fits.gz
+*.fz
+*.asdf
+*.npz
+*.h5
+*.hdf5
+*.parquet
+*.db
+*.sqlite
+!examples/**/*.png
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

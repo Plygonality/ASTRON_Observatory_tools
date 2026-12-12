@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "astron-research"
+version = "0.1.0"
+description = "ASTRON — Astronomical Survey and Transient Research Observatory Network: an extensible, multi-observatory astronomical discovery and research framework for analysing, validating and investigating astronomical observations."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Emil van Dam (Plygonality)" }]
+keywords = ["astronomy", "roman", "jwst", "hubble", "tess", "alma", "transients", "anomaly-detection", "injection-recovery"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering :: Astronomy",
+]
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "pandas>=2.1",
+  "astropy>=6.0",
+  "photutils>=3.0",
+  "scikit-learn>=1.4",
+  "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+archives = ["astroquery>=0.4.7", "requests>=2.31"]
+roman = ["roman_datamodels>=1.2,<1.3", "asdf>=3", "gwcs>=0.21"]
+jwst = ["stdatamodels>=2.0"]
+align = ["reproject>=0.13"]
+all = ["astron-research[archives,roman,align]"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
+
+[project.scripts]
+astron = "astron.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Plygonality/ASTRON---Astronomical-Survey-and-Transient-Research-Observatory-Network"
+Documentation = "https://github.com/Plygonality/ASTRON---Astronomical-Survey-and-Transient-Research-Observatory-Network/tree/main/docs"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+astron = ["py.typed", "schemas/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "live: tests that contact public archives (deselected by default; run with -m live)",
+  "roman: tests that need roman_datamodels",
+]
+addopts = "-m 'not live'"
+filterwarnings = ["ignore::DeprecationWarning:pkg_resources.*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008", "B905", "UP038"]
+
+[tool.coverage.run]
+source = ["astron"]

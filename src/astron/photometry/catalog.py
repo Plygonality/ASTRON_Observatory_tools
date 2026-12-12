@@ -85,7 +85,13 @@ def build_catalog(
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         cat = SourceCatalog(image, segm, error=err_for_photutils, mask=mask, wcs=None)
-        cols = SEGMENT_COLUMNS + (["segment_flux_err", "x_centroid_err", "y_centroid_err"] if err_for_photutils is not None else [])
+        cols = list(SEGMENT_COLUMNS)
+        if err_for_photutils is not None:
+            cols.append("segment_flux_err")
+            # Centroid errors exist from photutils 3.1 (Python >= 3.12); otherwise the
+            # PSF-width / SNR estimate below is used and recorded in pos_err_method.
+            if hasattr(SourceCatalog, "x_centroid_err"):
+                cols += ["x_centroid_err", "y_centroid_err"]
         frame = cat.to_table(columns=cols).to_pandas()
     for column in frame.columns:
         frame[column] = pd.to_numeric(frame[column], errors="coerce")

@@ -1,0 +1,35 @@
+# Changelog
+
+All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] — 2026-12-12
+
+First release of the ASTRON monorepo. Built with AI-assisted development
+under the direction of Emil van Dam; see `docs/development_report.md`.
+
+### Added
+- Shared data model (`Observation`, `LightCurve`, `Spectrum1D`, `SpectralCube`)
+  with read-only pixels, SHA-256 provenance and explicit data kinds
+  (`OBSERVATION`, `UNVERIFIED`, `SIMULATION`, `SYNTHETIC`).
+- Observatory adapters: Roman (L2/L3), JWST, Hubble (ACS/WFC3), Euclid
+  (experimental), Rubin, TESS, ESO Phase 3, ALMA, generic FITS, synthetic.
+- Instrument-specific DQ dictionaries with categories and masking policies.
+- Image pipeline: background, PSF-matched detection with measured PSF,
+  segmentation and aperture photometry with uncertainties, anomaly ranking
+  (Isolation Forest + LOF + robust Mahalanobis) with explicit `rank_status`.
+- Validation: one-to-one matching (KD-tree + Hungarian per component),
+  Wilson/Clopper-Pearson intervals, injection-recovery, artefact inspection.
+- Catalogue cross-matching (Gaia DR3, SIMBAD, Pan-STARRS1, 2MASS, AllWISE,
+  unWISE, SDSS DR16, NVSS, FIRST, ROSAT 2RXS, custom VizieR, local tables)
+  with uncertainty-scaled radii, proper motion, coverage and query-failure states.
+- Multi-wavelength association with upper limits; two-epoch comparison.
+- Time-domain (Lomb-Scargle, BLS, events) and spectroscopy (lines, cube moments).
+- Persistent candidate catalogue (SQLite) with audited workflow and
+  classification guards; nothing is ever deleted.
+- Reports in Markdown, HTML, PDF, CSV, ECSV, FITS, JSON and PNG; dossiers.
+- Archive search (MAST; ObsCore TAP experimental) and safe verified downloads.
+- CLI (`astron ...`), offline demo, 99+ tests, CI on Linux/Windows/macOS.
+
+### Legacy repositories
+NGRST-Discovery-Toolkit, RomanRecover and RomanArtifactLens are unchanged;
+their relevant code was ported. See `docs/REPOSITORY_AUDIT.md`.

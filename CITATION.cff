@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: >-
+  If you use ASTRON in work you share or publish, please cite the software and
+  the archives, catalogues and packages it relied on (listed in each report).
+  ASTRON was developed with AI-assisted software development under the
+  direction of its author.
+title: "ASTRON — Astronomical Survey and Transient Research Observatory Network"
+type: software
+authors:
+  - family-names: van Dam
+    given-names: Emil
+    alias: Plygonality
+version: 0.1.0
+date-released: 2026-12-12
+license: MIT
+repository-code: "https://github.com/Plygonality/ASTRON---Astronomical-Survey-and-Transient-Research-Observatory-Network"
+keywords:
+  - astronomy
+  - multi-observatory
+  - transients
+  - anomaly detection
+  - injection-recovery
+  - reproducibility

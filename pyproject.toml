@@ -27,12 +27,14 @@ dependencies = [
   "pandas>=2.1",
   "astropy>=6.0",
   "photutils>=3.0",
+  "scikit-image>=0.21",  # required by photutils deblending
   "scikit-learn>=1.4",
   "matplotlib>=3.8",
+  "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
-archives = ["astroquery>=0.4.7", "requests>=2.31"]
+archives = ["astroquery>=0.4.7", "requests>=2.31", "pyvo>=1.5"]
 roman = ["roman_datamodels>=1.2,<1.3", "asdf>=3", "gwcs>=0.21"]
 jwst = ["stdatamodels>=2.0"]
 align = ["reproject>=0.13"]

@@ -28,7 +28,8 @@ from __future__ import annotations
 
 from astron.core.errors import ScientificGuardError
 from astron.core.vocabulary import CandidateStatus as S
-from astron.core.vocabulary import DataKind, ScientificClass as C
+from astron.core.vocabulary import DataKind
+from astron.core.vocabulary import ScientificClass as C
 
 ORDER = [S.DETECTED, S.SCREENED, S.VALIDATED, S.CROSS_MATCHED, S.INVESTIGATED,
          S.INDEPENDENTLY_REVIEWED, S.PUBLICATION_READY]

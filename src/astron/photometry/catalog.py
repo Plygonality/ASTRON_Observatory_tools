@@ -62,7 +62,8 @@ COLUMN_DOCS = {
     "elongation": ("MEASURED", "Semi-major / semi-minor axis."),
     "gini": ("MEASURED", "Gini coefficient of segment pixels (light concentration)."),
     "peak_fraction_over_psf": ("DERIVED", "Peak/segment flux divided by the value for a point source; > 2 is sharper than the PSF."),
-    "concentration": ("MEASURED", "aper_flux(r=FWHM) / aper_flux(r=3 FWHM)."),
+    "concentration": ("MEASURED", "aper_flux(r=FWHM) / aper_flux(r=3 FWHM); undefined (NaN) when the outer flux is <= 0."),
+    "rank_status": ("CLASSIFIED", "RANKED, or the reason the source was not ranked (low SNR, undefined feature)."),
     "n_masked_pixels": ("MEASURED", "Masked (DQ or non-finite) pixels inside the segment."),
     "touches_edge": ("MEASURED", "Segment touches the image border or a masked region boundary."),
 }

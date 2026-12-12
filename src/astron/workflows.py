@@ -34,7 +34,7 @@ def doctor() -> dict[str, Any]:
     core = {m: ver(m) for m in CORE}
     opt = {m: {"version": ver(m), "extra": e} for m, e in OPTIONAL.items()}
     problems = [f"Missing core package {m}" for m, v in core.items() if v is None]
-    if sys.version_info < (3, 11):
+    if sys.version_info < (3, 11):  # noqa: UP036 - doctor reports this explicitly
         problems.append(f"Python {platform.python_version()} is too old; ASTRON needs 3.11 or newer.")
     try:
         with tempfile.TemporaryDirectory() as d:

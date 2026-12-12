@@ -180,8 +180,8 @@ def associate(results: list, labels: list[str] | None = None, radius_arcsec: flo
     # merge positions closer than the largest resolution element among bands
     res = [b.describe()["fwhm_arcsec"] for b in bands]
     link = radius_arcsec or max([v for v in res if v] or [1.0])
-    from astropy.coordinates import SkyCoord
     import astropy.units as u
+    from astropy.coordinates import SkyCoord
 
     coords = SkyCoord(allpos["ra"].to_numpy() * u.deg, allpos["dec"].to_numpy() * u.deg)
     group = -np.ones(len(allpos), int)
@@ -231,8 +231,8 @@ def compare_epochs(result1, result2, *, n_sigma: float = 5.0, match_radius_arcse
                      result2.catalog[["ra", "dec"]].assign(origin="epoch2")], ignore_index=True).dropna()
     scale = o1.pixel_scale_or_none() or 0.1
     link = match_radius_arcsec or max(1.0, (b1.fwhm_px or 2.0)) * scale
-    from astropy.coordinates import SkyCoord
     import astropy.units as u
+    from astropy.coordinates import SkyCoord
 
     c = SkyCoord(pos["ra"].to_numpy() * u.deg, pos["dec"].to_numpy() * u.deg)
     keep = np.ones(len(pos), bool)

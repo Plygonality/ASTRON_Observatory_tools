@@ -150,7 +150,7 @@ class Document:
                         lines.append(("mono", ln if i == 0 else "    " + ln))
             elif kind == "table":
                 frame, ff, n = val
-                txt = frame.to_string(index=False, max_colwidth=22, float_format=lambda v: ff.format(v))
+                txt = frame.to_string(index=False, max_colwidth=22, float_format=ff.format)
                 for ln in txt.splitlines()[:45]:
                     lines.append(("mono", ln[:120]))
                 if n > min(len(frame), 44):

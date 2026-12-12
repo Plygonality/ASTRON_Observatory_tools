@@ -92,12 +92,21 @@ def score(catalog: pd.DataFrame, config: AnomalyConfig | None = None) -> tuple[p
         out[column] = np.nan
     feats = feature_frame(out)
     snr = pd.to_numeric(out.get("snr"), errors="coerce").to_numpy(float)
-    usable = np.isfinite(feats.to_numpy(float)).all(axis=1) & np.isfinite(snr) & (snr >= config.min_snr)
+    finite = np.isfinite(feats.to_numpy(float))
+    usable = finite.all(axis=1) & np.isfinite(snr) & (snr >= config.min_snr)
+    status = np.full(len(out), "RANKED", dtype=object)
+    low = ~(np.isfinite(snr) & (snr >= config.min_snr))
+    status[low] = f"NOT_RANKED: SNR below {config.min_snr:g}"
+    for i in np.flatnonzero(~low & ~finite.all(axis=1)):
+        bad = [c for c, ok in zip(feats.columns, finite[i]) if not ok]
+        status[i] = "NOT_RANKED: undefined feature " + ",".join(bad)
+    out["rank_status"] = status
     info = {"features": list(feats.columns), "n_scored": int(usable.sum()), "config": {
         k: v for k, v in config.__dict__.items() if k != "notes"},
         "interpretation": "Percentile ranks within this catalogue. Not probabilities of discovery."}
     if usable.sum() < MIN_TRAINING_ROWS:
         info["status"] = f"NOT_SCORED: {int(usable.sum())} usable sources < {MIN_TRAINING_ROWS}"
+        out.loc[usable, "rank_status"] = "NOT_RANKED: too few sources to rank"
         logger.warning(info["status"])
         out["rule_flags"] = _rules(out, config)
         return out, info

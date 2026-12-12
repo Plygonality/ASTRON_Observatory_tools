@@ -55,6 +55,7 @@ astron = ["py.typed", "schemas/*.json"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
+  "slow: full end-to-end demo (deselect with -m \"not slow\")",
   "live: tests that contact public archives (deselected by default; run with -m live)",
   "roman: tests that need roman_datamodels",
 ]

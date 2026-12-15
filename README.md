@@ -419,4 +419,4 @@ issues privately ([SECURITY.md](SECURITY.md)). Code of conduct:
 
 ---
 
-ASTRON © 2026 Emil van Dam · MIT License · developed with AI assistance.
+ASTRON © 2026 Emil van Dam · MIT License

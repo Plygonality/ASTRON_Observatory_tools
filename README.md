@@ -13,10 +13,6 @@ auditable record of every candidate from first detection to final verdict.**
 > and can never be promoted to discovery classes. See
 > [docs/scientific_methodology.md](docs/scientific_methodology.md).
 
-Project owner and research direction: **Emil van Dam** ([Plygonality](https://github.com/Plygonality)).
-ASTRON was built with AI-assisted software development under the owner's direction
-(see [docs/development_report.md](docs/development_report.md)). Version 0.1.0 (alpha).
-
 ---
 
 ## Contents

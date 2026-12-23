@@ -138,7 +138,7 @@ python -m pip install -e ".[archives]"
 `-e` means changes to the source take effect without reinstalling;
 `[archives]` adds the archive-search and catalogue tools.
 Add `,roman` (`".[archives,roman]"`) if you will read Roman ASDF files.
-*You should see:* a long list ending in `Successfully installed ... astron-research-0.1.0 ...`.
+*You should see:* a long list ending in `Successfully installed ... astron-research-0.2.0 ...`.
 *Errors:*
 * `ERROR: Package 'astron-research' requires a different Python` → Python older than 3.11 inside the venv: delete `.venv`, recreate it with `py -3.12 -m venv .venv`.
 * `Microsoft Visual C++ 14.0 is required` → a package has no prebuilt wheel for your Python; use Python 3.12 (wheels exist for all dependencies).

@@ -6,7 +6,7 @@
 
 **Why do most candidates look like artefacts?** By design: the ranking finds unusual measurements, and in most images the most unusual things are cosmic rays, hot pixels and saturated stars. The inspection codes help you dismiss them quickly.
 
-**Does ASTRON send my data anywhere?** Only when you run archive searches/downloads or online cross-matching; then it sends coordinates (not images) to the archive or catalogue service. Everything else runs locally.
+**Does ASTRON send my data anywhere?** Only when you run archive searches/downloads or online cross-matching; then it sends coordinates (not images) to the archive or catalogue service. Everything else runs locally. The optional Transient Hunter also contacts MAST, SIMBAD, VizieR and TNS on its schedule (TNS receives your TNS user ID and name) and sends alerts without coordinates to an ntfy server. It never submits to TNS.
 
 **Do I need a token?** Only for proprietary MAST data you are entitled to (`MAST_API_TOKEN`). Public data needs none.
 

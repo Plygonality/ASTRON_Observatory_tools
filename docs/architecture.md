@@ -120,7 +120,15 @@ See [adding_an_observatory.md](adding_an_observatory.md). In short: subclass
 `ObservatoryAdapter`, implement `identify`/`open`, add a DQ dictionary if the
 mission has one, register in `adapters/__init__.py`, add a layout fixture and tests.
 
-## 10. Extending
+## 10. Transient Hunter (optional)
+
+`astron.transient_hunter` is self-contained: `astron` never imports it, and it
+uses only `core.errors` from the rest of the package. It does not use the
+safe downloader or the candidate catalogue described above; it keeps its own
+settings, SQLite database, dashboard and drafts in `~/transient-hunter-data`.
+See [its README](../src/astron/transient_hunter/README.md).
+
+## 11. Extending
 
 * New catalogue: add a `CatalogSpec` to `crossmatch/catalogs.py` (or `custom_vizier()` at runtime).
 * New archive: add an entry to `acquisition/archives.ARCHIVES`, its host to `downloader.ARCHIVE_HOSTS`.

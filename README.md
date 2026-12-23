@@ -155,6 +155,16 @@ Details: [docs/architecture.md](docs/architecture.md).
 | `astron.reporting` | figures, document renderer (MD/HTML/PDF), report builders |
 | `astron.acquisition` | archive search, verified downloads |
 | `astron.cli`, `astron.workflows` | command line, end-to-end workflows and demo |
+| `astron.transient_hunter` | optional: unattended transient search in public Roman catalogues (below) |
+
+**Transient Hunter (optional).** Watches public Roman WFI source catalogues on
+MAST for sources that appear, vanish or change, checks them against TNS, SIMBAD
+and Gaia DR3, builds a local dashboard and sends a phone alert. It writes TNS
+report *drafts* and **never submits them**: you review and submit yourself. It
+has its own command (`hunter`), settings and database, separate from the ASTRON
+candidate catalogue, and has not yet run against the live services. Install it
+with `python -m pip install -e ".[transient-hunter]"`; setup, scheduling and
+limitations are in [its README](src/astron/transient_hunter/README.md).
 
 ## 7. System requirements
 
@@ -204,7 +214,9 @@ scikit-learn, matplotlib, pyyaml.
 | `roman` | roman_datamodels 1.2.x, asdf, gwcs | Roman ASDF files |
 | `jwst` | stdatamodels | the official JWST DQ table (a documented snapshot is used otherwise) |
 | `align` | reproject | difference images between different pixel grids |
-| `all` | archives + roman + align | everything |
+| `transient-hunter` | astroquery, pyarrow, requests | the optional `hunter` command |
+| `transient-hunter-images` | transient-hunter + roman + lz4, s3fs | `hunter` with before/after cutouts |
+| `all` | archives + roman + align | everything except `jwst` and `transient-hunter` |
 | `dev` | pytest, pytest-cov, ruff | development |
 
 Example: `python -m pip install -e ".[archives,roman]"`.
@@ -413,6 +425,7 @@ issues privately ([SECURITY.md](SECURITY.md)). Code of conduct:
 | Status | Item |
 |---|---|
 | ✅ Done (0.1.0) | shared data model; 10 adapters; image pipeline; injection-recovery; inspection; cross-matching; multi-wavelength and epoch comparison; light curves; spectra and cubes; candidate catalogue; reports; MAST acquisition; CLI; CI |
+| ✅ Done (0.2.0) | Transient Hunter as an optional component |
 | 🔜 Next | live tests against public MAST/ESO/ALMA products; full JWST GWCS via `stdatamodels`; Roman L3 context joins; PSF-fitting photometry option |
 | 🧪 Experimental → stable | ObsCore archives (ESO, ALMA, CADC, IRSA, HEASARC, Euclid); verified Euclid flag dictionary |
 | 📋 Planned | Rubin RSP/Butler access and alert streams; PSF-matched image differencing; SED fitting; optional local web GUI (evaluated, not started: the CLI and HTML reports cover current needs) |

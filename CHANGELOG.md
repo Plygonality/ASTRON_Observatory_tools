@@ -2,6 +2,25 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] — 2026-12-23
+
+### Added
+- Transient Hunter (`astron.transient_hunter`), imported from the standalone
+  transient-hunter 0.1.0 package with its MIT licence, README and Windows
+  `setup.ps1`. Optional: extras `transient-hunter` and `transient-hunter-images`,
+  command `hunter`. It writes TNS report drafts and never submits them.
+- Its tests, plus tests that it contains no TNS submission call, explains a
+  missing extra, and is not loaded by the `astron` command.
+
+### Changed for the import
+- The module `hunter` is now `astron.transient_hunter`. The command name,
+  settings folder and database are unchanged.
+- `hunter doctor`, `run` and `test-push` name the extra to install when a
+  package is missing (exit code 2).
+- `setup.ps1` installs from the ASTRON checkout and removes the standalone
+  package from its own virtual environment first.
+- Cutouts use ASTRON's `roman_datamodels` 1.2.x pin.
+
 ## [0.1.0] — 2026-12-12
 
 First release of the ASTRON monorepo. Built with AI-assisted development

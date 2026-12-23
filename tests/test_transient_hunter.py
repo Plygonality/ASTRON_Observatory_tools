@@ -1,0 +1,193 @@
+"""End-to-end on synthetic Roman-like catalogues, through real parquet files and the real cycle."""
+import importlib.util
+import io
+import json
+import re
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+pa = pytest.importorskip("pyarrow", reason="needs the transient-hunter extra")
+pytest.importorskip("requests", reason="needs the transient-hunter extra")
+import pyarrow.parquet as pq
+
+from astron.transient_hunter import archive, catalog, cli, config, cycle, known
+from astron.transient_hunter.store import Store
+
+RA0, DEC0 = 150.16, 2.117
+T = {0: 61337.0, 1: 61356.0, 2: 61382.0}
+
+
+def nJy(m):
+    return 10 ** ((31.4 - m) / 2.5)
+
+
+class FakeMast:
+    def __init__(self, seed=0, inject=True, epochs=(0, 1, 2), filters=("F062", "F158"), new_names=False):
+        r = np.random.default_rng(seed)
+        n = 2500
+        x, y = r.uniform(-230, 230, (2, n))
+        m = 26.5 - r.exponential(1.3, n)
+        ext = r.random(n) < .5
+        self.files, self.rows = {}, []
+        for fi, filt in enumerate(filters):
+            for e in epochs:
+                for d in range(4):
+                    name = f"r{1049:05d}{e:014d}_{d:04d}_wfi10_{filt.lower()}"
+                    X, Y, MG, EX = x.copy(), y.copy(), m.copy(), ext.copy()
+                    if inject:
+                        add = [(10, 10, {0: 23.23, 1: 24.46, 2: 25.05}[e]),       # fades like T1-02
+                               (-60, 40, {0: None, 1: None, 2: 23.8}[e]),          # appears
+                               (50, -70 + 0.5 * d, 23.0 if e == 1 else None)]      # moves between dithers
+                        if d == 1 and e == 2:
+                            add.append((90, 90, 22.0))                            # single-exposure cosmic ray
+                        for q in add:
+                            if q[2]:
+                                X, Y, MG, EX = np.r_[X, q[0]], np.r_[Y, q[1]], np.r_[MG, q[2]], np.r_[EX, False]
+                    ox, oy = r.uniform(-15, 15, 2)
+                    k = (np.abs(X - ox) < 220) & (np.abs(Y - oy) < 220)
+                    sx, sy = r.normal(0, .15, 2)                 # pointing error
+                    zp = 1 + r.normal(0, .08)                    # calibration drift
+                    f, er = nJy(MG[k]), np.full(k.sum(), 8.0)
+                    er = np.hypot(er, .004 * f)
+                    fo = r.normal(f, er)
+                    s = fo > 5 * er
+                    ra, dec = catalog.unproject((X[k] + sx + r.normal(0, .01, k.sum()))[s], (Y[k] + sy + r.normal(0, .01, k.sum()))[s], RA0, DEC0)
+                    b = filt.lower()
+                    col = (lambda a: f"psf_{b}_{a}") if fi == 0 else (lambda a: f"psf_{a}")   # both schema styles
+                    t_ = pa.table({"label": np.arange(s.sum()), "ra": ra, "dec": dec, col("flux"): (fo[s] * zp).astype("f4"),
+                                   col("flux_err"): (er[s] * zp).astype("f4"), "is_extended": EX[k][s],
+                                   "warning_flags": np.zeros(s.sum(), "i4"), "image_flags": np.zeros(s.sum(), "i4")})
+                    buf = io.BytesIO(); pq.write_table(t_, buf)
+                    self.files[name] = buf.getvalue()
+                    self.rows.append(dict(name=name, program=1049, detector="WFI10", filter=filt, mjd=T[e] + .03 * d))
+        self.down = False
+
+    def exposures(self, programs):
+        if self.down:
+            raise TimeoutError("MAST down")
+        return self.rows
+
+    def fetch(self, name, path):
+        path.write_bytes(self.files[name]); return True
+
+    def image(self, name):
+        raise OSError("no image in test")
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr(cycle, "push", lambda c, t, b: sent.append((t, b)) or True)
+    monkeypatch.setattr(known, "stars", lambda ra, dec: ({"SIMBAD": "none", "Gaia DR3": "none"}, False))
+    monkeypatch.setattr(known, "tns_refresh", lambda *a: None)
+    config.init(tmp_path)
+    return Store(tmp_path), config.load(tmp_path), sent
+
+
+def found(store):
+    out = []
+    for r in store.q("SELECT * FROM cands"):
+        x, y = catalog.project(r["ra"], r["dec"], RA0, DEC0)
+        out.append((float(x), float(y), r, json.loads(r["data"])))
+    return out
+
+
+def test_recovers_injections_and_rejects_junk(env):
+    s, cfg, sent = env
+    cycle.run(s, cfg, FakeMast())
+    F = found(s)
+    at = lambda x, y, r=1: [q for q in F if np.hypot(q[0] - x, q[1] - y) < r]
+    fader, new = at(10, 10), at(-60, 40)
+    assert len(fader) == len(new) == 1
+    assert set(fader[0][3]["bands"]) == {"F062", "F158"}
+    b = fader[0][3]["bands"]["F062"]
+    assert b["kind"] == "faded" and abs(b["delta_mag"] - 1.82) < .15
+    assert new[0][3]["bands"]["F062"]["kind"] == "appeared"
+    assert not at(50, -69, 3) and not at(90, 90)
+    assert len(F) == 2
+    assert len(sent) == 1 and "TNS was NOT checked" in sent[0][1]
+    assert "150." not in sent[0][1]                         # no coordinates leave the machine
+    txt = (s.home / "drafts" / f'TH-{new[0][2]["id"]:04d}.txt').read_text("utf-8")
+    assert "Last non-det. 20" in txt and "submit it yourself" in txt
+    cycle.run(s, cfg, FakeMast())
+    assert len(sent) == 1                                   # no repeat alert
+
+
+@pytest.mark.parametrize("seed", range(1, 9))
+def test_empty_sky_is_quiet(env, seed):
+    s, cfg, sent = env
+    cycle.run(s, cfg, FakeMast(seed, inject=False))
+    assert found(s) == [] and sent == []
+
+
+def test_incremental_arrival(env):
+    s, cfg, sent = env
+    cycle.run(s, cfg, FakeMast(3, epochs=(0,)))
+    assert not found(s)
+    cycle.run(s, cfg, FakeMast(3, epochs=(0, 1, 2)))
+    assert len(found(s)) == 2
+
+
+def test_tns_known_is_not_alerted(env):
+    s, cfg, sent = env
+    ra, dec = catalog.unproject(10, 10, RA0, DEC0)
+    ra2, dec2 = catalog.unproject(-60, 40, RA0, DEC0)
+    z = io.BytesIO()
+    with zipfile.ZipFile(z, "w") as f:
+        f.writestr("a.csv", '"2026-12-22 00:00:00 - 23:59:59"\n"objid","name_prefix","name","ra","declination"\n'
+                   f'"1","AT","2026anlz","{ra}","{dec}"\n"2","SN","2026zz","{ra2}","{dec2}"\n')
+    known.save_tns(z.getvalue(), s.home / "tns.npz")
+    cycle.run(s, cfg, FakeMast())
+    assert {r["status"] for r in s.q("SELECT status FROM cands")} == {"known"} and not sent
+
+
+def test_outage_is_announced(env):
+    s, cfg, sent = env
+    m = FakeMast(); m.down = True
+    for _ in range(4):
+        with pytest.raises(TimeoutError):
+            cycle.run(s, cfg, m)
+    assert len(sent) == 1 and "down" in sent[0][0]
+    assert "Last cycle failed" in (s.home / "dashboard.html").read_text("utf-8")
+
+
+def test_rows_and_times():
+    r = dict(fileSetName="r0104901001001001001_0001_wfi10_f062", program=1049, detector="WFI10",
+             exposure_type="WFI_IMAGE", exposure_start_time="2026-10-24T09:29:58.1100000")
+    p = archive.parse_row(r)
+    assert p["filter"] == "F062" and abs(p["mjd"] - 61337.3958) < 1e-3
+    assert archive.to_mjd("61337.5") == 61337.5
+    assert archive.parse_row({**r, "exposure_type": "WFI_DARK"}) is None
+
+
+def test_projection_roundtrip():
+    x, y = np.array([-200., 3, 150]), np.array([90., -7, -220])
+    for d in (-80, 0, 66):
+        assert np.allclose(catalog.project(*catalog.unproject(x, y, 359.99, d), 359.99, d), (x, y), atol=1e-6)
+
+
+def test_never_submits_to_tns():
+    """The only TNS addresses are the public catalogue download and the search page a person opens."""
+    src = "\n".join(p.read_text("utf-8") for p in Path(cycle.__file__).parent.glob("*.py"))
+    assert set(re.findall(r"https?://[^\s\"']*wis-tns[^\s\"']*", src)) == {
+        known.TNS_URL, "https://www.wis-tns.org/search?"}
+    assert re.findall(r"requests\.\w+\([^,]*", src) == [
+        """requests.post(f'{a["ntfy_server"].rstrip("/")}/{a["ntfy_topic"]}'""", "requests.post(TNS_URL"]
+
+
+def test_missing_extra_is_explained(monkeypatch, tmp_path, capsys):
+    real = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, "find_spec", lambda n, *a: None if n == "pyarrow" else real(n, *a))
+    home = tmp_path / "home"
+    assert cli.main(["--home", str(home), "run"]) == 2
+    assert "astron-research[transient-hunter]" in capsys.readouterr().err and not home.exists()
+
+
+def test_core_cli_does_not_load_the_component():
+    code = "import sys, astron.cli; sys.exit(any(m.startswith(('astron.transient_hunter', 'pyarrow')) for m in sys.modules))"
+    assert subprocess.run([sys.executable, "-c", code]).returncode == 0

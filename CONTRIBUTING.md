@@ -15,7 +15,7 @@ Activate the environment (Windows PowerShell: `.venv\Scripts\Activate.ps1`;
 macOS/Linux: `source .venv/bin/activate`), then:
 
 ```bash
-python -m pip install -e ".[dev,archives]"
+python -m pip install -e ".[dev,archives,transient-hunter]"
 python -m pytest
 ruff check src tests
 ```

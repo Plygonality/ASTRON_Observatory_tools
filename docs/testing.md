@@ -1,7 +1,7 @@
 # Testing
 
 ```bash
-python -m pip install -e ".[dev,archives]"
+python -m pip install -e ".[dev,archives,transient-hunter]"
 python -m pytest -q                 # offline suite (live tests excluded by default)
 python -m pytest -q -m "not slow"   # skip the full demo
 python -m pytest -q -m roman        # needs the [roman] extra
@@ -20,6 +20,7 @@ ruff check src tests examples
 | `test_candidates.py` | IDs, no-delete, transitions, reviewer independence, classification guards |
 | `test_acquisition.py` | downloader with a fake HTTP session: resume, checksum, HTML rejection, hosts, redirects, token redaction |
 | `test_cli_reports.py` | every CLI command; reports; full demo (`slow`) |
+| `test_transient_hunter.py` | the full Transient Hunter cycle on synthetic catalogues; no TNS submission; isolation from the core (skipped without the `transient-hunter` extra) |
 | `test_example_adapter.py` | the documented example adapter |
 
 Principles: tests never use the network (archive access is mocked); synthetic

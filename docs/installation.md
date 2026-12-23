@@ -14,7 +14,9 @@ python -m pip install -e ".[archives]"      # add ,roman for Roman ASDF; ,align 
 astron doctor                               # expect "status": "OK"
 ```
 
-Developers: `python -m pip install -e ".[dev,archives]"`, then `python -m pytest -q` and `ruff check src tests`.
+Optional [Transient Hunter](../src/astron/transient_hunter/README.md): `python -m pip install -e ".[transient-hunter]"`, or `.[transient-hunter-images]` for cutouts.
+
+Developers: `python -m pip install -e ".[dev,archives,transient-hunter]"`, then `python -m pytest -q` and `ruff check src tests`.
 
 Conda users: create an environment with Python 3.12 and run the same `pip install -e` inside it.
 

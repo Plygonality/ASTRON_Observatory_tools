@@ -1,0 +1,101 @@
+name: Toolbox
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["toolbox/**", "src/**", "pyproject.toml", ".github/workflows/toolbox.yml"]
+  pull_request:
+    paths: ["toolbox/**", "src/**", "pyproject.toml", ".github/workflows/toolbox.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toolbox-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.11.32"
+  MPLBACKEND: Agg
+
+defaults:
+  run:
+    working-directory: toolbox
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "ruff>=0.6"
+      - run: ruff check src tests docs benchmarks
+
+  test:
+    name: test (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.11", "3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install "uv==$UV_VERSION"
+      - name: Install the locked versions
+        run: uv sync --locked --extra all --extra dev --python "$(which python)"
+      - run: uv run --no-sync apdt doctor
+      - name: Tests, including every workflow in synthetic mode (offline)
+        run: uv run --no-sync pytest -n auto
+
+  notebooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "uv==$UV_VERSION"
+      - run: uv sync --locked --extra all --python "$(which python)"
+      - name: Execute every notebook
+        run: uv run --no-sync jupyter execute notebooks/*.ipynb
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: docker build -f toolbox/containers/Dockerfile -t apdt:ci .
+        working-directory: .
+      - name: LOFAR workflow in the container, as another user and without network
+        run: |
+          mkdir -p "$RUNNER_TEMP/run" && chmod 777 "$RUNNER_TEMP/run"
+          docker run --rm --network none -u 1234:1234 -v "$RUNNER_TEMP/run:/work" apdt:ci \
+            apdt workflow run lofar_lta_continuum -w /work/lofar -s imaging.engine=wsclean
+      - run: pip install "uv==$UV_VERSION" && uv sync --locked --extra all --extra dev --python "$(which python)"
+      - name: Comparisons with WSClean
+        env:
+          APDT_CONTAINER: docker:apdt:ci
+          APDT_REQUIRE_WSCLEAN: "1"
+        run: uv run --no-sync pytest tests/test_wsclean.py
+
+  apptainer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: eWaterCycle/setup-apptainer@v2
+      - name: Build and test the image
+        run: apptainer build --fakeroot apdt.sif toolbox/containers/apdt.def && apptainer exec apdt.sif apdt doctor
+        working-directory: .

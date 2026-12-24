@@ -1,0 +1,60 @@
+include: "../common.smk"
+
+
+rule all:
+    input:
+        "report.md",
+
+
+rule acquire:
+    output:
+        "data/acquire.run.json",
+    params:
+        cfg=sections("data"),
+    log:
+        "logs/acquire.log",
+    shell:
+        "{STEP} acquire {params.cfg:q} {output} > {log} 2>&1"
+
+
+rule image_series:
+    input:
+        rules.acquire.output,
+    output:
+        "images/images.run.json",
+    params:
+        cfg=sections("images"),
+    threads: 2
+    log:
+        "logs/images.log",
+    shell:
+        "{STEP} image_series {params.cfg:q} --threads {threads} {input} {output} > {log} 2>&1"
+
+
+rule single_pulses:
+    input:
+        rules.acquire.output,
+    output:
+        "pulses/pulses.run.json",
+    params:
+        cfg=sections("pulses"),
+    threads: 2
+    log:
+        "logs/pulses.log",
+    shell:
+        "{STEP} single_pulses {params.cfg:q} --threads {threads} {input} {output} > {log} 2>&1"
+
+
+rule report:
+    input:
+        rules.image_series.output,
+        rules.single_pulses.output,
+    output:
+        "report.md",
+        "summary.json",
+    params:
+        cfg=sections("images", "pulses"),
+    log:
+        "logs/report.log",
+    shell:
+        "{STEP} report {params.cfg:q} . > {log} 2>&1"

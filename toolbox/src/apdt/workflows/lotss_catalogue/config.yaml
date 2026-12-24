@@ -1,0 +1,22 @@
+# LoTSS catalogue analysis: source counts, spectral indices with upper limits, sizes and astrometry.
+#
+# mode synthetic: simulates a survey field and a shallower 1.4 GHz catalogue with known properties.
+# mode live:      queries the ASTRON VO and VizieR.
+mode: synthetic
+seed: 1
+
+field:
+  target: [180.0, 45.0]     # RA, Dec in degrees, or a name that Simbad or NED knows
+  radius_deg: 2.0
+  release: lotss_dr3        # lotss_dr3, lotss_dr2 or another ASTRON VO collection
+  comparison: nvss          # nvss, first, racs_low, wenss, tgss, gleam or vlssr
+  comparison_limit_mjy: 2.5 # flux density at which the comparison catalogue is complete
+
+analysis:
+  count_bins: 12
+  count_min_sigma: 8.0      # faint end of the counts, in units of the median noise
+  count_max_jy: 1.0
+  alpha_min_flux_mjy: 10.0  # lower flux limit for the spectral index sample
+  isolation_arcsec: 60.0    # leave out sources with a neighbour within this distance
+  match_arcsec: 12.0
+  flux_scale_error: 0.08    # fraction, for LoTSS

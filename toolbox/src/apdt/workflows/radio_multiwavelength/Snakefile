@@ -1,0 +1,74 @@
+include: "../common.smk"
+
+
+rule all:
+    input:
+        "report.md",
+
+
+rule acquire:
+    output:
+        "data/acquire.run.json",
+    params:
+        cfg=sections("field", "optical"),
+    log:
+        "logs/acquire.log",
+    shell:
+        "{STEP} acquire {params.cfg:q} {output} > {log} 2>&1"
+
+
+rule identify:
+    input:
+        rules.acquire.output,
+    output:
+        "match/identify.run.json",
+    params:
+        cfg=sections("optical", "matching"),
+    log:
+        "logs/identify.log",
+    shell:
+        "{STEP} identify {params.cfg:q} {input} {output} > {log} 2>&1"
+
+
+rule photometry:
+    input:
+        rules.acquire.output,
+        rules.identify.output,
+    output:
+        "photometry/photometry.run.json",
+    params:
+        cfg=sections("optical"),
+    log:
+        "logs/photometry.log",
+    shell:
+        "{STEP} photometry {params.cfg:q} {input} {output} > {log} 2>&1"
+
+
+rule spectra:
+    input:
+        rules.acquire.output,
+        rules.identify.output,
+    output:
+        "spectra/spectra.run.json",
+    params:
+        cfg=sections("matching"),
+    log:
+        "logs/spectra.log",
+    shell:
+        "{STEP} spectra {params.cfg:q} {input} {output} > {log} 2>&1"
+
+
+rule report:
+    input:
+        rules.identify.output,
+        rules.photometry.output,
+        rules.spectra.output,
+    output:
+        "report.md",
+        "summary.json",
+    params:
+        cfg=sections("matching"),
+    log:
+        "logs/report.log",
+    shell:
+        "{STEP} report {params.cfg:q} . > {log} 2>&1"

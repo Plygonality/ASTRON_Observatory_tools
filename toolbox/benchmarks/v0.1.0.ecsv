@@ -1,0 +1,22 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: benchmark, datatype: string}
+# - {name: step, datatype: string}
+# - {name: unit, datatype: string}
+# - {name: size, datatype: int64}
+# - {name: seconds, datatype: float64}
+# - {name: million_per_s, datatype: float64}
+# meta: !!omap
+# - {cpu_count: 4}
+# - {machine: x86_64}
+# - {python: 3.12.3}
+# - {numpy: 2.5.5}
+# schema: astropy-2.0
+benchmark step unit size seconds million_per_s
+predict "prediction by direct Fourier transform" "visibilities × sources" 16000000 0.0865 184.88
+gridding "gridding with w-correction, 2048² pixels, accuracy 1e-5" visibilities 1600000 0.9079 1.76
+flagging "SumThreshold flagging" visibilities 6400000 0.712 8.99
+rm_synthesis "RM synthesis" "pixels × channels × depths" 2325872640 0.104 22362.82
+dedispersion "incoherent dedispersion" "samples × channels × DMs" 1679818752 0.1358 12367.3
+source_finding "built-in source finder, 200 sources in 1024² pixels" pixels 1048576 1.7893 0.59

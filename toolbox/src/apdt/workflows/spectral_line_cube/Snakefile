@@ -1,0 +1,73 @@
+include: "../common.smk"
+
+
+rule all:
+    input:
+        "report.md",
+
+
+rule acquire:
+    output:
+        "data/acquire.run.json",
+    params:
+        cfg=sections("data", "line"),
+    log:
+        "logs/acquire.log",
+    shell:
+        "{STEP} acquire {params.cfg:q} {output} > {log} 2>&1"
+
+
+rule subtract_continuum:
+    input:
+        rules.acquire.output,
+    output:
+        "line/contsub.run.json",
+        cube="line/line.fits",
+    params:
+        cfg=sections("line", "processing"),
+    log:
+        "logs/contsub.log",
+    shell:
+        "{STEP} subtract_continuum {params.cfg:q} {input} {output[0]} > {log} 2>&1"
+
+
+rule moments:
+    input:
+        rules.subtract_continuum.output.cube,
+    output:
+        "moments/moments.run.json",
+        mask="moments/mask.fits",
+    params:
+        cfg=sections("line", "processing"),
+    log:
+        "logs/moments.log",
+    shell:
+        "{STEP} moments {params.cfg:q} {input} {output[0]} > {log} 2>&1"
+
+
+rule measure:
+    input:
+        rules.subtract_continuum.output.cube,
+        rules.moments.output.mask,
+    output:
+        "measure/measure.run.json",
+    params:
+        cfg=sections("line", "processing"),
+    log:
+        "logs/measure.log",
+    shell:
+        "{STEP} measure {params.cfg:q} {input} {output} > {log} 2>&1"
+
+
+rule report:
+    input:
+        rules.measure.output,
+    output:
+        "report.md",
+        "summary.json",
+    params:
+        cfg=sections("line", "processing"),
+    log:
+        "logs/report.log",
+    shell:
+        "{STEP} report {params.cfg:q} . > {log} 2>&1"

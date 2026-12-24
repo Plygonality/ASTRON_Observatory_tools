@@ -2,6 +2,22 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `toolbox/`: a separate package, `astron-public-data-toolbox` 0.1.0 (`apdt`),
+  for radio interferometry and multi-wavelength archive data. It has its own
+  README, changelog and lockfiles. The `astron` package does not depend on it.
+- `download()` accepts `bearer_token` for archives that issue a credential per
+  request. It is sent only to the host of the URL and is not recorded.
+- An `allow_host` entry that starts with a dot allows every host below that
+  domain.
+- TAR files are recognised. They are refused unless `allowed_formats` lists them.
+
+### Fixed
+- Relative redirects are followed; before, they were refused as non-HTTPS.
+- `macaroon` query parameters are removed from recorded URLs.
+
 ## [0.2.0] — 2026-12-23
 
 ### Added

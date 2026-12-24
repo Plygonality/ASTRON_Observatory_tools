@@ -31,7 +31,7 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 from astron.core.errors import ArchiveError, IntegrityError
 from astron.core.provenance import utc_now
@@ -85,7 +85,10 @@ def check_url(url: str, allow_host: set[str] | None = None) -> str:
     if u.scheme != "https":
         raise ArchiveError(f"Refusing non-HTTPS URL: {url}")
     host = (u.hostname or "").lower()
-    if host not in ARCHIVE_HOSTS and host not in (allow_host or set()):
+    # An allow_host entry that starts with a dot allows every host below that domain.
+    extra = allow_host or set()
+    allowed = host in ARCHIVE_HOSTS or host in extra or any(h.startswith(".") and host.endswith(h) for h in extra)
+    if not allowed:
         raise ArchiveError(f"Host {host!r} is not a known archive host. Pass allow_host={{'{host}'}} "
                            "deliberately if you trust it.")
     return host
@@ -115,6 +118,8 @@ def sniff_format(path: Path) -> str:
         return "HTML"
     if text.startswith(b"PK\x03\x04"):
         return "ZIP"
+    if head[257:262] == b"ustar":
+        return "TAR"
     if text.startswith(b"\x89HDF"):
         return "HDF5"
     try:
@@ -141,7 +146,14 @@ def download(url: str, dest_dir: str | Path, *, archive: str, archive_id: str | 
              expected_checksum: str | None = None, checksum_algorithm: str = "sha256",
              allow_host: set[str] | None = None, allowed_formats: tuple[str, ...] = ("FITS", "ASDF", "GZIP", "XML", "TEXT", "HDF5"),
              session=None, resume: bool = True, timeout: float = 60.0, retries: int = 3,
-             access_rights: str | None = None, query: dict | None = None, overwrite: bool = False) -> DownloadRecord:
+             access_rights: str | None = None, query: dict | None = None, overwrite: bool = False,
+             bearer_token: str | None = None) -> DownloadRecord:
+    """Download one file and verify it. See the module docstring for the safety rules.
+
+    ``bearer_token`` is for archives that issue a credential per request, such as the LOFAR archive's
+    macaroons. It takes precedence over :data:`TOKEN_ENV`, is sent only to the host in ``url`` (never to
+    a redirect target on another host), and is not logged or recorded.
+    """
     host = check_url(url, allow_host)
     dest_dir = Path(dest_dir)
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -160,7 +172,9 @@ def download(url: str, dest_dir: str | Path, *, archive: str, archive_id: str | 
     session = session or _session()
     headers = {}
     env = TOKEN_ENV.get(host)
-    if env and os.environ.get(env):
+    if bearer_token:
+        headers["Authorization"] = f"Bearer {bearer_token}"
+    elif env and os.environ.get(env):
         headers["Authorization"] = f"Bearer {os.environ[env]}"
     resumed = False
     attempt = 0
@@ -174,7 +188,7 @@ def download(url: str, dest_dir: str | Path, *, archive: str, archive_id: str | 
             resp = session.get(url, headers=h, stream=True, timeout=timeout, allow_redirects=False)
             hops = 0
             while getattr(resp, "status_code", 200) in (301, 302, 303, 307, 308) and hops < 5:
-                loc = resp.headers.get("Location", "")
+                loc = urljoin(url, resp.headers.get("Location", ""))
                 new_host = check_url(loc, allow_host)
                 if new_host != host:
                     h.pop("Authorization", None)  # never forward a token to another host
@@ -252,7 +266,7 @@ def _redact(url: str) -> str:
     from urllib.parse import parse_qsl, urlencode, urlunparse
 
     u = urlparse(url)
-    q = [(k, v) for k, v in parse_qsl(u.query) if not any(s in k.lower() for s in ("token", "key", "secret", "password", "auth"))]
+    q = [(k, v) for k, v in parse_qsl(u.query) if not any(s in k.lower() for s in ("token", "key", "secret", "password", "auth", "macaroon"))]
     return urlunparse(u._replace(query=urlencode(q)))
 
 

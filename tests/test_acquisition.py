@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import stat
+import tarfile
 
 import pandas as pd
 import pytest
@@ -112,6 +114,63 @@ def test_redirect_to_unknown_host_refused(tmp_path, fits_bytes):
 
     with pytest.raises(ArchiveError):
         download(URL, tmp_path, archive="MAST", filename="r.fits", session=Redirect(fits_bytes))
+
+
+class Hops(Session):
+    """Answers the first request with a redirect."""
+
+    def __init__(self, body, location):
+        super().__init__(body)
+        self.location = location
+
+    def get(self, url, headers=None, **kw):
+        if not self.calls:
+            self.calls.append((url, dict(headers or {})))
+            return Resp(302, headers={"Location": self.location})
+        return super().get(url, headers, **kw)
+
+
+LTA = "https://webdav.grid.example.org:2881/disk/a.tar"
+
+
+def test_bearer_token_stays_on_its_host_and_out_of_the_records(tmp_path, fits_bytes, monkeypatch):
+    monkeypatch.setenv("MAST_API_TOKEN", "from-environment")
+    s = Hops(fits_bytes, "https://archive.eso.org/x.fits")
+    download(URL, tmp_path, archive="MAST", filename="b.fits", session=s, bearer_token="per-request")
+    assert s.calls[0][1]["Authorization"] == "Bearer per-request"  # takes precedence over the environment
+    assert "Authorization" not in s.calls[1][1]
+    assert not any("per-request" in p.read_text(errors="ignore") for p in tmp_path.glob("*.json*"))
+
+
+def test_relative_redirect_keeps_the_token(tmp_path, fits_bytes):
+    s = Hops(fits_bytes, "/elsewhere/x.fits")
+    download(URL, tmp_path, archive="MAST", filename="c.fits", session=s, bearer_token="t")
+    assert s.calls[1][0] == "https://mast.stsci.edu/elsewhere/x.fits" and s.calls[1][1]["Authorization"] == "Bearer t"
+
+
+@pytest.mark.parametrize(("allow", "ok"), [({".example.org"}, True), ({"webdav.grid.example.org"}, True), ({"example.org"}, False), ({".ample.org"}, False), (None, False)])
+def test_allowing_a_domain(allow, ok):
+    if ok:
+        assert dl.check_url(LTA, allow) == "webdav.grid.example.org"
+    else:
+        with pytest.raises(ArchiveError):
+            dl.check_url(LTA, allow)
+
+
+def test_tar_files_need_permission(tmp_path):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as t:
+        t.addfile(tarfile.TarInfo("SB000.MS/table.dat"), io.BytesIO())
+    body = buf.getvalue()
+    kw = {"archive": "LTA", "allow_host": {".example.org"}}
+    assert download(LTA, tmp_path / "a", session=Session(body), allowed_formats=("TAR",), **kw).format == "TAR"
+    with pytest.raises(IntegrityError):
+        download(LTA, tmp_path / "b", session=Session(body), **kw)
+
+
+def test_macaroon_in_a_url_is_not_recorded(tmp_path, fits_bytes):
+    rec = download(URL + "&macaroon=secret", tmp_path, archive="MAST", filename="m.fits", session=Session(fits_bytes))
+    assert "secret" not in rec.url and "secret" not in (tmp_path / "m.fits.astron.json").read_text()
 
 
 class FakeObservations:

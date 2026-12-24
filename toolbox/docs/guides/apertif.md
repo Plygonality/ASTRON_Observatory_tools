@@ -14,7 +14,7 @@ The first argument is `continuum`, `polarisation`, `hi_cubes`, `hi_beam_cubes`, 
 What to know:
 
 - **The continuum images are not corrected for the primary beam.** Divide by the beam model of the compound beam before you use fluxes: `imaging.primary_beam.correct_with_beam_image`. The beams are not symmetric, so the release's beam images are better than a formula.
-- The visibilities are on tape. The ASTRON help desk stages them.
+- The visibilities are on tape. The ASTRON help desk stages them. `apertif.download(t, "folder")` fetches everything else.
 - Neighbouring beams overlap. `imaging.mosaic.mosaic` combines them with the right weights.
 
 ### HI
@@ -47,7 +47,10 @@ Find the files of a pointing with an FRB:
 
 ```python
 files = apertif.frb_files("20190709A", beam=10, tied_array_beam=0)
+apertif.download(files, "frb")          # 30 MB per file
 ```
+
+A pointing has 480 files, and the table does not say which beam holds the burst. For FRB 20190709A the `ra` column seems to hold the *hour angle* instead of the right ascension: it says 345 to 349°, while the burst lies at 24.8°, which was at an hour angle of 347.4° then. It was a drift scan. Work out the beam from the position, arrival time and dispersion measure in Table 6 of the [release paper](https://arxiv.org/abs/2205.12362); this gives beams 10, 11, 17 and 18, and a time of 767 s in the file at the top of the band. We could not check this against the data, because the download server was not reachable from the development machine.
 
 - Files are read in pieces with an overlap, so their size does not matter.
 - At 1 bit the noise statistics are fine for weak pulses, but very strong ones are clipped.

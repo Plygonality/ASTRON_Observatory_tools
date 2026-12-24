@@ -72,9 +72,10 @@ Real data also showed errors that the simulations had missed, and each now has a
 - **Masks for line cubes** lose the faintest emission. With too low a growth threshold they do the opposite: continuum subtraction and mask then drive each other, and the flux came out 14 to 27 % too high. The defaults avoid this.
 - **Leakage per channel copies signal.** Correcting each channel by itself gave 2 false polarised sources at the rotation measure of a real, bright one. The workflow therefore fits a smooth function of frequency.
 
-## Constants that need a check
+## Constants compared with their source
 
-The coefficients in `calibration/flux_scale.py` were entered without access to the papers. Perley & Butler 2017 for 3C 286 and 3C 295 was confirmed afterwards. The other rows and all of Scaife & Heald 2012 were not. The two scales agree within 10 % at 150 MHz. Compare them with the papers before you rely on absolute fluxes.
+- **Flux scales** (`calibration/flux_scale.py`): all coefficients of Scaife & Heald 2012 and Perley & Butler 2017 were compared with the tables in the papers, and a test holds them to the printed values. The two scales agree within 10 % at 150 MHz.
+- **Not confirmed**: the table and column names of TGSS, WENSS, VLSSr, RACS-low and GLEAM in VizieR (`data_access/catalogs.py`). VizieR was not reachable from the development machine. A wrong name gives an error that lists the real columns, not a wrong flux. `pytest -m live -k radio_surveys` checks them all.
 
 ## Strategy for changes
 

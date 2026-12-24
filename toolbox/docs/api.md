@@ -159,6 +159,7 @@ Apertif data releases through the ASTRON VO: imaging DR1 and DR2, time-domain DR
 - `hi_cube(target, velocity_km_s, *, radius_deg=0.5, release='dr1', tap=None, **kw)`: The HI cube to use for an object at `velocity_km_s` (optical convention, cz).
 - `calibrators_for(obsid, beam, release='dr1', tap=None)`: Flux-calibrator visibilities used for one beam of an observation.
 - `frb_files(frb=None, *, release='dr1', beam=None, tied_array_beam=None, tap=None, maxrec=50000, **kw)`: Filterbank files of the pointings in which Apertif detected an FRB, for example `frb_files("20190709A")`.
+- `download(table, dest, **kw)`: Download the files of a table made by :func:`products` or :func:`frb_files`. Visibilities have no download address: they are on tape, and the ASTRON help desk stages them.
 
 ### `data_access.astron_vo`
 

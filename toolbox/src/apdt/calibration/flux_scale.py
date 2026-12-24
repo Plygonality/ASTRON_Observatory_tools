@@ -5,10 +5,8 @@
 * ``PB17``: Perley & Butler 2017, ApJS 230, 7, valid 50 MHz-50 GHz for the sources here,
   ``log10 S = Σ_{i≥0} a_i log10(ν/1 GHz)^i``.
 
-Provenance of the coefficients. They were entered without access to the papers. PB17 for 3C 286 and 3C 295 was then confirmed
-against published copies of the table; the other PB17 rows and all of SH12 were not. The two scales agree within 10 % at
-150 MHz for the five sources they share (3C 286: SH12 is 8.5 % lower, 3C 295: 9.7 % higher; the rest within 5 %), and for 3C 196 at 73.8 MHz the ratio
-is within 0.5 % of a published value. Compare with the papers before relying on them for absolute fluxes.
+All coefficients were compared with the papers: Table 3 of SH12 (the fits that the authors selected, arXiv:1203.0977) and Table 5 of PB17 (arXiv:1609.05940). The amplitudes of SH12 have errors of 1.5 to 4 %,
+and the authors advise against 3C 147 and 3C 295 below 70 MHz. At 150 MHz the two scales agree within 10 % (3C 286: SH12 is 8.5 % lower, 3C 295: 9.7 % higher; the rest within 5 %).
 """
 
 from __future__ import annotations
@@ -22,7 +20,6 @@ SH12 = {
     "3C147": (66.738, -0.022, -1.012, 0.549),
     "3C196": (83.084, -0.699, -0.110),
     "3C286": (27.477, -0.158, 0.032, -0.180),
-    "3C287": (16.367, -0.364),
     "3C295": (97.763, -0.582, -0.298, 0.583, -0.363),
     "3C380": (77.352, -0.767),
 }
@@ -37,7 +34,7 @@ RANGE_HZ = {"SH12": (30e6, 300e6), "PB17": (50e6, 50e9)}
 # J2000 positions in degrees
 POSITIONS = {
     "3C48": (24.42208, 33.15976), "3C147": (85.65057, 49.85201), "3C196": (123.40014, 48.21739),
-    "3C286": (202.78453, 30.50915), "3C287": (202.65679, 25.15308), "3C295": (212.83527, 52.20264),
+    "3C286": (202.78453, 30.50915), "3C295": (212.83527, 52.20264),
     "3C380": (277.38242, 48.74616),
 }
 

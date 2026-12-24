@@ -13,6 +13,7 @@ Table and column names were read from the live service in December 2026. Facts t
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -22,6 +23,7 @@ from astropy.table import Row, Table
 from apdt.core import units as U
 from apdt.core.errors import InvalidDataError
 from apdt.data_access import astron_vo, vo
+from apdt.data_access.retrieve import BulkResult, fetch_all
 from apdt.data_access.tap import TapClient, adql_string, cone, select
 
 KINDS = {  # name of the table, and of its columns for the position and the compound beam
@@ -128,3 +130,12 @@ def frb_files(frb: str | None = None, *, release: str = "dr1", beam: int | None 
     if "frb" in t.colnames:
         t["frb"] = [str(x).rsplit("/", 1)[-1] for x in t["frb"]]
     return t
+
+
+def download(table: Table, dest: str | Path, **kw: Any) -> BulkResult:
+    """Download the files of a table made by :func:`products` or :func:`frb_files`. Visibilities have no download address: they are on tape, and the ASTRON help desk stages them."""
+    urls = [str(x) for x in table["accref"]] if "accref" in table.colnames else []
+    direct = [u for u in urls if u.startswith("https://")]
+    if not direct or len(direct) < len(urls):
+        raise InvalidDataError(f"{len(table) - len(direct)} of {len(table)} rows have no download address. Visibilities are on tape: ask the ASTRON help desk to stage them.")
+    return fetch_all(direct, dest, archive="apertif", **kw)

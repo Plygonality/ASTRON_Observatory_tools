@@ -27,6 +27,18 @@ def unref(g):  # remove the free phase, using antenna 0 (axis -1 is antenna)
     return g * np.exp(-1j * np.angle(g[..., :1]))
 
 
+def test_flux_scale_coefficients_are_the_published_ones():
+    """Values typed from the papers, with the precision printed there."""
+    sh12 = {"3C48": (64.768, -0.387, -0.420, 0.181), "3C147": (66.738, -0.022, -1.012, 0.549), "3C196": (83.084, -0.699, -0.110), "3C286": (27.477, -0.158, 0.032, -0.180),
+            "3C295": (97.763, -0.582, -0.298, 0.583, -0.363), "3C380": (77.352, -0.767)}
+    assert flux_scale.SH12 == sh12
+    pb17 = {"3C48": ("1.3253", "-0.7553", "-0.1914", "0.0498"), "3C147": ("1.4516", "-0.6961", "-0.201", "0.064", "-0.046", "0.029"), "3C196": ("1.2872", "-0.8530", "-0.153", "-0.0200", "0.0201"),
+            "3C286": ("1.2481", "-0.4507", "-0.1798", "0.0357"), "3C295": ("1.4701", "-0.7658", "-0.2780", "-0.0347", "0.0399")}
+    assert set(flux_scale.PB17) == set(pb17)
+    for k, row in pb17.items():
+        assert tuple(f"{x:.{len(p.split('.')[1])}f}" for x, p in zip(flux_scale.PB17[k], row, strict=True)) == row
+
+
 def test_flux_scales_agree_where_they_overlap():
     for name in flux_scale.PB17:
         a, b = (float(flux_scale.calibrator_flux(name, 150e6, s)) for s in ("SH12", "PB17"))

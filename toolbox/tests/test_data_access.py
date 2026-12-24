@@ -395,6 +395,16 @@ def test_unsafe_tar_is_refused(tmp_path):
 
 # ---- other radio archives
 
+def test_apertif_download_needs_addresses(monkeypatch, tmp_path):
+    asked = []
+    monkeypatch.setattr(apertif, "fetch_all", lambda urls, dest, archive: asked.append((urls, archive)))
+    apertif.download(Table({"accref": ["https://alta.astron.nl/webdav/a.fits"]}), tmp_path)
+    assert asked == [(["https://alta.astron.nl/webdav/a.fits"], "apertif")]
+    for t in (Table({"accref": ["https://alta.astron.nl/webdav/a.fits", ""]}), Table({"obsid": ["1"]})):
+        with pytest.raises(InvalidDataError, match="on tape"):
+            apertif.download(t, tmp_path)
+
+
 def test_alma_uid_query_and_mous_summary():
     assert radio.alma_uid("uid___A001_X1296_X193") == "uid://A001/X1296/X193"
     for bad in ("A001/X1/X2", "uid://A001/X1", "uid://A001/X1/X2' OR '1'='1"):
@@ -520,6 +530,14 @@ def test_live_cutout(tmp_path):
 
     im = read_image(lofar_surveys.cutout("12:00:00 +50:00:00", 3, tmp_path))
     assert im.beam.maj == pytest.approx(6, abs=0.5)
+
+
+@pytest.mark.live
+@pytest.mark.parametrize("key", sorted(catalogs.RADIO))
+def test_live_radio_surveys_have_the_expected_columns(key):
+    where = (150.0, 2.0) if key in ("racs_low", "gleam") else (180.0, 50.0)
+    t = catalogs.radio_fluxes(catalogs.survey(key, where, 1.5), key)
+    assert len(t) > 3 and 1e-4 < np.nanmedian(t["total_flux"]) < 5  # Jy
 
 
 @pytest.mark.live

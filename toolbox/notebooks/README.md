@@ -1,6 +1,6 @@
 # Notebooks
 
-Each notebook runs offline in about a minute on simulated data with known properties, so you can compare every result with the truth. Where a public data set fits, a cell shows the call that downloads it.
+Notebooks 1 to 7 run offline in about a minute each, on simulated data with known properties, so you can compare every result with the truth. Notebook 8 downloads real public data (30 MB, no account) and compares the results with published ones.
 
 | Notebook | Subject |
 |---|---|
@@ -11,5 +11,6 @@ Each notebook runs offline in about a minute on simulated data with known proper
 | [05](05_polarisation.ipynb) | RM synthesis, RM-CLEAN, leakage |
 | [06](06_multiwavelength.ipynb) | Identify optical counterparts, forced photometry, spectral energy distributions |
 | [07](07_transients_and_bursts.ipynb) | Light curves, variability, transients, dispersed pulses |
+| [08](08_real_data.ipynb) | **Real data**: a LOFAR image against the published catalogue, a search for new sources, LOFAR with Apertif, an ALMA cube of NGC 3351 |
 
-Run them with Jupyter, or all at once: `jupyter execute notebooks/*.ipynb`.
+Run them with Jupyter, or all at once: `jupyter execute notebooks/0[1-7]*.ipynb`.

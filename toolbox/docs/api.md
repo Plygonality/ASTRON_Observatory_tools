@@ -153,11 +153,12 @@ Radio unit conversions with the conventions written down.
 
 ### `data_access.apertif`
 
-Apertif data releases: imaging DR1 and time-domain DR1/DR2, through the ASTRON VO.
+Apertif data releases through the ASTRON VO: imaging DR1 and DR2, time-domain DR1 and DR2.
 
-- `products(kind, *, target=None, radius_deg=0.5, obsid=None, beam=None, tap=None, top=None, **kw)`: Processed products by position, observation or compound beam. `accref` is the download address.
-- `calibrators_for(obsid, beam, tap=None)`: Flux-calibrator visibilities used for one beam of an observation.
-- `time_domain_tables(tap=None)`: Time-domain tables. Their names are not in ASTRON's indexed pages, so the service is asked.
+- `products(kind, *, target=None, radius_deg=0.5, obsid=None, beam=None, release='dr1', valid_only=False, tap=None, top=None, **kw)`: Products by position (centre of the compound beam), observation or compound beam. `accref` is the download address; visibilities are staged on request instead.
+- `hi_cube(target, velocity_km_s, *, radius_deg=0.5, release='dr1', tap=None, **kw)`: The HI cube to use for an object at `velocity_km_s` (optical convention, cz).
+- `calibrators_for(obsid, beam, release='dr1', tap=None)`: Flux-calibrator visibilities used for one beam of an observation.
+- `frb_files(frb=None, *, release='dr1', beam=None, tied_array_beam=None, tap=None, maxrec=50000, **kw)`: Filterbank files of the pointings in which Apertif detected an FRB, for example `frb_files("20190709A")`.
 
 ### `data_access.astron_vo`
 
@@ -476,6 +477,8 @@ Work on source catalogues: quality flags, systematic errors, matching and radio 
 - `write_catalog(t, path, overwrite=True)`: Write ECSV, FITS or VOTable, chosen by the file name. ECSV keeps all metadata.
 - `read_catalog(path, validate=True)`
 - `write_regions(t, path, color='cyan')`: DS9 region file with one ellipse per source. CARTA reads it as well.
+- class `ResolvedResult`
+- `resolved_sources(t, nsigma=3.0, bright_snr=20.0)`: Which sources are larger than the point spread function that the image really has.
 
 ### `source_finding.completeness`
 
@@ -515,6 +518,9 @@ Operations on spectral cubes that may be larger than memory.
 - `velocity(cube, rest_hz=U.HI_REST_HZ, convention='radio')`: Channel velocities in km/s, in the spectral frame of the file (header SPECSYS). No frame conversion is done.
 - `channel_widths(x)`: Positive width of each channel of an axis that need not be evenly spaced.
 - `channel_rms(cube, workers=None)`: Noise per channel, insensitive to emission that fills less than about a third of the field. NaN for blank channels.
+- class `NoiseModel`: Noise of a cube as the product of a level per channel and a pattern on the sky.
+  - `.at(self, channels=slice(None), rows=slice(None))`: Noise for a block of the cube, in a shape that broadcasts to (channels, rows, x).
+- `noise_model(cube, smooth_beams=None, min_channels=20, max_bytes=None)`: Measure the noise of a cube.
 - `to_common_beam(cube, target=None, workers=None)`: Convolve all channels to one beam. Fluxes and moments of a cube whose beam changes with frequency are wrong without this.
 - `contsub(cube, line_channels=None, order=1, max_bytes=None, line_mask=None, path=None)`: Fit a polynomial to the line-free channels of every spectrum and subtract it. Returns the line cube and the continuum at the band centre.
 - `contsub_auto(cube, order=1, threshold=5.0, n_iter=4)`: Continuum subtraction that finds the line itself. Returns the line cube, the continuum and the voxels that were left out of the fit.

@@ -52,7 +52,7 @@ def api() -> str:
 def data_sources() -> str:
     from apdt.data_access import astron_vo, lofar_surveys, registry
 
-    level = {"documented": "the archive's own documentation", "client": "the astroquery package", "unconfirmed": "**not confirmed**"}
+    level = {"verified": "queries against the live service, December 2026", "documented": "the archive's own documentation", "client": "the astroquery package", "unconfirmed": "**not confirmed**"}
     out = ["# Data sources", "", "Made by `docs/generate.py` from `apdt.data_access`.", "",
            "`apdt archives --check` contacts every service and reports which ones answer. No service was contacted while version 0.1.0 was developed, so do this before you rely on one." if not _LIVE else _LIVE, "",
            "## Archives", "", "| Key | Archive | Contents | Access | Module | Login | Address comes from |", "|---|---|---|---|---|---|---|"]
@@ -75,7 +75,8 @@ def data_sources() -> str:
     return "\n".join(out) + "\n"
 
 
-_LIVE = ""  # set to a sentence with the date once the services have been checked
+_LIVE = ("`apdt archives --check` contacts every service and reports which ones answer. In December 2026 the services marked *queries against the live service* were tested with real queries and downloads. "
+         "The others were not contacted while version 0.1.0 was developed, so check them before you rely on one.")
 
 
 def main() -> int:

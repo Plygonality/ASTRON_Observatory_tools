@@ -66,8 +66,9 @@ jobs:
           python-version: "3.12"
       - run: pip install "uv==$UV_VERSION"
       - run: uv sync --locked --extra all --python "$(which python)"
-      - name: Execute every notebook
-        run: uv run --no-sync jupyter execute notebooks/*.ipynb
+      # Notebook 8 downloads from archives, whose downtime must not fail the build
+      - name: Execute the offline notebooks
+        run: uv run --no-sync jupyter execute notebooks/0[1-7]*.ipynb
 
   container:
     runs-on: ubuntu-latest

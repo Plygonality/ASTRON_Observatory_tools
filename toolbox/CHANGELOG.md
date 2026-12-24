@@ -13,5 +13,5 @@ First release.
 - Source finding with PyBDSF or a built-in finder, completeness, spectral indices, matching.
 - Spectral-line, polarisation, time-domain, multi-wavelength and statistics modules.
 - Six Snakemake workflows with a synthetic mode that checks its results against known values.
-- `apdt` command, seven notebooks, Docker and Apptainer recipes, uv and conda lockfiles.
+- `apdt` command, eight notebooks, Docker and Apptainer recipes, uv and conda lockfiles.
 - C++ kernels for flagging, solving, prediction, averaging, CLEAN, RM-CLEAN and dedispersion.

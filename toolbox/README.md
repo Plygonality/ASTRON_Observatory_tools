@@ -47,10 +47,11 @@ apdt workflow list
 apdt workflow run lotss_catalogue -w runs/first      # about 10 seconds
 ```
 
-Open `runs/first/report.md`. Then use real data:
+Open `runs/first/report.md`. Then use real data, for example LOFAR and Apertif in the Boötes field:
 
 ```bash
-apdt workflow run lotss_catalogue -w runs/cosmos -s mode=live -s 'field.target=[150.12,2.21]' -s field.radius_deg=1.0
+apdt workflow run lotss_catalogue -w runs/bootes -s mode=live -s 'field.target=[218.0,34.5]' -s field.radius_deg=1.5 \
+  -s field.comparison=apertif_bootes -s field.comparison_limit_mjy=0.4 -s analysis.alpha_min_flux_mjy=3
 ```
 
 | Workflow | From | To |
@@ -62,20 +63,36 @@ apdt workflow run lotss_catalogue -w runs/cosmos -s mode=live -s 'field.target=[
 | `radio_multiwavelength` | Radio catalogue, optical catalogue, JWST or HST image | Counterparts, photometry, radio spectra, luminosities |
 | `transient_timedomain` | Image series, beam-formed data | Variables, transient and burst candidates |
 
+## What it can and cannot find
+
+The toolbox detects, measures and compares. It does not decide that something is new: every unusual result is a *candidate*.
+
+| Data | Possible candidates |
+|---|---|
+| Radio images and catalogues | Sources missing from other surveys, very steep or rising spectra |
+| Spectral cubes | Gas clouds, rotation, unexpected lines |
+| Q and U cubes | Polarised sources, structure in the magnetic field |
+| Image series, beam-formed data | Variables, transients, pulses |
+| Radio with optical, infrared or X-ray data | Radio sources without a counterpart or with unusual colours |
+
+It has no methods for gravitational waves, neutrinos, cosmic rays, or raw X-ray and gamma-ray events, and it reduces no raw optical data: for space telescopes it uses the calibrated products. A signal of a kind that no method looks for stays unnoticed.
+
+Most candidates have an ordinary explanation. [Notebook 8](notebooks/08_real_data.ipynb) shows this on a real LOFAR image: of 21 detections that are missing from the published catalogue, 13 are parts of known galaxies, and the other 8 are about as many as noise and artefacts produce.
+
 ## Documentation
 
 - [Architecture](docs/architecture.md): how the parts fit together, and the data formats between them
 - [Data sources](docs/data_sources.md): every archive, its access method and its login
 - [Workflows](docs/workflows.md): settings, restarts, clusters
 - Guides: [LOFAR visibilities](docs/guides/lofar_visibilities.md), [LoTSS](docs/guides/lotss.md), [Apertif](docs/guides/apertif.md), [VLA, ALMA, MeerKAT and ASKAP](docs/guides/other_radio.md), [JWST and HST with radio data](docs/guides/multiwavelength.md)
-- [Notebooks](notebooks/): seven worked examples with output
+- [Notebooks](notebooks/): eight worked examples with output; the last one uses real LOFAR, Apertif and ALMA data
 - [Validation](docs/validation.md): what was compared with what, and the measured differences
 - [Performance](docs/performance.md): speed, memory and numerical precision
 - [API](docs/api.md)
 
 ## Limits of version 0.1.0
 
-- The archive clients are tested against simulated responses. [Data sources](docs/data_sources.md) shows which service addresses are confirmed. Check them all with `apdt archives --check`.
+- Five archives were tested with real queries and downloads: ASTRON VO, Apertif tables, LOFAR Surveys, ALMA and MAST. The clients for the others are tested against simulated responses only. [Data sources](docs/data_sources.md) shows the state of each. Check them with `apdt archives --check`.
 - The built-in calibration has no model of the LOFAR station beam. Images at full LoTSS depth and 6″ resolution need direction-dependent pipelines; the LOFAR guide names them.
 - The DP3, CASA and GPU routes were not run during development, because those programs were not available.
 - Results labelled *candidate* are not detections until someone has checked them.

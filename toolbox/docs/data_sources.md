@@ -2,24 +2,24 @@
 
 Made by `docs/generate.py` from `apdt.data_access`.
 
-`apdt archives --check` contacts every service and reports which ones answer. No service was contacted while version 0.1.0 was developed, so do this before you rely on one.
+`apdt archives --check` contacts every service and reports which ones answer. In December 2026 the services marked *queries against the live service* were tested with real queries and downloads. The others were not contacted while version 0.1.0 was developed, so check them before you rely on one.
 
 ## Archives
 
 | Key | Archive | Contents | Access | Module | Login | Address comes from |
 |---|---|---|---|---|---|---|
-| `astron_vo` | [ASTRON Virtual Observatory](https://vo.astron.nl) | LoTSS, LoLSS, TGSS ADR, MSSS, LBCS, Apertif DR1, WSRT/SAURON | TAP | `astron_vo` | none | the archive's own documentation |
+| `astron_vo` | [ASTRON Virtual Observatory](https://vo.astron.nl) | LoTSS, LoLSS, TGSS ADR, MSSS, LBCS, Apertif and its deep mosaics, WSRT/SAURON | TAP | `astron_vo` | none | queries against the live service, December 2026 |
 | `lofar_lta` | [LOFAR Long Term Archive](https://lta.lofar.eu) | Measurement Sets, beam-formed data, pulsar products | Portal or own API | `lta` | StageIT token (all staging, also of public data); project membership for proprietary data | the archive's own documentation |
-| `lofar_surveys` | [LOFAR Surveys](https://lofar-surveys.org) | LoTSS DR1-DR3, deep fields, LoTSS-HR, LoLSS, LoDeSS, value-added catalogues | Portal or own API | `lofar_surveys` | none | the archive's own documentation |
-| `apertif` | [Apertif (ALTA)](https://vo.astron.nl) | Imaging DR1: continuum, polarisation and HI cubes, visibilities. Time-domain DR1 and DR2 | TAP | `apertif` | none | the archive's own documentation |
+| `lofar_surveys` | [LOFAR Surveys](https://lofar-surveys.org) | LoTSS DR1-DR3, deep fields, LoTSS-HR, LoLSS, LoDeSS, value-added catalogues | Portal or own API | `lofar_surveys` | none | queries against the live service, December 2026 |
+| `apertif` | [Apertif (ALTA)](https://vo.astron.nl) | Imaging DR1 and DR2: continuum, polarisation and HI cubes, visibilities. Time-domain DR1 and DR2: filterbank data | TAP | `apertif` | none | the archive's own documentation |
 | `nrao` | [NRAO Archive](https://data.nrao.edu) | VLA, VLBA, GBT and ALMA data served by NRAO | TAP | `radio` | NRAO account for proprietary data | the astroquery package |
-| `alma` | [ALMA Science Archive](https://almascience.org/aq) | Raw and calibrated visibilities, images and cubes | TAP | `radio` | ALMA account for proprietary data | the astroquery package |
+| `alma` | [ALMA Science Archive](https://almascience.eso.org/aq) | Raw and calibrated visibilities, images and cubes | TAP | `radio` | ALMA account for proprietary data | queries against the live service, December 2026 |
 | `casda` | [CASDA](https://research.csiro.au/casda) | ASKAP images, cubes, catalogues and visibilities | TAP | `radio` | OPAL account for every download | the astroquery package |
 | `atoa` | [Australia Telescope Online Archive](https://atoa.atnf.csiro.au) | ATCA, Parkes and Mopra | TAP | `radio` | OPAL account | the archive's own documentation |
 | `meerkat` | [MeerKAT archive](https://archive.sarao.ac.za) | Raw visibilities (katdal), SDP products | Portal or own API | `radio` | SARAO account; each observation has a tokenised link | the archive's own documentation |
 | `gmrt` | [GMRT Online Archive](https://naps.ncra.tifr.res.in/goa) | GMRT and uGMRT visibilities (FITS, LTA) | Portal or own API | `radio` | account for requests | the archive's own documentation |
 | `emerlin` | [e-MERLIN archive](https://www.e-merlin.ac.uk/archive) | e-MERLIN visibilities and pipeline products | Portal or own API | `radio` | request to the observatory | **not confirmed** |
-| `mast` | [MAST](https://mast.stsci.edu) | HST, JWST, Roman, TESS, Kepler/K2, GALEX, Pan-STARRS | Portal or own API | `space` | MAST_API_TOKEN for proprietary data | the astroquery package |
+| `mast` | [MAST](https://mast.stsci.edu) | HST, JWST, Roman, TESS, Kepler/K2, GALEX, Pan-STARRS | Portal or own API | `space` | MAST_API_TOKEN for proprietary data | queries against the live service, December 2026 |
 | `esa_hst` | [ESA Hubble Science Archive](https://hst.esac.esa.int) | HST | TAP | `space` | none | the astroquery package |
 | `esa_jwst` | [ESA JWST Science Archive](https://jwst.esac.esa.int) | JWST | TAP | `space` | none | **not confirmed** |
 | `eso` | [ESO Science Archive](https://archive.eso.org) | VLT, VISTA, VST, APEX and La Silla | TAP | `space` | ESO account for proprietary data | the astroquery package |
@@ -36,6 +36,7 @@ Made by `docs/generate.py` from `apdt.data_access`.
 
 ### Notes
 
+- **ASTRON Virtual Observatory**: LoTSS DR3 mosaics are redirected to the SURF Data Repository, Apertif files to alta.astron.nl.
 - **LOFAR Long Term Archive**: Data are on tape and must be staged first. ASTRON asks for no more than four parallel transfers.
 - **Apertif (ALTA)**: Raw visibilities and most time-domain pointings are on tape; the ASTRON help desk stages them.
 - **NRAO Archive**: The ObsCore table is tap_schema.obscore. Data requests are made in the portal and delivered by e-mail.
@@ -55,12 +56,17 @@ Use the key with `apdt catalog KEY TARGET` or `astron_vo.catalog`.
 | `lotss_dr2` | LoTSS DR2 | 144 | 6 |
 | `lotss_dr1` | LoTSS DR1 raw radio catalogue (HETDEX field) | 144 | 6 |
 | `lotss_dr1_xmatch` | LoTSS DR1 with optical identifications | 144 | 6 |
-| `lolss` | LoLSS | 54 | 47 |
+| `lolss` | LoLSS preliminary release (HETDEX field) | 54 | 47 |
 | `tgssadr` | TGSS ADR | 147.5 | 25 |
+| `msss` | MSSS images | 135 | 120 |
 | `msss_mvf` | MSSS Verification Field | 135 | 108 |
 | `lbcs` | LBCS long-baseline calibrators | 144 | 1 |
 | `apertif_dr1` | Apertif imaging DR1 | 1355 | 12 |
-| `sauron` | SAURON WSRT HI survey | 1420.4 | 30 |
+| `apertif_dr2` | Apertif imaging DR2 | 1355 | 12 |
+| `apertif_bootes` | Apertif mosaic of the Boötes field | 1400 | 23 |
+| `apertif_elais` | Apertif mosaic of the ELAIS-N1 field | 1400 | 18 |
+| `apertif_lockman` | Apertif mosaic of the Lockman Hole | 1400 | 15 |
+| `sauron` | SAURON WSRT HI survey, integrated HI | 1420.4 | 30 |
 
 ## LOFAR survey releases
 

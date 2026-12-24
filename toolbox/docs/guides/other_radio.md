@@ -17,17 +17,22 @@ ALMA data are grouped by *member observing unit set* (MOUS): all executions of o
 
 ```python
 from apdt.data_access import radio
-t = radio.alma_search("NGC 253", band=6)
+t = radio.alma_search("NGC 3351", radius_deg=0.02, band=6)
 print(radio.alma_mous(t))                         # one row per MOUS
-files = radio.alma_files("uid://A001/X1465/X1d2") # products of one MOUS
+files = radio.alma_files("uid://A001/X124a/X1cc") # single FITS files of one MOUS
 ```
 
 ```bash
-apdt workflow run spectral_line_cube -w runs/co -s mode=live -s data.alma_mous=uid://A001/X1465/X1d2 \
-  -s line.name=CO -s line.rest_freq_hz=230538000000 -s line.r_j1=0.7 -s line.distance_mpc=3.5
+apdt workflow run spectral_line_cube -w runs/ngc3351 -s mode=live -s data.alma_mous=uid://A001/X124a/X1cc \
+  -s 'data.alma_pattern=NGC3351_sci.spw16.cube.*pbcor.fits$' \
+  -s line.name=CO -s line.rest_freq_hz=230.538e9 -s line.r_j1=0.65 -s line.distance_mpc=10
 ```
 
+`data.alma_pattern` picks one file, here the spectral window with the CO(2-1) line, and only that file is downloaded (22 MB). If it matches more files, the error lists them.
+
 Use the cubes with `pbcor` in the name for fluxes. Pipeline cubes often have the continuum subtracted already: then set `processing.continuum_order=null`.
+
+These cubes are several times noisier at the edge than in the middle. The workflow measures that pattern (`spectral.cube.noise_model`), so edge noise is not taken for gas.
 
 ## VLA HI cube
 

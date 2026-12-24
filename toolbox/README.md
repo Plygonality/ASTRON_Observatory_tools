@@ -27,6 +27,8 @@ pip install -e . -e "./toolbox[all]"
 apdt doctor        # shows what works on this machine
 ```
 
+On macOS and on Linux with an ARM processor this leaves out `python-casacore`, which has no ready-made package there. Everything works except reading and writing Measurement Sets. If you need those, use the container.
+
 For exactly the tested versions: `cd toolbox && uv sync --extra all`. For conda, see `environment.yml` and `conda-linux-64.lock`.
 
 WSClean and AOFlagger are not Python packages. Use your system's version, or the container:

@@ -41,7 +41,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-ms = ["python-casacore>=3.5"]                      # Measurement Sets (Linux and macOS wheels)
+# Measurement Sets. PyPI has wheels for Linux on x86-64 only; elsewhere use conda-forge (environment.yml)
+ms = ["python-casacore>=3.5; sys_platform == 'linux' and platform_machine == 'x86_64'"]
 cubes = ["spectral-cube>=0.6.5", "dask[array]>=2024.1", "casa-formats-io>=0.3", "reproject>=0.13"]
 finding = ["bdsf>=1.11", "numpy<2.5"]              # PyBDSF. Version 1.14.1 fails on complex sources with NumPy 2.5, which removed the cross product of 2-D vectors
 stats = ["emcee>=3.1", "scikit-learn>=1.4"]

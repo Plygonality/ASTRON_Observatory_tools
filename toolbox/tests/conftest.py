@@ -4,7 +4,28 @@ import os
 
 import pytest
 
+from apdt.core.errors import MissingDependency
 from apdt.core.external import ToolRunner
+
+
+def _skip_without_casacore():
+    """Skip a test that needs Measurement Sets where python-casacore cannot be installed from PyPI, such as macOS. All other errors pass through."""
+    try:
+        return (yield)
+    except MissingDependency as exc:
+        if "casacore" in str(exc):
+            pytest.skip("python-casacore is not installed")
+        raise
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_setup(item):
+    return (yield from _skip_without_casacore())
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    return (yield from _skip_without_casacore())
 
 
 @pytest.fixture(autouse=True)

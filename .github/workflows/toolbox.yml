@@ -93,7 +93,7 @@ jobs:
         run: uv run --no-sync pytest tests/test_wsclean.py
 
   apptainer:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # later versions lack libfuse3-3, which the Apptainer package needs
     steps:
       - uses: actions/checkout@v4
       - uses: eWaterCycle/setup-apptainer@v2

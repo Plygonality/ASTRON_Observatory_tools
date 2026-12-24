@@ -174,6 +174,14 @@ class ImagingResult:
         return q
 
 
+def _temp(sets: Sequence[Path], folder: Path) -> list[str]:
+    """Keep WSClean's temporary files in the output folder. By default it writes them next to the Measurement Set, which may be a read-only archive, and is not writable in a container.
+
+    WSClean names them after the Measurement Set, so sets with equal names need the default.
+    """
+    return ["-temp-dir", str(folder)] if len({p.name for p in sets}) == len(sets) else []
+
+
 def image(ms: str | Path | Sequence[str | Path], out_prefix: str | Path, cfg: WSCleanConfig, runner: ToolRunner | None = None,
           timeout: float | None = None) -> ImagingResult:
     """Run WSClean and collect its products. The log is written to ``<prefix>-wsclean.log``."""
@@ -187,7 +195,7 @@ def image(ms: str | Path | Sequence[str | Path], out_prefix: str | Path, cfg: WS
     out.parent.mkdir(parents=True, exist_ok=True)
     before = {p: p.stat().st_mtime_ns for p in out.parent.glob(f"{out.name}-*.fits")}
     mounts: list[str | Path] = [*sets, out.parent, *([cfg.fits_mask] if cfg.fits_mask else [])]
-    r = (runner or ToolRunner.from_environment()).run(["wsclean", *cfg.arguments(str(out)), *map(str, sets)], cwd=out.parent, mounts=mounts,
+    r = (runner or ToolRunner.from_environment()).run(["wsclean", *cfg.arguments(str(out)), *_temp(sets, out.parent), *map(str, sets)], cwd=out.parent, mounts=mounts,
                                                       log=out.parent / f"{out.name}-wsclean.log", timeout=timeout)
     # Only files written by this run count, so a stale image can never pass for a new one.
     new = {p for p in out.parent.glob(f"{out.name}-*.fits") if before.get(p) != p.stat().st_mtime_ns}
@@ -218,7 +226,7 @@ def predict(ms: str | Path, model_prefix: str | Path, cfg: WSCleanConfig, runner
     a = ["wsclean", "-predict", "-name", str(pre), "-gridder", cfg.gridder, "-pol", cfg.pol.lower()]
     if cfg.channels_out > 1:
         a += ["-channels-out", str(cfg.channels_out)]
-    return (runner or ToolRunner.from_environment()).run([*a, str(m)], cwd=pre.parent, mounts=[m, pre.parent])
+    return (runner or ToolRunner.from_environment()).run([*a, *_temp([m], pre.parent), str(m)], cwd=pre.parent, mounts=[m, pre.parent])
 
 
 def stack_channels(paths: Sequence[str | Path], out: str | Path) -> Path:

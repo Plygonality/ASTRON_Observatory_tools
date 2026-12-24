@@ -13,7 +13,6 @@ from apdt.calibration.skymodel import Component, SkyModel
 from apdt.core import ms as msio
 from apdt.core.errors import ConvergenceError, InvalidDataError
 
-pytest.importorskip("casacore.tables")
 CFG = msio.SimConfig(n_ant=12, n_time=8, freq_hz=tuple(140e6 + 1e6 * np.arange(4)), max_radius_m=3000)
 SKY = SkyModel([Component(180.2, 52.1, 5.0, 150e6, name="a", patch="p0"), Component(179.4, 51.7, 2.0, 150e6, (-1.0,), name="b", patch="p1")])
 

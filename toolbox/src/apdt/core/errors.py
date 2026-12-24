@@ -32,7 +32,7 @@ class ExternalToolError(AstronError, RuntimeError):
 def container_only(package: str) -> bool:
     """True for a package that PyPI does not offer for this system, so that it needs the container."""
     linux = sys.platform == "linux" and platform.machine() == "x86_64"
-    return (package == "casacore" and not linux) or (package in ("bdsf", "casatools", "casatasks") and sys.platform == "win32")
+    return (package == "casacore" and not linux) or (package == "bdsf" and sys.platform == "win32")
 
 
 class MissingDependency(AstronError, ImportError):
@@ -43,6 +43,8 @@ class MissingDependency(AstronError, ImportError):
         hint = f' Install it with: pip install "astron-public-data-toolbox[{extra}]"' if extra else ""
         if container_only(package):
             hint = " It cannot be installed on this system. Run the same command in the container: apdt container ... (see the README)."
+        elif package in ("casatools", "casatasks") and sys.platform == "win32":
+            hint = " CASA has no Windows version; use it under Linux."
         super().__init__(f"The optional package '{package}' is required{what}.{hint}")
         self.package = package
 

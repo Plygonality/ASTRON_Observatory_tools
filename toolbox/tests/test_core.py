@@ -249,3 +249,14 @@ def test_container_runs_an_apdt_command(tmp_path, monkeypatch, capsys):
     assert cli.main(["container", "workflow", "run", "x", "-w", "runs/a", "-c", str(tmp_path / "elsewhere")]) == 3
     assert seen[seen.index("docker:apdt:0.1.0".partition(":")[2]) + 1:][:6] == ["apdt", "workflow", "run", "x", "-w", "runs/a"]
     assert "none" not in seen and "MAST_API_TOKEN" in seen and "secret" not in " ".join(seen)
+
+
+def test_missing_packages_come_with_advice_that_works(monkeypatch):
+    from apdt.core import errors as X
+
+    monkeypatch.setattr(X.sys, "platform", "win32")
+    assert "apdt container" in str(X.MissingDependency("casacore", "ms")) and "apdt container" in str(X.MissingDependency("bdsf", "finding"))
+    assert "under Linux" in str(X.MissingDependency("casatools", "casa")) and "[stats]" in str(X.MissingDependency("emcee", "stats"))
+    monkeypatch.setattr(X.sys, "platform", "linux")
+    monkeypatch.setattr(X.platform, "machine", lambda: "x86_64")
+    assert "[ms]" in str(X.MissingDependency("casacore", "ms")) and "[finding]" in str(X.MissingDependency("bdsf", "finding"))

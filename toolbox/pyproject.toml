@@ -1,0 +1,89 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11>=2.13"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "astron-public-data-toolbox"
+version = "0.1.0"
+description = "Reusable tools and reproducible workflows for public LOFAR, Apertif/WSRT and other radio-telescope data, with NASA/ESA multi-wavelength archives."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Emil van Dam (Plygonality)" }]
+keywords = ["radio astronomy", "interferometry", "LOFAR", "Apertif", "WSRT", "LoTSS", "polarimetry", "virtual observatory"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: C++",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Astronomy",
+]
+# astron-research is the sibling package at the repository root. It is not on PyPI:
+# install both together with  pip install -e . -e ./toolbox  from the repository root.
+dependencies = [
+  "astron-research>=0.2.0",
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "pandas>=2.1",
+  "astropy>=6.0",
+  "matplotlib>=3.8",
+  "pyyaml>=6.0",
+  "joblib>=1.3",
+  "h5py>=3.10",
+  "ducc0>=0.34",
+  "radio-beam>=0.3.7",
+  "requests>=2.31",
+  "pyvo>=1.5",
+  "astroquery>=0.4.7",
+  "defusedxml>=0.7",
+]
+
+[project.optional-dependencies]
+ms = ["python-casacore>=3.5"]                      # Measurement Sets (Linux and macOS wheels)
+cubes = ["spectral-cube>=0.6.5", "dask[array]>=2024.1", "casa-formats-io>=0.3", "reproject>=0.13"]
+finding = ["bdsf>=1.11"]                           # PyBDSF
+stats = ["emcee>=3.1", "scikit-learn>=1.4"]
+workflows = ["snakemake>=8.20"]
+notebooks = ["nbformat>=5.9", "nbclient>=0.10", "ipykernel>=6"]
+casa = ["casatools>=6.6", "casatasks>=6.6"]        # tclean fallback; check CASA's supported Python versions
+mpi = ["mpi4py>=3.1"]
+all = ["astron-public-data-toolbox[ms,cubes,finding,stats,workflows,notebooks]"]
+dev = ["pytest>=8", "pytest-cov>=5", "pytest-xdist>=3.5", "ruff>=0.6"]
+
+[project.scripts]
+apdt = "apdt.cli:main"
+
+# uv finds the sibling package by itself:  uv pip install -e "./toolbox[all]"  or, with the locked versions,  cd toolbox && uv sync --extra all
+[tool.uv.sources]
+astron-research = { path = "..", editable = true }
+
+[tool.uv]
+# The CASA wheels support few Python versions and conflict with newer packages; install that extra in its own environment.
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'", "sys_platform == 'darwin' and platform_machine == 'arm64'"]
+
+[tool.scikit-build]
+minimum-version = "0.10"
+cmake.version = ">=3.20"
+cmake.build-type = "Release"
+wheel.packages = ["src/apdt"]
+build-dir = "build/{wheel_tag}"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "live: contacts public archives (deselected by default; run with -m live)",
+  "wsclean: needs WSClean, natively or through APDT_CONTAINER",
+  "slow: takes more than about ten seconds",
+]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "E741", "B008", "B905"]

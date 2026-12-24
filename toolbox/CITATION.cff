@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: >-
+  If you use this toolbox in work you publish, please cite it together with the
+  archives, catalogues and programs that you used. The run records of each
+  workflow list them. The toolbox was developed with AI-assisted software
+  development under the direction of its author.
+title: "ASTRON public data toolbox"
+type: software
+authors:
+  - family-names: van Dam
+    given-names: Emil
+    alias: Plygonality
+version: 0.1.0
+date-released: 2026-12-24
+license: MIT
+repository-code: "https://github.com/Plygonality/ASTRON_Observatory_tools"
+keywords:
+  - radio astronomy
+  - interferometry
+  - LOFAR
+  - Apertif
+  - virtual observatory
+  - polarimetry

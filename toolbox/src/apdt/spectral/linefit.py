@@ -10,7 +10,7 @@ from apdt.core import units as U
 from apdt.core.errors import InvalidDataError
 from apdt.core.image import RadioImage
 from apdt.core.parallel import pmap
-from apdt.spectral.cube import _cube, channel_rms, velocity
+from apdt.spectral.cube import NoiseModel, _cube, _noise, velocity
 
 
 def gaussians(x: np.ndarray, p: np.ndarray) -> np.ndarray:
@@ -87,22 +87,24 @@ class LineFitMaps:
 
 
 def _worker(args) -> list[dict]:
-    x, ys, err, kw = args
-    return [fit_spectrum(x, y, err, **kw) for y in ys]
+    x, ys, err, factor, kw = args
+    return [fit_spectrum(x, y, err * f, **kw) for y, f in zip(ys, factor)]
 
 
-def fit_cube(cube: RadioImage, rest_hz: float = U.HI_REST_HZ, mask2d: np.ndarray | None = None, rms: np.ndarray | None = None, max_components: int = 2, backend: str = "processes",
+def fit_cube(cube: RadioImage, rest_hz: float = U.HI_REST_HZ, mask2d: np.ndarray | None = None, rms: np.ndarray | NoiseModel | None = None, max_components: int = 2, backend: str = "processes",
              workers: int | None = None, batch: int = 256, **kw) -> LineFitMaps:
     """Fit every spectrum in ``mask2d``. ``backend="mpi"`` spreads the work over MPI ranks."""
     c = _cube(cube)
     v = velocity(c, rest_hz)
-    s = channel_rms(c) if rms is None else np.asarray(rms, float)
-    if len(s) != len(v):
+    noise = _noise(c, rms)
+    if len(noise.channel) != len(v):
         raise InvalidDataError("rms needs one value per channel.")
     m = np.isfinite(np.asarray(c.data)).any(0) if mask2d is None else np.asarray(mask2d, bool)
+    pattern = np.ones(m.shape) if noise.pattern is None else noise.pattern
+    m = m & np.isfinite(pattern)
     y, x = np.nonzero(m)
     kw["max_components"] = max_components
-    jobs = [(v, np.asarray(c.data[:, y[i:i + batch], x[i:i + batch]], float).T, s, kw) for i in range(0, len(y), batch)]
+    jobs = [(v, np.asarray(c.data[:, y[i:i + batch], x[i:i + batch]], float).T, noise.channel, pattern[y[i:i + batch], x[i:i + batch]], kw) for i in range(0, len(y), batch)]
     res = [r for part in pmap(_worker, jobs, backend, workers) for r in part]
     n = np.zeros(m.shape, int)
     par, err, red = np.full((max_components, 3, *m.shape), np.nan), np.full((max_components, 3, *m.shape), np.nan), np.full(m.shape, np.nan)

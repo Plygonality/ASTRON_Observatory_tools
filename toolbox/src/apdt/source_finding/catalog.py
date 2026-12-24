@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from enum import IntFlag
 from pathlib import Path
 
@@ -218,3 +219,54 @@ def write_regions(t: Table, path: str | Path, color: str = "cyan") -> Path:
              for r, d, a, b, p, n in zip(*(_v(t, c) for c in ("ra", "dec", "maj", "min", "pa")), t["source_id"])]
     Path(path).write_text("\n".join(rows) + "\n", encoding="utf-8")
     return Path(path)
+
+
+@dataclass
+class ResolvedResult:
+    resolved: np.ndarray  # bool; False where a value is missing
+    log_ratio: np.ndarray  # ln(total/peak)
+    threshold: np.ndarray  # ln(total/peak) above which a source counts as resolved
+    point_ratio: float  # total/peak of unresolved sources; above 1 when calibration errors blur the image
+    e_point_ratio: float
+
+
+def resolved_sources(t: Table, nsigma: float = 3.0, bright_snr: float = 20.0) -> ResolvedResult:
+    """Which sources are larger than the point spread function that the image really has.
+
+    Comparing sizes with the restoring beam fails on real images: phase errors that remain after calibration blur every source, and then nearly all bright sources seem resolved.
+    This function takes the locus of unresolved sources from the catalogue. It lies at the mode of ``R = ln(total/peak)`` of bright sources. Noise scatters unresolved sources
+    evenly to both sides, but extended sources lie only above, so the width follows from the sources below the locus: ``s² = a² + (b/SNR)²``. A source is resolved when it is more
+    than ``nsigma`` such widths above the locus.
+
+    Assumes that unresolved sources are common enough to make the mode, and one amount of blurring in the whole catalogue. Needs 50 sources above ``bright_snr``.
+    """
+    from scipy.optimize import minimize
+
+    snr = np.asarray(t["peak_flux"], float) / np.asarray(t["rms"], float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        r = np.log(np.asarray(t["total_flux"], float) / np.asarray(t["peak_flux"], float))
+    ok = np.isfinite(r) & np.isfinite(snr) & (snr > 0)
+    bright = np.sort(r[ok & (snr > bright_snr)])
+    if len(bright) < 50:
+        raise InvalidDataError(f"Only {len(bright)} sources above {bright_snr:g}σ; at least 50 are needed to find the locus of unresolved sources.")
+
+    def mode(x: np.ndarray) -> float:
+        """Middle of the shortest interval that holds a quarter of the values."""
+        k = max(10, len(x) // 4)
+        i = int(np.argmin(x[k:] - x[:-k]))
+        return float(np.median(x[i:i + k + 1]))
+
+    mu = mode(bright)
+    rng = np.random.default_rng(0)
+    e_mu = float(np.std([mode(np.sort(rng.choice(bright, len(bright)))) for _ in range(100)]))
+    low = ok & (r < mu)
+    d, w = mu - r[low], 1 / snr[low]
+
+    def loss(p: np.ndarray) -> float:
+        s2 = np.exp(2 * p[0]) + (np.exp(p[1]) * w) ** 2
+        return float(np.sum(0.5 * np.log(s2) + d**2 / (2 * s2)))
+
+    a, b = np.exp(minimize(loss, [np.log(0.05), 0.0], method="Nelder-Mead").x)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        lim = mu + nsigma * np.sqrt(a**2 + (b / snr) ** 2)
+    return ResolvedResult(ok & (r > lim), r, lim, float(np.exp(mu)), float(np.exp(mu) * e_mu))

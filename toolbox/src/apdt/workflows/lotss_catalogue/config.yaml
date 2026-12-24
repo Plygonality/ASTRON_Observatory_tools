@@ -9,7 +9,9 @@ field:
   target: [180.0, 45.0]     # RA, Dec in degrees, or a name that Simbad or NED knows
   radius_deg: 2.0
   release: lotss_dr3        # lotss_dr3, lotss_dr2 or another ASTRON VO collection
-  comparison: nvss          # nvss, first, racs_low, wenss, tgss, gleam or vlssr
+  comparison: nvss          # from VizieR: nvss, first, racs_low, wenss, tgss, gleam or vlssr
+                            # from the ASTRON VO: apertif_dr1, apertif_bootes, apertif_elais, apertif_lockman, tgssadr or lolss
+  comparison_flux_scale_error: 0.05  # fraction, for comparisons from the ASTRON VO; VizieR catalogues have their own value
   comparison_limit_mjy: 2.5 # flux density at which the comparison catalogue is complete
 
 analysis:

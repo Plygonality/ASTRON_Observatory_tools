@@ -21,6 +21,7 @@ from apdt.visualisation import plots
 from apdt.workflows.common import Report, read_json
 
 TRUE_ALPHA, TRUE_SCATTER, TRUE_OFFSET = -0.73, 0.22, 0.30
+TRUE_PSF = 6.6  # arcsec; the restoring beam is 6. Phase errors that remain after calibration blur real survey images like this
 COUNT_NORM, COUNT_SLOPE = 40.0, 2.1
 
 
@@ -34,7 +35,13 @@ def acquire(cfg: dict[str, Any], out: str | Path) -> None:
 
             p = vo.resolve_target(tuple(f["target"]) if isinstance(f["target"], list) else f["target"])
             a = astron_vo.catalog(f["release"], p, f["radius_deg"])
-            b = catalogs.radio_fluxes(catalogs.survey(f["comparison"], p, f["radius_deg"]), f["comparison"])
+            if f["comparison"] in astron_vo.COLLECTIONS:
+                full = astron_vo.catalog(f["comparison"], p, f["radius_deg"])
+                c = astron_vo.get(f["comparison"])
+                b = full["ra", "dec", "e_ra", "e_dec", "total_flux", "e_total_flux", "freq"]
+                b.meta = {"catalogue": c.title, "beam_arcsec": c.beam_arcsec, "flux_scale_error": f["comparison_flux_scale_error"], **{k: v for k, v in full.meta.items() if k == "corrected_units"}}
+            else:
+                b = catalogs.radio_fluxes(catalogs.survey(f["comparison"], p, f["radius_deg"]), f["comparison"])
             a.meta.update(ra=p.ra.deg, dec=p.dec.deg)
         if len(a) < 20:
             raise InvalidDataError(f"Only {len(a)} sources in {f['release']} at this position; the field is probably outside the survey.")
@@ -63,8 +70,8 @@ def simulate(f: dict[str, Any], seed: int) -> tuple[Table, Table]:
     rms = 80e-6 * (1 + 0.5 * (x / rad) ** 2 + 0.3 * (x > 0.5 * rad))  # the noise varies over the field
     alpha = r.normal(TRUE_ALPHA, TRUE_SCATTER, n)
     size = np.where(r.random(n) < 0.15, r.exponential(6.0, n), 0.0)
-    maj = np.hypot(6.0, size)
-    peak = s * 36 / maj / np.hypot(6.0, 0.5 * size)
+    maj, mnr = np.hypot(TRUE_PSF, size), np.hypot(TRUE_PSF, 0.5 * size)
+    peak = s * 36 / maj / mnr
     obs = peak + rms * r.normal(size=n)
     k = obs > 5 * rms
     e = rms * maj / 6
@@ -72,12 +79,12 @@ def simulate(f: dict[str, Any], seed: int) -> tuple[Table, Table]:
     tot = s * (1 + e / s * r.normal(size=n))
     pos = 6.0 / (2.3548 * snr) + 1e-3
     a = Table({"source_id": [f"SIM{i:06d}" for i in range(n)], "ra": c.ra.deg + pos * r.normal(size=n) / 3600 / np.cos(np.radians(dec0)), "dec": c.dec.deg + pos * r.normal(size=n) / 3600, "e_ra": pos, "e_dec": pos,
-               "peak_flux": obs, "e_peak_flux": rms, "total_flux": tot, "e_total_flux": e, "maj": maj, "min": np.hypot(6.0, 0.5 * size), "pa": np.zeros(n), "rms": rms, "freq": np.full(n, 144.0),
+               "peak_flux": obs, "e_peak_flux": rms, "total_flux": tot, "e_total_flux": e, "maj": maj, "min": mnr, "pa": np.zeros(n), "rms": rms, "freq": np.full(n, 144.0),
                "e_maj": 6.0 / snr})[k]
     for name, unit in {"ra": "deg", "dec": "deg", "e_ra": "arcsec", "e_dec": "arcsec", "peak_flux": "Jy/beam", "e_peak_flux": "Jy/beam", "total_flux": "Jy", "e_total_flux": "Jy", "maj": "arcsec", "min": "arcsec", "pa": "deg", "rms": "Jy/beam",
                        "freq": "MHz", "e_maj": "arcsec"}.items():
         a[name].unit = u.Unit(unit)
-    a.meta.update(data_kind="SYNTHETIC", ra=ra0, dec=dec0, beam_arcsec=6.0)
+    a.meta.update(data_kind="SYNTHETIC", ra=ra0, dec=dec0, beam_arcsec=6.0, n_true_resolved=int(np.sum((size[k] > 4.0) & (snr[k] > 20))), n_true_points=int(np.sum((size[k] == 0) & (snr[k] > 20))))
     s2 = s * (1400 / 144) ** alpha
     o2 = s2 + 4.5e-4 * r.normal(size=n)
     k2 = o2 > f["comparison_limit_mjy"] * 1e-3
@@ -109,16 +116,16 @@ def counts(cfg: dict[str, Any], cat: str | Path, out: str | Path) -> None:
         rec.add_input(cat)
         t = cats.read_catalog(cat)
         rms, px = noise_distribution(t, t.meta["ra"], t.meta["dec"], rad)
-        lo = a["count_min_sigma"] * float(np.median(rms))
-        s = np.asarray(t["total_flux"], float)
-        c = pop.source_counts(s, pop.visibility_area(rms, px), np.geomspace(lo, a["count_max_jy"], a["count_bins"] + 1))
-        c.write(out.parent / "counts.ecsv", overwrite=True)
-        maj, emaj = np.asarray(t["maj"], float), np.asarray(t["e_maj"], float) if "e_maj" in t.colnames else np.full(len(t), np.nan)
         bright = np.asarray(t["peak_flux"], float) > 20 * np.asarray(t["rms"], float)
-        beam = float(t.meta.get("beam_arcsec", np.min(maj)))
-        with np.errstate(invalid="ignore"):
-            resolved = maj - 3 * emaj > beam
-        rec.metric(area_deg2=float(px * len(rms) / 3600**2), median_rms_jy=float(np.median(rms)), n=len(t), density_per_deg2=len(t) / float(px * len(rms) / 3600**2), resolved_fraction_bright=float(resolved[bright].mean()) if bright.any() else None)
+        size = cats.resolved_sources(t) if bright.sum() >= 50 else None
+        # Sources are detected by their peak. Blurring lowers it, so a point source needs this much more total flux to be found
+        blur = max(1.0, size.point_ratio) if size else 1.0
+        lo = a["count_min_sigma"] * float(np.median(rms)) * blur
+        s = np.asarray(t["total_flux"], float)
+        c = pop.source_counts(s, pop.visibility_area(rms * blur, px), np.geomspace(lo, a["count_max_jy"], a["count_bins"] + 1))
+        c.write(out.parent / "counts.ecsv", overwrite=True)
+        rec.metric(area_deg2=float(px * len(rms) / 3600**2), median_rms_jy=float(np.median(rms)), n=len(t), density_per_deg2=len(t) / float(px * len(rms) / 3600**2), resolved_fraction_bright=float(size.resolved[bright].mean()) if size else None,
+                   point_ratio=size.point_ratio if size else None, e_point_ratio=size.e_point_ratio if size else None)
         if syn:  # compare with the counts that the simulation drew from
             g = COUNT_SLOPE - 1
             want = COUNT_NORM * ((c["flux_lo"] / 5e-3) ** -g - (c["flux_hi"] / 5e-3) ** -g)
@@ -188,6 +195,7 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
     r.add("Field", f"{c['area_deg2']:.2f} deg², {c['n']} sources ({c['density_per_deg2']:.0f} per deg²)", n=c["n"], area_deg2=c["area_deg2"])
     r.add("Median noise", f"{c['median_rms_jy'] * 1e6:.0f} µJy/beam", median_rms_jy=c["median_rms_jy"])
     if c["resolved_fraction_bright"] is not None:
+        r.add("Total over peak flux of unresolved sources", f"{c['point_ratio']:.3f} ± {c['e_point_ratio']:.3f} (1 without blurring by calibration errors)", point_ratio=c["point_ratio"])
         r.add("Resolved, among sources above 20σ", f"{100 * c['resolved_fraction_bright']:.0f} %", resolved_fraction_bright=c["resolved_fraction_bright"])
     r.add("Median spectral index", f"{s['median_alpha']:.3f} (95 % interval {s['median_alpha_low']:.3f} to {s['median_alpha_high']:.3f}, plus {s['median_alpha_systematic']:.3f} from the flux scales); {s['n_detected']} detections, {s['n_limits']} upper limits", median_alpha=s["median_alpha"])
     r.add("Same, detections only", f"{s['median_alpha_detections_only']:.3f} (biased, for comparison)", median_alpha_detections_only=s["median_alpha_detections_only"])
@@ -197,6 +205,8 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
         r.check("RA offset (sigma from truth)", abs(s["offset_ra_arcsec"] - TRUE_OFFSET) / s["e_offset_ra_arcsec"], 0, 4, f"True value {TRUE_OFFSET}″.")
         r.check("source counts, total against truth", c["count_ratio"], 0.93, 1.07)
         r.check("source counts, rms pull", c["count_pull_rms"], 0, 1.7)
+        if c["point_ratio"] is not None:
+            r.check("total over peak flux of unresolved sources", c["point_ratio"], TRUE_PSF**2 / 36 - 0.02, TRUE_PSF**2 / 36 + 0.02, f"True value {TRUE_PSF**2 / 36:.2f}.")
     else:
         r.check("median spectral index", s["median_alpha"], -1.0, -0.5, "Published medians between 150 MHz and 1.4 GHz lie near -0.7 to -0.8.")
         r.check("astrometric offset (arcsec)", float(np.hypot(s["offset_ra_arcsec"], s["offset_dec_arcsec"])), 0, 1.5)

@@ -6,6 +6,7 @@ frequency axes the file has. Files are memory-mapped, so opening a cube does not
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -14,7 +15,7 @@ from typing import Any
 import numpy as np
 from astron.core.provenance import utc_now
 from astropy.io import fits
-from astropy.wcs import WCS
+from astropy.wcs import WCS, FITSFixedWarning
 
 from apdt.core import units as U
 from apdt.core.errors import InvalidDataError
@@ -194,7 +195,9 @@ def read_image(path: str | Path, stokes: int | str = 0, hdu: int | None = None, 
     if idx is None:
         raise InvalidDataError(f"{path} has no image extension.")
     h = hdul[idx].header
-    w = WCS(h)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", FITSFixedWarning)  # notes on harmless repairs, dozens per ALMA file
+        w = WCS(h)
     if not w.has_celestial:
         raise InvalidDataError(f"{path} has no celestial coordinate system.")
     data = hdul[idx].data

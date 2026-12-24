@@ -7,11 +7,12 @@ seed: 1
 
 data:
   cube: null               # live: path of a FITS cube
-  apertif_target: null     # live: position or name; takes the HI cube that covers it best
-  apertif_radius_deg: 0.5
-  apertif_match: null      # part of the address of one cube; needed because DR1 has several cubes per position
-  alma_mous: null          # live: for example uid://A001/X1465/X1d2
-  alma_pattern: "(cube|line).*pbcor.*fits$"   # picks the file in the ALMA delivery
+  apertif_target: null     # live: position or name; takes the HI cube of the nearest beam (2 GB)
+  apertif_velocity_km_s: null  # needed with apertif_target: velocity cz of the object, to select one of the beam's four cubes
+  apertif_release: dr1     # dr1 or dr2
+  apertif_radius_deg: 0.5  # largest distance to the centre of the beam
+  alma_mous: null          # live: for example uid://A001/X124a/X1cc (NGC 3351)
+  alma_pattern: "(cube|line).*pbcor.*fits$"   # regular expression that picks one file of the MOUS, for example "NGC3351_sci.spw16.cube.*pbcor.fits$"
 
 line:
   name: HI                 # HI gives an HI mass; CO gives a molecular mass

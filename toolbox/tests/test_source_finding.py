@@ -179,3 +179,34 @@ def test_pybdsf_without_sources(tmp_path):
     p = noise_image(n=256, seed=5).write(tmp_path / "e.fits")
     r = pybdsf.run(p, tmp_path / "b", pybdsf.PyBDSFConfig(thresh_pix=9, rms_box=(60, 20), adaptive_rms_box=False, ncores=1))
     assert len(r.sources) == 0 and "total_flux" in r.sources.colnames
+
+
+def test_pybdsf_handles_complex_sources(tmp_path):
+    """Bent and ring-shaped sources use a part of PyBDSF 1.14.1 that fails with NumPy 2.5. A real LoTSS image showed it."""
+    pytest.importorskip("bdsf")
+    img = noise_image(256)
+    a = np.linspace(0, 1.6 * np.pi, 40)
+    ra, dec = img.wcs.pixel_to_world_values(128 + 26 * np.cos(a), 128 + 26 * np.sin(a))
+    img.data = img.data + gaussfit.model_image(table(ra, dec, np.full(40, 0.02)), img)
+    p = img.write(tmp_path / "ring.fits")
+    s = pybdsf.run(p, tmp_path / "b", pybdsf.PyBDSFConfig(rms_box=(80, 30), adaptive_rms_box=False, ncores=1)).sources
+    assert np.sum(s["total_flux"]) == pytest.approx(40 * 0.02, rel=0.1)
+
+
+def test_resolved_sources_in_a_blurred_image():
+    """Calibration errors blur real survey images, so total/peak of point sources is above 1. A comparison with the restoring beam calls them all resolved."""
+    r = np.random.default_rng(1)
+    n, blur = 4000, 1.21
+    s = 5e-4 * r.random(n) ** (-1 / 1.1)
+    size = np.where(r.random(n) < 0.2, 5 + r.exponential(4.0, n), 0.0)
+    rms = 7e-5
+    peak = s / blur / (1 + size**2 / 43) + rms * r.normal(size=n)
+    k = peak > 5 * rms
+    t = Table({"peak_flux": peak, "total_flux": s + 1.2 * rms * r.normal(size=n), "rms": np.full(n, rms)})[k]
+    q = catalog.resolved_sources(t)
+    assert q.point_ratio == pytest.approx(blur, abs=0.03) and q.e_point_ratio < 0.03
+    point, bright = size[k] == 0, peak[k] > 20 * rms
+    assert q.resolved[point].mean() < 0.02  # false
+    assert q.resolved[~point & bright].mean() > 0.9  # found
+    with pytest.raises(InvalidDataError, match="at least 50"):
+        catalog.resolved_sources(t[:20])

@@ -76,12 +76,28 @@ def test_source_mask_finds_a_line_and_rejects_noise():
     h = k.shape[0] // 2
     prof = 0.006 * np.exp(-0.5 * ((v - 20) / 20) ** 2)
     c.data[:, 50 - h:50 + h + 1, 40 - h:40 + h + 1] += prof[:, None, None] * k
-    lab, m = C.source_mask(c, threshold=5)
+    # Without the comparison with negative peaks, one noise peak above 5 sigma is expected in a cube of this size, because nine scales are searched
+    lab, m = C.source_mask(c, threshold=5, reliability=1.2)
     assert lab.max() == 1 and m[34, 50, 40]
     f, e = C.spectrum(c, lab.any(0))
     true = 0.006 * 20 * np.sqrt(2 * np.pi) * 1.5
     assert np.sum(f) * 5 == pytest.approx(true, abs=4 * np.sqrt(np.sum(e**2)) * 5)
-    assert C.source_mask(cube(seed=5), threshold=5)[0].max() == 0
+    assert sum(C.source_mask(cube(seed=k), threshold=5, reliability=1.2)[0].max() for k in range(5, 11)) <= 1
+
+
+def test_noise_that_grows_towards_the_edge_is_not_emission():
+    c = cube(nchan=200, seed=3)
+    yy, xx = np.mgrid[:96, :96] - 47.5
+    true = np.where(np.hypot(yy, xx) < 46, np.exp(np.hypot(yy, xx) ** 2 / (2 * 28.0**2)), np.nan)  # corrected for a primary beam: 3.9 times the noise at the edge
+    level = c.data[:, np.isfinite(true)].std()
+    c.data = c.data * true
+    n = C.noise_model(c)
+    ratio = (n.pattern * np.median(n.channel) / (level * true))[np.isfinite(true)]
+    assert np.median(ratio) == pytest.approx(1, abs=0.02) and np.percentile(np.abs(ratio - 1), 95) < 0.12
+    assert C.source_mask(c, threshold=5)[1].mean() < 2e-3  # blank corners are not counted in the noise either
+    assert C.source_mask(c, threshold=5, rms=C.channel_rms(c))[1].mean() > 0.01  # one noise value per channel takes the edge for emission
+    f, e = C.spectrum(c, np.hypot(yy, xx) < 40)
+    assert 0.78 < np.std(f / e) < 1.1  # 0.91 on average over many seeds, with a scatter of 0.04: the errors are slightly generous
 
 
 def test_pv_slice_shows_rotation():

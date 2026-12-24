@@ -90,9 +90,15 @@ def alma_mous(table: Table) -> Table:
 
 
 def alma_files(mous: str, kind: str = "product", client: Any = None) -> Table:
-    """Files of a MOUS from DataLink. ``kind``: product (FITS images), raw (ASDMs), auxiliary (scripts, calibration tables) or all."""
-    c = client or need("astroquery.alma", purpose="ALMA data links").Alma()
-    t = c.get_data_info(alma_uid(mous), expand_tarfiles=False)
+    """Files of a MOUS from DataLink. ``kind``: product (FITS images), raw (ASDMs), auxiliary (scripts, calibration tables) or all.
+
+    Products are single FITS files, including images of the calibrators. The archive also offers them together in a tar file; ``product`` leaves that out unless the archive lists no
+    single files, as for some old projects. ``all`` lists both.
+    """
+    if client is None:
+        client = need("astroquery.alma", purpose="ALMA data links").Alma()
+        client.archive_url = "https://almascience.eso.org"  # the European node, as in the registry
+    t = client.get_data_info(alma_uid(mous), expand_tarfiles=True)
     if t is None or len(t) == 0:
         raise ArchiveError(f"ALMA lists no files for {mous}.")
     name = np.array([str(x).lower().rsplit("/", 1)[-1] for x in t["access_url"]])
@@ -103,7 +109,12 @@ def alma_files(mous: str, kind: str = "product", client: Any = None) -> Table:
         return t
     if kind not in ("product", "raw", "auxiliary"):
         raise InvalidDataError("kind must be product, raw, auxiliary or all.")
-    return t[cls == kind]
+    keep = cls == kind
+    if kind == "product":
+        fits = np.array([".fits" in n for n in name])
+        if np.any(keep & fits):
+            keep &= fits
+    return t[keep]
 
 
 def alma_download(files: Table, dest: str | Path, **kw: Any) -> BulkResult:

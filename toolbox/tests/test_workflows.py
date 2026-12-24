@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 import yaml
-from astropy.table import Table
 
 from apdt.core.errors import ExternalToolError, InvalidDataError
 from apdt.workflows import common
@@ -82,32 +81,20 @@ def test_paths_are_relative_to_where_the_user_is(tmp_path, monkeypatch):
     assert c["data"]["cube"] == want
 
 
-def test_apertif_cubes_at_one_position_need_a_choice(tmp_path, monkeypatch):
+def test_apertif_target_needs_a_velocity(tmp_path):
     from apdt.core.errors import InvalidDataError
-    from apdt.data_access import apertif, retrieve
     from apdt.workflows.spectral_line_cube import steps
 
-    t = Table({"ra": [35.0] * 3 + [35.4], "dec": [42.3] * 3 + [42.3], "accref": ["https://x/b1/cube1.fits", "https://x/b1/cube2.fits", "https://x/b1/cube3.fits", "https://x/b2/cube2.fits"]})
-    monkeypatch.setattr(apertif, "products", lambda *a, **k: t)
-    asked = []
+    cfg = yaml.safe_load(common.prepare("spectral_line_cube", tmp_path, settings={"mode": "live", "data": {"apertif_target": [35.0, 42.3]}}).read_text())
+    with pytest.raises(InvalidDataError, match="apertif_velocity_km_s"):
+        steps.acquire(cfg, tmp_path / "data/input.json")
 
-    def fetch(url, *a, **k):
-        asked.append(url)
-        raise RuntimeError("stop here")
 
-    monkeypatch.setattr(retrieve, "fetch", fetch)
-
-    def acquire(name, match):
-        cfg = yaml.safe_load(common.prepare("spectral_line_cube", tmp_path / name, settings={"mode": "live", "data": {"apertif_target": [35.0, 42.3], "apertif_match": match}}).read_text())
-        steps.acquire(cfg, tmp_path / name / "data/input.json")
-
-    with pytest.raises(InvalidDataError, match="apertif_match.*b1/cube1.*b1/cube3"):
-        acquire("a", None)
-    with pytest.raises(InvalidDataError, match="Available"):
-        acquire("b", "cube9")
-    with pytest.raises(RuntimeError):
-        acquire("c", "cube2")
-    assert asked == ["https://x/b1/cube2.fits"]
+def test_numbers_without_a_sign_in_the_exponent(tmp_path):
+    assert common.assignments(["line.rest_freq_hz=230.538e9", "x=1e-3", "y=[1e3, abc]", "z=e12"]) == {"line": {"rest_freq_hz": 230.538e9}, "x": 1e-3, "y": [1e3, "abc"], "z": "e12"}
+    (tmp_path / "c.yaml").write_text("line:\n  rest_freq_hz: 115.271e9\n")
+    c = yaml.safe_load(common.prepare("spectral_line_cube", tmp_path / "w", config=tmp_path / "c.yaml").read_text())
+    assert c["line"]["rest_freq_hz"] == 115.271e9
 
 
 def test_failed_step_names_the_log(tmp_path):

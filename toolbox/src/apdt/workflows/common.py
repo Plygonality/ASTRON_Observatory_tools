@@ -5,6 +5,7 @@ from __future__ import annotations
 import getpass
 import json
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -41,6 +42,18 @@ def default_config(name: str) -> dict[str, Any]:
     return yaml.safe_load((_folder(name) / "config.yaml").read_text(encoding="utf-8"))
 
 
+_SCIENTIFIC = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)[eE][+-]?\d+")
+
+
+def _numbers(v: Any) -> Any:
+    """YAML reads ``230.538e9`` as text, because it wants a sign in the exponent. Turn such values into numbers."""
+    if isinstance(v, dict):
+        return {k: _numbers(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_numbers(x) for x in v]
+    return float(v) if isinstance(v, str) and _SCIENTIFIC.fullmatch(v) else v
+
+
 def merge(base: dict[str, Any], new: dict[str, Any], where: str = "") -> dict[str, Any]:
     """Update a configuration. A key that the defaults do not have is an error, so a typing mistake cannot pass unnoticed."""
     out = dict(base)
@@ -66,7 +79,7 @@ def assignments(items: list[str]) -> dict[str, Any]:
         *head, last = key.split(".")
         for h in head:
             d = d.setdefault(h, {})
-        d[last] = yaml.safe_load(val)
+        d[last] = _numbers(yaml.safe_load(val))
     return out
 
 
@@ -94,7 +107,7 @@ def prepare(name: str, workdir: str | Path, config: str | Path | dict[str, Any] 
         cfg = merge(cfg, yaml.safe_load(dst.read_text(encoding="utf-8")) or {})
     if config is not None:
         new = config if isinstance(config, dict) else yaml.safe_load(Path(config).read_text(encoding="utf-8")) or {}
-        cfg = merge(cfg, _absolute(new, Path.cwd() if isinstance(config, dict) else Path(config).resolve().parent))
+        cfg = merge(cfg, _absolute(_numbers(new), Path.cwd() if isinstance(config, dict) else Path(config).resolve().parent))
     cfg = merge(cfg, _absolute(settings or {}, Path.cwd()))
     if cfg["mode"] not in ("synthetic", "live"):
         raise InvalidDataError("mode must be synthetic or live.")

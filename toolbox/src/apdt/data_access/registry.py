@@ -2,11 +2,12 @@
 
 ``evidence`` records how an endpoint is known, because endpoints change and a wrong one fails in confusing ways:
 
+* ``verified``: queries and downloads were run against the live service, in December 2026;
 * ``documented``: stated in the archive's own documentation;
 * ``client``: taken from the released astroquery client;
 * ``unconfirmed``: entered from general knowledge and not confirmed anywhere yet.
 
-None of these means that a query was run. ``apdt archives check`` contacts the services and reports what answers.
+``apdt archives --check`` contacts the services and reports what answers now.
 """
 
 from __future__ import annotations
@@ -36,17 +37,18 @@ class Archive:
 
 ARCHIVES: dict[str, Archive] = {a.key: a for a in (
     # --- ASTRON
-    Archive("astron_vo", "ASTRON Virtual Observatory", "ASTRON", "radio", "LoTSS, LoLSS, TGSS ADR, MSSS, LBCS, Apertif DR1, WSRT/SAURON",
+    Archive("astron_vo", "ASTRON Virtual Observatory", "ASTRON", "radio", "LoTSS, LoLSS, TGSS ADR, MSSS, LBCS, Apertif and its deep mosaics, WSRT/SAURON",
             tap="https://vo.astron.nl/__system__/tap/run/tap", portal="https://vo.astron.nl", client="astron_vo",
-            hosts=("vo.astron.nl", ".astron.nl"), evidence="documented"),
+            hosts=("vo.astron.nl", ".astron.nl", ".repository.surf.nl"), evidence="verified",
+            note="LoTSS DR3 mosaics are redirected to the SURF Data Repository, Apertif files to alta.astron.nl."),
     Archive("lofar_lta", "LOFAR Long Term Archive", "ASTRON, SURF, FZ Jülich, PSNC", "radio", "Measurement Sets, beam-formed data, pulsar products",
             portal="https://lta.lofar.eu", client="lta", auth="StageIT token (all staging, also of public data); project membership for proprietary data",
             hosts=(".surfsara.nl", ".grid.sara.nl", ".fz-juelich.de", ".psnc.pl"), max_parallel=4, evidence="documented",
             note="Data are on tape and must be staged first. ASTRON asks for no more than four parallel transfers."),
     Archive("lofar_surveys", "LOFAR Surveys", "LOFAR Surveys KSP", "radio", "LoTSS DR1-DR3, deep fields, LoTSS-HR, LoLSS, LoDeSS, value-added catalogues",
             portal="https://lofar-surveys.org", client="lofar_surveys",
-            hosts=("lofar-surveys.org", "www.lofar-surveys.org", "repository.surfsara.nl", "public.spider.surfsara.nl"), evidence="documented"),
-    Archive("apertif", "Apertif (ALTA)", "ASTRON", "radio", "Imaging DR1: continuum, polarisation and HI cubes, visibilities. Time-domain DR1 and DR2",
+            hosts=("lofar-surveys.org", "www.lofar-surveys.org", "repository.surfsara.nl", "public.spider.surfsara.nl", ".repository.surf.nl"), evidence="verified"),
+    Archive("apertif", "Apertif (ALTA)", "ASTRON", "radio", "Imaging DR1 and DR2: continuum, polarisation and HI cubes, visibilities. Time-domain DR1 and DR2: filterbank data",
             tap="https://vo.astron.nl/__system__/tap/run/tap", portal="https://vo.astron.nl", client="apertif",
             hosts=("alta.astron.nl", "vo.astron.nl", ".astron.nl"), evidence="documented",
             note="Raw visibilities and most time-domain pointings are on tape; the ASTRON help desk stages them."),
@@ -54,9 +56,9 @@ ARCHIVES: dict[str, Archive] = {a.key: a for a in (
     Archive("nrao", "NRAO Archive", "NRAO", "radio", "VLA, VLBA, GBT and ALMA data served by NRAO", tap="https://data.nrao.edu/tap",
             obscore="tap_schema.obscore", portal="https://data.nrao.edu", client="radio", auth="NRAO account for proprietary data",
             hosts=(".nrao.edu",), evidence="client", note="The ObsCore table is tap_schema.obscore. Data requests are made in the portal and delivered by e-mail."),
-    Archive("alma", "ALMA Science Archive", "ESO, NRAO, NAOJ", "mm", "Raw and calibrated visibilities, images and cubes", tap="https://almascience.org/tap",
-            portal="https://almascience.org/aq", client="radio", auth="ALMA account for proprietary data",
-            hosts=("almascience.org", "almascience.eso.org", "almascience.nrao.edu", "almascience.nao.ac.jp"), evidence="client"),
+    Archive("alma", "ALMA Science Archive", "ESO, NRAO, NAOJ", "mm", "Raw and calibrated visibilities, images and cubes", tap="https://almascience.eso.org/tap",
+            portal="https://almascience.eso.org/aq", client="radio", auth="ALMA account for proprietary data",
+            hosts=("almascience.org", "almascience.eso.org", "almascience.nrao.edu", "almascience.nao.ac.jp"), evidence="verified"),
     Archive("casda", "CASDA", "CSIRO", "radio", "ASKAP images, cubes, catalogues and visibilities", tap="https://casda.csiro.au/casda_vo_tools/tap",
             portal="https://research.csiro.au/casda", client="radio", auth="OPAL account for every download", hosts=(".csiro.au",), evidence="client"),
     Archive("atoa", "Australia Telescope Online Archive", "CSIRO", "radio", "ATCA, Parkes and Mopra", tap="https://atoavo.atnf.csiro.au/tap",
@@ -72,7 +74,7 @@ ARCHIVES: dict[str, Archive] = {a.key: a for a in (
             portal="https://www.e-merlin.ac.uk/archive", client="radio", auth="request to the observatory", evidence="unconfirmed", note="Web portal only."),
     # --- NASA, ESA, ESO and others
     Archive("mast", "MAST", "STScI (NASA)", "uv-optical-ir", "HST, JWST, Roman, TESS, Kepler/K2, GALEX, Pan-STARRS", portal="https://mast.stsci.edu", obscore=None,
-            client="space", auth="MAST_API_TOKEN for proprietary data", hosts=("mast.stsci.edu", "archive.stsci.edu"), evidence="client"),
+            client="space", auth="MAST_API_TOKEN for proprietary data", hosts=("mast.stsci.edu", "archive.stsci.edu"), evidence="verified"),
     Archive("esa_hst", "ESA Hubble Science Archive", "ESA", "uv-optical-ir", "HST", tap="https://hst.esac.esa.int/tap-server/tap", portal="https://hst.esac.esa.int",
             client="space", hosts=("hst.esac.esa.int",), evidence="client"),
     Archive("esa_jwst", "ESA JWST Science Archive", "ESA", "ir", "JWST", tap="https://jwst.esac.esa.int/server/tap", portal="https://jwst.esac.esa.int",

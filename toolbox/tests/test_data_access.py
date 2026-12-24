@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import re
 import tarfile
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -77,7 +78,7 @@ def test_registry_covers_the_requested_archives_and_is_consistent():
 
     for a in registry.ARCHIVES.values():
         importlib.import_module(f"apdt.data_access.{a.client}")
-        assert a.evidence in ("documented", "client", "unconfirmed")
+        assert a.evidence in ("verified", "documented", "client", "unconfirmed")
         assert a.portal.startswith("https://") and (a.tap is None or a.tap.startswith("https://"))
         assert a.max_parallel <= 4
         assert a.tap or a.note or a.key in ("lofar_surveys", "mast", "sdss")
@@ -176,17 +177,88 @@ def test_resolve_target_forms():
         assert p.ra.deg == pytest.approx(180) and p.dec.deg == pytest.approx(45)
 
 
+@pytest.mark.parametrize("renamed", [
+    {"total_flux": "sint", "e_total_flux": "e_sint", "peak_flux": "spk", "e_peak_flux": "e_spk", "isl_rms": "island_rms"},  # TGSS
+    {"source_name": "source", "total_flux": "tot_flux", "e_total_flux": "e_tot_flux", "majax": "maj_axis", "minax": "min_axis"},  # LoLSS
+    {"majax": "major", "minax": "minor"}])  # LoTSS DR1 with identifications
+def test_column_names_of_the_other_astron_catalogues(renamed):
+    t = lotss_table()
+    t.rename_columns(list(renamed), list(renamed.values()))
+    out = astron_vo.to_standard(t, astron_vo.get("tgssadr"))
+    assert out["total_flux"][0] == pytest.approx(0.010) and out["maj"][0] == 6.5 and out["rms"][0] == pytest.approx(9e-5) and out["source_id"][1] == "b"
+
+
+def test_units_that_the_service_states_wrongly():
+    t = lotss_table()
+    t["isl_rms"] = [90.0, 80.0]  # µJy/beam, stated as mJy/beam
+    t["isl_rms"].unit = "mJy/beam"
+    t["e_ra"].unit = t["e_dec"].unit = "deg"  # really arcsec
+    out = astron_vo.to_standard(t, astron_vo.get("apertif_lockman"))
+    assert out["rms"][0] == pytest.approx(9e-5) and out["e_ra"][0] == pytest.approx(0.1) and set(out.meta["corrected_units"]) == {"rms", "e_ra", "e_dec"}
+    with pytest.raises(ArchiveError, match="impossible"):  # a catalogue without a known correction
+        astron_vo.to_standard(t, astron_vo.get("lotss_dr3"))
+    t["isl_rms"].unit = "uJy/beam"  # when the service states the right unit, nothing is corrected
+    out = astron_vo.to_standard(t, astron_vo.get("apertif_lockman"))
+    assert out["rms"][0] == pytest.approx(9e-5) and "rms" not in out.meta["corrected_units"]
+
+
+def test_missing_sizes_stay_missing():
+    t = lotss_table()
+    t.remove_columns(["majax", "minax", "pa"])
+    out = astron_vo.to_standard(t, astron_vo.get("apertif_dr1"))
+    assert np.isnan(out["maj"]).all() and out["maj"].unit == "arcsec" and out.meta["not_in_catalogue"] == ["maj", "min", "pa"]
+
+
+def test_catalogues_without_a_standard_form_say_so():
+    c, f = client("astron_vo", ("lbcs", Table({"raj2000": [1.0]})))
+    with pytest.raises(InvalidDataError, match="standard=False"):
+        astron_vo.catalog("lbcs", (180.0, 45.0), 1.0, tap=c)
+    astron_vo.catalog("lbcs", (180.0, 45.0), 1.0, standard=False, tap=c)
+    assert "POINT('ICRS', raj2000, decj2000)" in f.queries[-1]
+
+
 def test_apertif_products_and_calibrators():
-    cols = Table({"column_name": ["obsid", "centeralpha", "centerdelta"], "unit": ["", "", ""], "ucd": ["", "", ""], "datatype": ["", "", ""], "description": ["", "", ""]})
-    c, f = client("astron_vo", ("tap_schema", cols), ("continuum_images", Table({"obsid": ["191010042"], "beam_number": [7], "accref": ["https://x"]})))
-    apertif.products("continuum", target=(200.0, 40.0), beam=7, tap=c)
-    assert "beam_number = 7" in f.queries[-1] and "centeralpha" in f.queries[-1]
+    c, f = client("astron_vo", ("continuum_images", Table({"obsid": ["191010042", "191010042"], "beam_number": [7, 8], "accref": ["https://x", "https://y"], "valid": ["True", "False"]})),
+                  ("visibilities", Table({"beam": [7]})))
+    assert len(apertif.products("continuum", target=(200.0, 40.0), beam=7, tap=c)) == 2
+    assert "apertif_dr1.continuum_images" in f.queries[-1] and "beam_number = 7" in f.queries[-1] and "centeralpha" in f.queries[-1]
+    assert list(apertif.products("continuum", obsid="191010042", release="dr2", valid_only=True, tap=c)["accref"]) == ["https://x"]
+    assert "apertif_dr2." in f.queries[-1]
+    apertif.products("calibrated_visibilities", target=(200.0, 40.0), beam=7, tap=c)
+    assert "(beam = 7)" in f.queries[-1] and "POINT('ICRS', ra, dec)" in f.queries[-1]
     apertif.calibrators_for("191010042", 7, tap=c)
     assert "img.obsid = cal.used_for" in f.queries[-1]
     with pytest.raises(InvalidDataError, match="0 to 39"):
         apertif.products("continuum", beam=40, tap=c)
     with pytest.raises(InvalidDataError, match="whole table"):
         apertif.products("continuum", tap=c)
+    with pytest.raises(InvalidDataError, match="Unknown release"):
+        apertif.products("continuum", beam=1, release="dr9", tap=c)
+
+
+def test_apertif_hi_cube_is_chosen_by_velocity():
+    lo, hi = [1292.5, 1333.1, 1373.8, 1414.5], [1337.1, 1377.7, 1418.4, 1429.3]  # the real ranges
+    t = Table({"obsid": ["a"] * 4 + ["b"] * 4 + ["c"] * 4, "beam_number": [0] * 12, "cube_key": [0, 1, 2, 3] * 3, "cube_qual": ["O"] * 4 + ["G"] * 4 + ["G"] * 4,
+               "freqmin": lo * 3, "freqmax": hi * 3, "centeralpha": [200.0] * 8 + [200.4] * 4, "centerdelta": [40.0] * 12})
+    c, _ = client("astron_vo", ("spectral_cubes", t))
+
+    def pick(v):
+        r = apertif.hi_cube((200.0, 40.0), v, tap=c)
+        return r["obsid"], int(r["cube_key"])
+
+    assert pick(100) == ("b", 3)  # 1419.9 MHz; the good observation of the nearest pointing
+    assert pick(900) == ("b", 2)  # 1416.15 MHz is in both cubes: 2.25 MHz inside the edge of cube 2, 1.65 MHz inside that of cube 3
+    assert pick(5000) == ("b", 2) and pick(15000) == ("b", 1)
+    with pytest.raises(InvalidDataError, match="No cube covers"):
+        pick(40000)
+
+
+def test_apertif_frb_files():
+    t = Table({"frb": ["https://www.wis-tns.org/object/20190709A"], "accref": ["https://alta.astron.nl/x.fits"]})
+    c, f = client("astron_vo", (r"arts_dr1\.frb_det", t))
+    out = apertif.frb_files("FRB 20190709A", beam=10, tied_array_beam=0, tap=c)
+    assert out["frb"][0] == "20190709A"
+    assert "frb LIKE '%/20190709A'" in f.queries[-1] and "compound_beam = 10" in f.queries[-1] and "tied_array_beam = 0" in f.queries[-1]
 
 
 # ---- LTA
@@ -348,6 +420,11 @@ def test_alma_files_are_classified():
     t = radio.alma_files("uid://A001/X1/X2", "all", Alma())
     assert list(t["file_class"]) == ["raw", "product", "auxiliary", "auxiliary"]
     assert len(radio.alma_files("uid://A001/X1/X2", "raw", Alma())) == 1
+    urls.insert(0, "https://x/2019.1_001_of_001.tar")  # the same products once more in a tar file
+    Alma.get_data_info = lambda self, uid, expand_tarfiles: Table({"access_url": urls, "content_length": [1] * len(urls)})
+    assert list(radio.alma_files("uid://A001/X1/X2", "product", Alma())["access_url"]) == ["https://x/member.uid.cube.pbcor.fits"]
+    del urls[2]
+    assert list(radio.alma_files("uid://A001/X1/X2", "product", Alma())["access_url"]) == ["https://x/2019.1_001_of_001.tar"]
 
 
 def test_casda_release_filter_and_login():
@@ -409,6 +486,29 @@ def test_archive_check_needs_a_real_capabilities_document():
 # ---- live
 
 @pytest.mark.live
+@pytest.mark.parametrize(("key", "pos", "radius"), [
+    ("lotss_dr3", (180.0, 50.0), 0.2), ("lotss_dr2", (180.0, 50.0), 0.2), ("lotss_dr1", (180.0, 50.0), 0.2), ("lotss_dr1_xmatch", (180.0, 50.0), 0.2), ("lolss", (180.0, 50.0), 1.0),
+    ("tgssadr", (180.0, 50.0), 1.0), ("apertif_dr1", (210.8, 53.4), 1.0), ("apertif_bootes", (218.0, 34.5), 0.5), ("apertif_elais", (242.8, 55.0), 0.5), ("apertif_lockman", (161.5, 58.0), 0.5)])
+def test_live_catalogues_in_standard_units(key, pos, radius):
+    t = astron_vo.catalog(key, pos, radius, tap=astron_vo.client(use_cache=False))
+    assert len(t) > 5
+    assert np.all(np.asarray(t["total_flux"]) > 0) and 1e-4 < np.median(t["total_flux"]) < 1  # Jy
+    assert 1e-5 < np.median(t["rms"]) < 1e-2
+    assert np.nanmedian(t["e_ra"]) < 10  # arcsec
+
+
+@pytest.mark.live
+def test_live_apertif_tables():
+    tap = astron_vo.client(use_cache=False)
+    for kind in apertif.KINDS:
+        assert len(apertif.products(kind, obsid="190807041" if "calib" not in kind or kind.startswith("cal") else None, beam=None if "calib" not in kind or kind.startswith("cal") else 1, top=5, tap=tap, allow_truncated=True)), kind
+    row = apertif.hi_cube((210.8, 53.4), 1500.0, tap=tap)
+    assert row["freqmin"] < 1413.3 < row["freqmax"] and str(row["accref"]).startswith("https://")
+    assert len(apertif.frb_files("20190709A", tap=tap)) == 480
+    assert len(apertif.calibrators_for(str(row["obsid"]), int(row["beam_number"]), tap=tap)) >= 1
+
+
+@pytest.mark.live
 def test_live_lotss_dr3_table_and_units():
     t = astron_vo.catalog("lotss_dr3", (180.0, 50.0), 0.2, tap=astron_vo.client(use_cache=False))
     assert len(t) > 10 and 0 < np.median(t["rms"]) < 1e-3
@@ -423,6 +523,25 @@ def test_live_cutout(tmp_path):
 
 
 @pytest.mark.live
+def test_live_alma_single_files(tmp_path):
+    t = radio.alma_search((160.99, 11.70), 0.02, band=6)
+    assert "uid://A001/X124a/X1cc" in list(radio.alma_mous(t)["member_ous_uid"])
+    f = radio.alma_files("uid://A001/X124a/X1cc")
+    one = f[[str(x).endswith("NGC3351_sci.spw18.cube.I.pbcor.fits") for x in f["access_url"]]]
+    r = radio.alma_download(one, tmp_path)
+    r.raise_on_failure()
+    assert Path(r.done[0].path).stat().st_size == 1281600
+
+
+@pytest.mark.live
+def test_live_mast_products():
+    t = space.mast_search((160.99, 11.70), 1.0, missions=("JWST",))
+    assert len(t) > 10 and {"NIRCAM/IMAGE", "MIRI/IMAGE"} <= set(t["instrument_name"])
+    assert len(space.mast_products(t[:1])) >= 1
+
+
+@pytest.mark.live
 def test_live_services_answer():
+    """Fails as well when the network does not allow an archive's host."""
     t = unified.check()
     assert all(t["ok"]), t[~t["ok"]]

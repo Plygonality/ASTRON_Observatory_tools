@@ -34,6 +34,11 @@ def acquire(cfg: dict[str, Any], out: str | Path) -> None:
             from apdt.data_access import radio, retrieve
 
             files = radio.alma_files(d["alma_mous"])
+            single = np.array([bool(re.search(d["alma_pattern"], str(x).rsplit("/", 1)[-1])) for x in files["access_url"]], bool)
+            if single.any():  # download only what is needed
+                files = files[single]
+            if single.sum() > 1:
+                raise InvalidDataError(f"data.alma_pattern matches {single.sum()} files. Make it more specific, for example with a spectral window: {[str(x).rsplit('/', 1)[-1] for x in files['access_url']][:10]}")
             got = radio.alma_download(files, out.parent / "archive")
             got.raise_on_failure()
             paths = [Path(r.path) for r in got.done]
@@ -43,23 +48,15 @@ def acquire(cfg: dict[str, Any], out: str | Path) -> None:
                 raise InvalidDataError(f"data.alma_pattern matches {len(hits)} files: {[p.name for p in hits][:10]}. Make it more specific. FITS files here: {[p.name for p in paths if 'fits' in p.name][:20]}")
             path = hits[0]
         elif d["apertif_target"]:
-            from apdt.data_access import apertif, retrieve, vo
+            from apdt.data_access import apertif, retrieve
 
-            pos = vo.resolve_target(tuple(d["apertif_target"]) if isinstance(d["apertif_target"], list) else d["apertif_target"])
-            t = apertif.products("hi_cubes", target=pos, radius_deg=d["apertif_radius_deg"])
-            if len(t) == 0:
-                raise InvalidDataError("Apertif DR1 has no HI cube at this position.")
-            r, dcol = ("centeralpha", "centerdelta") if "centeralpha" in t.colnames else ("ra", "dec")
-            sep = SkyCoord(np.asarray(t[r], float), np.asarray(t[dcol], float), unit="deg").separation(pos).arcsec
-            wanted = np.array([str(d["apertif_match"] or "") in str(a) for a in t["accref"]])
-            if not wanted.any():
-                raise InvalidDataError(f"No cube has {d['apertif_match']!r} in its address. Available: {', '.join(sorted(map(str, t['accref'])))}")
-            # Several cubes with different frequency ranges have the same position, so the position alone does not decide
-            best = np.flatnonzero(wanted & (sep < sep[wanted].min() + 1.0))
-            if len(best) > 1:
-                raise InvalidDataError("Several cubes cover this position, in different frequency ranges or observations. Set data.apertif_match to a part of the address of one of them: "
-                                       + ", ".join(str(t["accref"][i]) for i in best))
-            path = Path(retrieve.fetch(str(t["accref"][best[0]]), out.parent / "archive", archive="astron_vo").path)
+            if d["apertif_velocity_km_s"] is None:
+                raise InvalidDataError("Set data.apertif_velocity_km_s: every Apertif beam has four cubes, and the velocity decides which one has the line.")
+            row = apertif.hi_cube(tuple(d["apertif_target"]) if isinstance(d["apertif_target"], list) else d["apertif_target"], d["apertif_velocity_km_s"],
+                                  radius_deg=d["apertif_radius_deg"], release=d["apertif_release"])
+            rec.metric(obsid=str(row["obsid"]), beam=int(row["beam_number"]), cube=int(row["cube_key"]), cube_quality=str(row["cube_qual"]))
+            # The files have the same name for every beam
+            path = Path(retrieve.fetch(str(row["accref"]), out.parent / "archive" / f"{row['obsid']}_B{int(row['beam_number']):03d}", archive="apertif").path)
         else:
             raise InvalidDataError("Set data.cube, data.apertif_target or data.alma_mous.")
         c = read_image(path)
@@ -120,8 +117,10 @@ def subtract_continuum(cfg: dict[str, Any], acquired: str | Path, out: str | Pat
             cont.write(out.parent / "continuum.fits")
         line.header["RESTFRQ"] = ln["rest_freq_hz"]
         line.write(out.parent / "line.fits", "continuum subtracted")
-        rms = C.channel_rms(line)
-        rec.metric(line_channels=int(ch.sum()), line_velocity_kms=[float(v[ch].min()), float(v[ch].max())], median_channel_rms_jy=float(np.nanmedian(rms)), rms_line_free=float(np.nanmedian(rms[~ch])), channel_width_kms=float(np.median(np.abs(np.diff(v)))))
+        noise = C.noise_model(line)
+        rms = noise.channel
+        rec.metric(line_channels=int(ch.sum()), line_velocity_kms=[float(v[ch].min()), float(v[ch].max())], median_channel_rms_jy=float(np.nanmedian(rms)), rms_line_free=float(np.nanmedian(rms[~ch])), channel_width_kms=float(np.median(np.abs(np.diff(v)))),
+                   noise_edge_to_center=1.0 if noise.pattern is None else float(np.nanpercentile(noise.pattern, 98) / np.nanpercentile(noise.pattern, 2)))
         rec.add_output(out.parent / "line.fits")
 
 
@@ -142,18 +141,25 @@ def moments(cfg: dict[str, Any], cube: str | Path, out: str | Path) -> None:
         rec.add_output(out.parent / "mask.fits")
 
 
-def kinematic_axis(m1, weight: np.ndarray) -> tuple[SkyCoord, float]:
-    """Flux-weighted centre and position angle of the velocity gradient (towards the receding side), from a plane fitted to moment 1."""
+def kinematic_axis(m1, m0: np.ndarray, e0: np.ndarray, min_snr: float = 5.0) -> tuple[SkyCoord, float]:
+    """Flux-weighted centre, and position angle of the receding side, of the brightest connected region in the map.
+
+    Fits the velocity field of a disc with a flat rotation curve, ``v = v0 + A cos(angle - PA)``, rounded off within half a beam of the centre. Outer clouds are left out, because their long
+    lever arm would dominate the fit. Beam smearing and motion along a bar can still turn the result by about ten degrees.
+    """
+    from scipy.ndimage import label
+
     v = np.asarray(m1.data, float)
-    ok = np.isfinite(v) & np.isfinite(weight) & (weight > 0)
-    if ok.sum() < 10:
+    lab, n = label(np.isfinite(v) & (m0 > min_snr * e0))
+    if n == 0 or (ok := lab == 1 + np.argmax(np.bincount(lab.ravel(), np.nan_to_num(m0).ravel())[1:])).sum() < 10:
         raise InvalidDataError("Too few pixels with a velocity to find the kinematic axis.")
     yy, xx = np.nonzero(ok)
-    w = weight[ok]
-    cx, cy = np.average(xx, weights=w), np.average(yy, weights=w)
-    cen = m1.wcs.pixel_to_world(cx, cy)
+    w = m0[ok]
+    cen = m1.wcs.pixel_to_world(np.average(xx, weights=w), np.average(yy, weights=w))
     off = cen.spherical_offsets_to(m1.wcs.pixel_to_world(xx, yy))
-    A = np.stack([off[0].arcsec, off[1].arcsec, np.ones(len(xx))], 1) * np.sqrt(w)[:, None]
+    e, n = off[0].arcsec, off[1].arcsec
+    r = np.sqrt(e**2 + n**2 + (m1.beam.maj / 2) ** 2)
+    A = np.stack([e / r, n / r, np.ones(len(xx))], 1) * np.sqrt(w)[:, None]
     g = np.linalg.lstsq(A, v[ok] * np.sqrt(w), rcond=None)[0]
     return cen, float(np.degrees(np.arctan2(g[0], g[1])) % 360)
 
@@ -173,6 +179,8 @@ def measure(cfg: dict[str, Any], cube: str | Path, mask: str | Path, out: str | 
         dv, df = np.abs(C.channel_widths(v)), np.abs(C.channel_widths(c.freq))
         nc = p["noise_correlation"]
         flux, e_flux = float(np.sum((s * dv)[ch])), float(np.sqrt(nc * np.sum(((e * dv)[ch]) ** 2)))
+        if (~ch).sum() >= 10:
+            rec.metric(baseline_over_error=float(np.mean(s[~ch]) / np.median(e[~ch])))
         rec.metric(flux_jy_kms=flux, e_flux_jy_kms=e_flux, area_beams=float(reg.sum() / c.pixels_per_beam))
         try:
             w50, vsys = physical.line_width(v[ch], s[ch], 0.5)
@@ -201,7 +209,7 @@ def measure(cfg: dict[str, Any], cube: str | Path, mask: str | Path, out: str | 
         m1 = read_image(Path(mask).with_name("map_m1.fits"))
         if ln["name"].upper() == "HI":
             rec.metric(peak_column_density_cm2=float(np.nanmax(physical.hi_column_density(m0.data, c.beam, ln["redshift"]))))
-        cen, pa = kinematic_axis(m1, np.nan_to_num(np.asarray(m0.data, float)))
+        cen, pa = kinematic_axis(m1, np.asarray(m0.data, float), np.asarray(read_image(Path(mask).with_name("map_m0_error.fits")).data, float))
         pa = pa if p["pv_pa_deg"] is None else p["pv_pa_deg"]
         yy, xx = np.nonzero(reg)
         length = 1.3 * float(np.hypot(np.ptp(yy), np.ptp(xx)) * c.pixel_scale[0])
@@ -216,7 +224,7 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
     work, syn, ln = Path(work), cfg["mode"] == "synthetic", cfg["line"]
     c, m = (read_json(work / p)["metrics"] for p in ("line/contsub.run.json", "measure/measure.run.json"))
     r = Report(f"{ln['name']} cube analysis", syn)
-    r.add("Channel noise", f"{c['median_channel_rms_jy'] * 1e3:.2f} mJy/beam in {c['channel_width_kms']:.2f} km/s")
+    r.add("Channel noise", f"{c['median_channel_rms_jy'] * 1e3:.2f} mJy/beam in {c['channel_width_kms']:.2f} km/s" + (f"; {c['noise_edge_to_center']:.1f} times more in the noisiest part of the field than in the quietest" if c["noise_edge_to_center"] > 1.3 else ""))
     r.add("Line channels", f"{c['line_channels']} ({c['line_velocity_kms'][0]:.0f} to {c['line_velocity_kms'][1]:.0f} km/s)")
     r.add("Integrated flux", f"{m['flux_jy_kms']:.2f} ± {m['e_flux_jy_kms']:.2f} Jy km/s", flux_jy_kms=m["flux_jy_kms"], e_flux_jy_kms=m["e_flux_jy_kms"])
     if "w50_kms" in m:
@@ -235,6 +243,8 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
         r.check("systemic velocity error (sigma)", abs(m["v_sys_kms"] - TRUTH["v_sys"]) / m["e_v_sys_kms"], 0, 3)
         r.check("position angle error (degrees)", abs((m["kinematic_pa_deg"] - TRUTH["pa_deg"] + 180) % 360 - 180), 0, 5)
     r.check("noise in line channels against line-free channels", c["median_channel_rms_jy"] / c["rms_line_free"], 0.9, 1.15, "A larger value points to continuum residuals or a bad fit.")
+    if "baseline_over_error" in m:
+        r.check("mean of the profile outside the line, over the error of one channel", m["baseline_over_error"], -0.5, 0.5, "A profile that is not zero outside the line means that noise or continuum was taken for emission.")
     r.figures += [("moments/moment0.png", "Integrated intensity"), ("moments/moment1.png", "Intensity-weighted velocity"), ("measure/profile.png", "Global profile with its 1σ band"), ("measure/pv.png", "Slice along the kinematic major axis")]
     r.limits += ["Flux errors contain noise only. Add the flux-scale error, usually 5 to 10 %.", "The cube must be corrected for the primary beam before fluxes and masses are used.",
                  "Emission below the mask's sensitivity and structure larger than the shortest baselines can see are missing from the flux.", "HI masses assume optically thin gas."]

@@ -16,7 +16,7 @@ dependencies:
   - scikit-build-core>=0.10
   - setuptools
   # core
-  - numpy>=1.26
+  - numpy>=1.26,<2.5       # PyBDSF 1.14.1 fails on complex sources with NumPy 2.5
   - scipy>=1.11
   - pandas>=2.1
   - astropy>=6.0

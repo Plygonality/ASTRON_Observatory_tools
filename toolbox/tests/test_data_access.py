@@ -310,15 +310,16 @@ def test_stageit_failures(monkeypatch, tmp_path):
     with pytest.raises(ArchiveError, match="unknown state"):
         lta.StageIT("t", session=Http((200, {"status": "sleeping"}))).wait(1)
     monkeypatch.delenv("STAGEIT_API_TOKEN", raising=False)
-    monkeypatch.setenv("HOME", str(tmp_path))
+    for k in ("HOME", "USERPROFILE"):  # the second one is for Windows
+        monkeypatch.setenv(k, str(tmp_path))
     with pytest.raises(AuthenticationRequired, match="profile"):
         lta.StageIT(session=Http())
-    (tmp_path / ".stagingrc").write_text("api_token=abc\n", encoding="utf-8")
+    (tmp_path / ".stagingrc").write_text("api_token=abc\n", encoding="utf-8-sig")  # with a byte order mark, as some Windows editors write
     assert lta._token() == "abc"
 
 
 def test_macaroon_and_webdav_lists(tmp_path):
-    (tmp_path / "m.txt").write_text("MDAx\n", encoding="utf-8")
+    (tmp_path / "m.txt").write_text("MDAx\n", encoding="utf-8-sig")
     (tmp_path / "r.conf").write_text("[x]\ntype = webdav\nbearer_token = MDAy\n", encoding="utf-8")
     assert lta.read_macaroon(tmp_path / "m.txt") == "MDAx" and lta.read_macaroon(tmp_path / "r.conf") == "MDAy"
     with pytest.raises(InvalidDataError, match="one site at a time"):

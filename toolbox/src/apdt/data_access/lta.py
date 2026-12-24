@@ -65,7 +65,7 @@ def parse_surl(url: str) -> Surl:
 
 def read_surls(path: str | Path) -> list[Surl]:
     """Read a text file with one address per line. Duplicates are dropped, comments and empty lines skipped."""
-    lines = [x.strip() for x in Path(path).read_text(encoding="utf-8").splitlines()]
+    lines = [x.strip() for x in Path(path).read_text(encoding="utf-8-sig").splitlines()]
     return [parse_surl(x) for x in dict.fromkeys(x for x in lines if x and not x.startswith("#"))]
 
 
@@ -74,7 +74,7 @@ def _token(explicit: str | None = None) -> str:
         return explicit or os.environ["STAGEIT_API_TOKEN"]
     rc = Path.home() / ".stagingrc"
     if rc.exists():
-        for line in rc.read_text(encoding="utf-8").splitlines():
+        for line in rc.read_text(encoding="utf-8-sig").splitlines():
             k, _, v = line.partition("=")
             if k.strip() == "api_token" and v.strip():
                 return v.strip()
@@ -150,7 +150,7 @@ class StageIT:
 
 def read_macaroon(path: str | Path) -> str:
     """Read a macaroon from a plain text file or an rclone configuration (``bearer_token = ...``)."""
-    text = Path(path).read_text(encoding="utf-8").strip()
+    text = Path(path).read_text(encoding="utf-8-sig").strip()
     m = re.search(r"bearer_token\s*=\s*(\S+)", text)
     tok = m[1] if m else text
     if not tok or re.search(r"\s", tok):
@@ -166,7 +166,7 @@ def download_staged(webdav_list: str | Path | Sequence[str], macaroon: str | Pat
     ``REQUESTS_CA_BUNDLE`` rather than switching verification off.
     """
     urls = [str(u) for u in webdav_list] if not isinstance(webdav_list, (str, Path)) else \
-        [x.strip() for x in Path(webdav_list).read_text(encoding="utf-8").splitlines() if x.strip() and not x.startswith("#")]
+        [x.strip() for x in Path(webdav_list).read_text(encoding="utf-8-sig").splitlines() if x.strip() and not x.startswith("#")]
     hosts = {urlparse(u).hostname for u in urls}
     if len(hosts) != 1:
         raise InvalidDataError(f"The list has addresses on {len(hosts)} hosts ({sorted(map(str, hosts))}); download one site at a time, each with its own macaroon.")

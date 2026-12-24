@@ -31,7 +31,7 @@ powershell -ExecutionPolicy Bypass -File toolbox\install_windows.ps1
 
 The script needs Microsoft's C++ compiler, and tells you how to install it. To do without, first download the package for your Python version: on GitHub, open *Actions*, then *Toolbox*, then the newest successful run, and take `apdt-windows-py3.12` from *Artifacts* at the bottom. Put the `.whl` file from it in `toolbox\dist`.
 
-Five of the six workflows run on Windows itself. LOFAR visibilities, PyBDSF and WSClean have no Windows version and run in a Linux container. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), start it, and build the container once:
+Five of the six workflows and all notebooks except the third run on Windows itself. LOFAR visibilities, PyBDSF and WSClean have no Windows version and run in a Linux container. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), start it, and build the container once:
 
 ```powershell
 docker build -f toolbox/containers/Dockerfile -t apdt:0.1.0 .

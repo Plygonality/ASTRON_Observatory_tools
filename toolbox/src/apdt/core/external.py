@@ -4,11 +4,12 @@ The backend is chosen once, from the environment, and every tool wrapper uses it
 
 ==========================  ==============================================================
 ``APDT_CONTAINER``          unset: run natively. ``docker:IMAGE`` or ``apptainer:IMAGE.sif``.
-``APDT_CONTAINER_MOUNTS``   extra directories to mount, separated by ``:``
+``APDT_CONTAINER_MOUNTS``   extra directories to mount, separated by ``:`` (Windows: ``;``)
 ==========================  ==============================================================
 
 Commands are argument lists and never pass through a shell. In a container, each directory in ``mounts``
-appears at the same path as on the host, so file arguments need no translation.
+appears at the same path as on the host, so file arguments need no translation. Windows is the exception: there
+``C:\\data`` appears as ``/c/data``, and paths in the arguments are translated.
 """
 
 from __future__ import annotations
@@ -21,12 +22,25 @@ import subprocess
 import time
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from apdt.core.errors import ExternalToolError
 
 logger = logging.getLogger(__name__)
+
+
+def container_path(path: str) -> str:
+    """Where a Windows folder appears in the container: ``C:\\data\\x`` becomes ``/c/data/x``."""
+    p = PureWindowsPath(path)
+    if not re.fullmatch("[A-Za-z]:", p.drive):
+        raise ExternalToolError(f"Docker cannot use the network folder {path}. Copy the data to a local disk.")
+    return "/".join(["", p.drive[0].lower(), *p.parts[1:]])
+
+
+def container_argument(arg: str) -> str:
+    """Translate the Windows paths within an argument, such as ``msin=C:\\data\\x.ms``."""
+    return re.sub(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/][^,;\"\]]*", lambda m: container_path(m[0]), arg)
 
 
 @dataclass
@@ -53,7 +67,7 @@ class ToolRunner:
     @classmethod
     def from_environment(cls) -> ToolRunner:
         spec = os.environ.get("APDT_CONTAINER", "").strip()
-        mounts = tuple(m for m in os.environ.get("APDT_CONTAINER_MOUNTS", "").split(":") if m)
+        mounts = tuple(m for m in os.environ.get("APDT_CONTAINER_MOUNTS", "").split(os.pathsep) if m)
         if not spec:
             return cls()
         backend, _, image = spec.partition(":")
@@ -61,7 +75,8 @@ class ToolRunner:
             raise ExternalToolError(f"APDT_CONTAINER={spec!r}: expected docker:IMAGE or apptainer:IMAGE.sif")
         return cls(backend, image, mounts)
 
-    def wrap(self, command: Sequence[str], cwd: Path, mounts: Iterable[str | Path] = ()) -> list[str]:
+    def wrap(self, command: Sequence[str], cwd: Path, mounts: Iterable[str | Path] = (), network: bool = False) -> list[str]:
+        """The full command line. Without ``network`` a Docker container has no connection to the outside."""
         if self.backend == "native":
             return list(command)
         dirs = {str(cwd)}
@@ -71,10 +86,15 @@ class ToolRunner:
         # A directory below one that is already mounted needs no mount of its own.
         keep = sorted(d for d in dirs if not any(o != d and Path(d).is_relative_to(o) for o in dirs))
         if self.backend == "docker":
-            out = ["docker", "run", "--rm", "--network", "none", "--user", f"{os.getuid()}:{os.getgid()}",
-                   "--workdir", str(cwd), "--env", "HOME=/tmp"]
+            windows = os.name == "nt"
+            inside = container_path if windows else str
+            # Files must belong to the user who runs this. Docker Desktop on Windows arranges that by itself.
+            user = [] if windows else ["--user", f"{os.getuid()}:{os.getgid()}"]
+            out = ["docker", "run", "--rm", *([] if network else ["--network", "none"]), *user, "--workdir", inside(str(cwd)), "--env", "HOME=/tmp"]
             for d in keep:
-                out += ["--volume", f"{d}:{d}"]
+                out += ["--volume", f"{d}:{inside(d)}"]
+            if windows:
+                command = [container_argument(c) for c in command]
             for k, v in self.env.items():
                 out += ["--env", f"{k}={v}"]
             return [*out, str(self.image), *command]
@@ -88,7 +108,7 @@ class ToolRunner:
         if self.backend == "native" and shutil.which(program) is None:
             return False
         try:
-            r = subprocess.run(self.wrap([program, "--version"], Path.cwd()), capture_output=True, text=True, timeout=120,
+            r = subprocess.run(self.wrap([program, "--version"], Path.cwd()), capture_output=True, encoding="utf-8", errors="replace", timeout=120,
                                check=False)
         except (OSError, subprocess.SubprocessError):
             return False
@@ -97,7 +117,7 @@ class ToolRunner:
 
     def version(self, program: str, pattern: str = r"(\d+(?:\.\d+)+)") -> str | None:
         try:
-            r = subprocess.run(self.wrap([program, "--version"], Path.cwd()), capture_output=True, text=True, timeout=120,
+            r = subprocess.run(self.wrap([program, "--version"], Path.cwd()), capture_output=True, encoding="utf-8", errors="replace", timeout=120,
                                check=False)
         except (OSError, subprocess.SubprocessError):
             return None
@@ -114,7 +134,7 @@ class ToolRunner:
         logger.info("running: %s", " ".join(cmd))
         t0 = time.perf_counter()
         try:
-            r = subprocess.run(full, cwd=where, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+            r = subprocess.run(full, cwd=where, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8",
                                errors="replace", timeout=timeout, check=False)
         except FileNotFoundError as exc:
             raise ExternalToolError(f"{full[0]} was not found. Install it, or set APDT_CONTAINER to the toolbox image "

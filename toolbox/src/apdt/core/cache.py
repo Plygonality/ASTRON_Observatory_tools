@@ -45,7 +45,7 @@ class TableCache:
         if self.max_age_days is not None and time.time() - data.stat().st_mtime > self.max_age_days * 86400:
             return None
         table = Table.read(data, format="ascii.ecsv")
-        table.meta["cache"] = {**json.loads(meta.read_text()), "from_cache": True}
+        table.meta["cache"] = {**json.loads(meta.read_text(encoding="utf-8")), "from_cache": True}
         return table
 
     def put(self, key: str, table: Table, **describe: Any) -> None:
@@ -56,7 +56,7 @@ class TableCache:
         clean.meta = {}
         try:
             clean.write(tmp, format="ascii.ecsv")
-            meta.write_text(json.dumps({"utc": utc_now(), "rows": len(table), **describe}, indent=2, default=str))
+            meta.write_text(json.dumps({"utc": utc_now(), "rows": len(table), **describe}, indent=2, default=str), encoding="utf-8")
             os.replace(tmp, data)
         finally:
             tmp.unlink(missing_ok=True)

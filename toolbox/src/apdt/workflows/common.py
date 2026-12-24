@@ -16,7 +16,7 @@ import numpy as np
 import yaml
 from astron.core.jsonutil import json_safe
 
-from apdt.core.errors import ExternalToolError, InvalidDataError
+from apdt.core.errors import ExternalToolError, InvalidDataError, need
 
 HERE = Path(__file__).parent
 _FREE = {"extra", "columns"}  # configuration sections whose keys are up to the user
@@ -123,6 +123,8 @@ def run(name: str, workdir: str | Path, config: str | Path | dict[str, Any] | No
 
     ``extra`` passes options to Snakemake, such as ``["--executor", "slurm"]``.
     """
+    if name == "lofar_lta_continuum":
+        need("casacore.tables", "ms", "LOFAR visibilities")
     work = Path(workdir).resolve()
     cfg = prepare(name, work, config, settings)
     try:
@@ -131,12 +133,12 @@ def run(name: str, workdir: str | Path, config: str | Path | dict[str, Any] | No
         raise ExternalToolError("Install the workflow extra: pip install 'astron-public-data-toolbox[workflows]'.") from exc
     cmd = [sys.executable, "-m", "snakemake", "--snakefile", str(_folder(name) / "Snakefile"), "--directory", str(work), "--configfile", str(cfg), "--cores", str(cores or os.cpu_count() or 1),
            "--rerun-incomplete", "--show-failed-logs", "--rerun-triggers", "mtime", "params", "input", *(["--dry-run"] if dry_run else []), *(extra or [])]
-    env = {**os.environ, "MPLBACKEND": "Agg"}
+    env = {**os.environ, "MPLBACKEND": "Agg", "PYTHONUTF8": "1"}  # UTF-8: the logs contain units and Greek letters, which the default on Windows cannot write
     try:
         getpass.getuser()
     except (OSError, KeyError):  # a container that runs with a user number without a name; Snakemake asks for one
         env["USER"] = "user"
-    done = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    done = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace")
     (work / "logs").mkdir(exist_ok=True)
     (work / "logs" / "snakemake.log").write_text(done.stdout, encoding="utf-8")
     if done.returncode:
@@ -198,7 +200,7 @@ class Report:
         steps = []
         for p in sorted(work.glob("**/*.run.json"), key=lambda p: p.stat().st_mtime):
             d = json.loads(p.read_text(encoding="utf-8"))
-            steps.append(f"| {d['step']} | {d['seconds']:.1f} | [{p.name}]({p.relative_to(work)}) |")
+            steps.append(f"| {d['step']} | {d['seconds']:.1f} | [{p.name}]({p.relative_to(work).as_posix()}) |")
         L += ["## Steps", "", "Each record lists parameters, input and output checksums, tool commands and software versions.", "", "| Step | Seconds | Record |", "|---|---|---|", *steps, ""]
         (work / "summary.json").write_text(json.dumps(json_safe({"title": self.title, "data_kind": "SYNTHETIC" if self.synthetic else "OBSERVATION", "results": self.data, "checks": [c.to_dict() for c in self.checks],
                                                                   "passed": all(c.passed for c in self.checks)}), indent=2) + "\n", encoding="utf-8")

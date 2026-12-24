@@ -47,7 +47,7 @@ New to the command line or GitHub? Start with the
 Working with radio interferometers or survey archives? The separate
 **[ASTRON public data toolbox](toolbox/README.md)** in `toolbox/` calibrates,
 images and analyses public LOFAR, Apertif/WSRT, VLA, ALMA and other radio data,
-together with NASA/ESA archives. It runs on Linux and macOS.
+together with NASA/ESA archives. It runs on Windows, Linux and macOS.
 
 ---
 

@@ -44,11 +44,11 @@ dependencies = [
 # Measurement Sets. PyPI has wheels for Linux on x86-64 only; elsewhere use conda-forge (environment.yml)
 ms = ["python-casacore>=3.5; sys_platform == 'linux' and platform_machine == 'x86_64'"]
 cubes = ["spectral-cube>=0.6.5", "dask[array]>=2024.1", "casa-formats-io>=0.3", "reproject>=0.13"]
-finding = ["bdsf>=1.11", "numpy<2.5"]              # PyBDSF. Version 1.14.1 fails on complex sources with NumPy 2.5, which removed the cross product of 2-D vectors
+finding = ["bdsf>=1.11; sys_platform != 'win32'", "numpy<2.5"]  # PyBDSF, which has no Windows version. Version 1.14.1 fails on complex sources with NumPy 2.5, which removed the cross product of 2-D vectors
 stats = ["emcee>=3.1", "scikit-learn>=1.4"]
 workflows = ["snakemake>=8.20"]
 notebooks = ["nbformat>=5.9", "nbclient>=0.10", "ipykernel>=6"]
-casa = ["casatools>=6.6", "casatasks>=6.6"]        # tclean fallback; check CASA's supported Python versions
+casa = ["casatools>=6.6; sys_platform != 'win32'", "casatasks>=6.6; sys_platform != 'win32'"]  # tclean fallback; check CASA's supported Python versions
 mpi = ["mpi4py>=3.1"]
 all = ["astron-public-data-toolbox[ms,cubes,finding,stats,workflows,notebooks]"]
 dev = ["pytest>=8", "pytest-cov>=5", "pytest-xdist>=3.5", "ruff>=0.6"]
@@ -62,7 +62,7 @@ astron-research = { path = "..", editable = true }
 
 [tool.uv]
 # The CASA wheels support few Python versions and conflict with newer packages; install that extra in its own environment.
-environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'", "sys_platform == 'darwin' and platform_machine == 'arm64'"]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'", "sys_platform == 'darwin' and platform_machine == 'arm64'", "sys_platform == 'win32' and platform_machine == 'AMD64'"]
 
 [tool.scikit-build]
 minimum-version = "0.10"

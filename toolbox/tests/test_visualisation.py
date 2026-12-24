@@ -92,7 +92,7 @@ def test_figures_after_the_first_are_shown_in_notebooks(tmp_path):
     import subprocess
     import sys
 
-    (tmp_path / "fake_backend.py").write_text("import matplotlib\nfrom matplotlib.backends.backend_agg import *\nmatplotlib.interactive(True)\n")
+    (tmp_path / "fake_backend.py").write_text("import matplotlib\nfrom matplotlib.backends.backend_agg import *\nmatplotlib.interactive(True)\n", encoding="utf-8")
     code = "import numpy as np; from apdt.visualisation import plots; import matplotlib.pyplot as plt; plots.spectrum(np.arange(9.0), np.arange(9.0)); print(plt.isinteractive())"
     env = {**os.environ, "MPLBACKEND": "module://fake_backend", "PYTHONPATH": str(tmp_path)}
     assert subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env).stdout.strip() == "True"

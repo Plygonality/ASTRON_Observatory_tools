@@ -44,6 +44,7 @@ Exceptions. They extend the :mod:`astron` hierarchy, so `except AstronError` cat
 - class `AuthenticationRequired`: The archive needs credentials that were not supplied, or refused the ones it was given.
 - class `ConvergenceError`: An iterative solver did not converge and the caller asked for that to be an error.
 - class `ExternalToolError`: An external program (WSClean, DP3, AOFlagger, ...) is missing or failed.
+- `container_only(package)`: True for a package that PyPI does not offer for this system, so that it needs the container.
 - class `MissingDependency`: An optional Python package is needed for this feature.
 - `need(module, extra=None, purpose='')`: Import an optional module, or raise :class:`MissingDependency` naming the extra that provides it.
 
@@ -51,11 +52,13 @@ Exceptions. They extend the :mod:`astron` hierarchy, so `except AstronError` cat
 
 Run external programs natively or in a container, with a full record of what was run.
 
+- `container_path(path)`: Where a Windows folder appears in the container: `C:\data\x` becomes `/c/data/x`.
+- `container_argument(arg)`: Translate the Windows paths within an argument, such as `msin=C:\data\x.ms`.
 - class `ToolResult`
   - `.to_dict(self)`
 - class `ToolRunner`
   - `.from_environment(cls)`
-  - `.wrap(self, command, cwd, mounts=())`
+  - `.wrap(self, command, cwd, mounts=(), network=False)`: The full command line. Without `network` a Docker container has no connection to the outside.
   - `.available(self, program)`: True when the program starts. A binary that is present but cannot load its libraries is not available.
   - `.version(self, program, pattern='(\\d+(?:\\.\\d+)+)')`
   - `.run(self, command, *, cwd=None, mounts=(), log=None, timeout=None, check=True)`: Run a command. Its output goes to `log`; on failure the last lines are part of the exception.

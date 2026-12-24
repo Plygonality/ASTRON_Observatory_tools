@@ -148,6 +148,12 @@ def find(a) -> int:
     from apdt.core.image import read_image
     from apdt.source_finding import catalog as cats
 
+    if a.engine is None:
+        from importlib.util import find_spec
+
+        a.engine = "pybdsf" if find_spec("bdsf") else "builtin"
+        if a.engine == "builtin":
+            print("PyBDSF is not installed, so the built-in finder is used.", file=sys.stderr)
     if a.engine == "pybdsf":
         from apdt.source_finding import pybdsf
 
@@ -169,6 +175,28 @@ def rmsynth(a) -> int:
     return 0
 
 
+def container(a) -> int:
+    """Run any other ``apdt`` command in the container. It sees the current folder and every file or folder given with a full path."""
+    import subprocess
+
+    from apdt.core.external import ToolRunner
+
+    r = ToolRunner.from_environment()
+    if r.backend == "native":
+        raise AstronError("Set APDT_CONTAINER first, for example to docker:apdt:0.1.0. The README explains how to build that image.")
+    if not a.args:
+        raise AstronError("Give the command to run, for example: apdt container workflow run lofar_lta_continuum")
+    mounts = [p for p in map(Path, a.args) if p.is_absolute() and p.exists()]
+    args = [x.replace("\\", "/") for x in a.args] if os.name == "nt" else a.args
+    cmd = r.wrap(["apdt", *args], Path.cwd(), mounts, network=True)
+    if r.backend == "docker":  # names only, so that no token appears in the list of running programs
+        cmd[2:2] = [x for k in ("MAST_API_TOKEN", "STAGEIT_API_TOKEN") if k in os.environ for x in ("--env", k)]
+    try:
+        return subprocess.call(cmd)
+    except FileNotFoundError as exc:
+        raise AstronError(f"{cmd[0]} was not found. Install it, and start it if it is Docker Desktop.") from exc
+
+
 def doctor(a) -> int:
     """What works on this machine."""
     from apdt.core.external import ToolRunner
@@ -186,8 +214,11 @@ def doctor(a) -> int:
         kernels = False
     from importlib.util import find_spec
 
+    from apdt.core.errors import container_only
+
     for mod, why in (("casacore", "Measurement Sets (extra: ms)"), ("spectral_cube", "large cubes (extra: cubes)"), ("bdsf", "PyBDSF (extra: finding)"), ("emcee", "Bayesian fits (extra: stats)"), ("sklearn", "machine learning (extra: stats)"), ("snakemake", "workflows (extra: workflows)"), ("casatools", "tclean fallback (extra: casa)"), ("mpi4py", "MPI (extra: mpi)"), ("cupy", "GPU arrays")):
-        print(f"{'ok' if find_spec(mod) else 'missing':8s} {mod}: {why}")
+        found = find_spec(mod) is not None
+        print(f"{'ok' if found else 'missing':8s} {mod}: {why}" + ("; not available for this system, use apdt container" if not found and container_only(mod) else ""))
     r = ToolRunner.from_environment()
     print(f"External tools: {r.backend}{' ' + r.image if r.image else ''}")
     for prog, why in (("wsclean", "imaging"), ("aoflagger", "flagging"), ("DP3", "LOFAR calibration")):
@@ -232,14 +263,18 @@ def parser() -> argparse.ArgumentParser:
         o("-s", "--set", action="append", metavar="KEY=VALUE", help="for example -s mode=live"), o("-j", "--cores", type=int), o("-n", "--dry-run", action="store_true"), o("--snakemake", nargs=argparse.REMAINDER, help="everything after this goes to Snakemake"))
     add("image", image, "Image a Measurement Set.", o("ms"), o("out"), o("--npix", type=int, default=1024), o("--cell", type=float, default=6.0, help="arcsec"), o("--niter", type=int, default=0), o("--robust", type=float, default=0.0), o("--column", default="DATA"),
         o("--engine", choices=("builtin", "wsclean"), default="builtin", help="the built-in imager is for quick looks"))
-    add("find", find, "Make a source catalogue from an image.", o("image"), o("out"), o("--engine", choices=("builtin", "pybdsf"), default="pybdsf"), o("--peak", type=float, default=5.0, help="sigma"), o("--island", type=float, default=3.0, help="sigma"))
+    add("find", find, "Make a source catalogue from an image.", o("image"), o("out"), o("--engine", choices=("builtin", "pybdsf"), help="by default PyBDSF, or the built-in finder where PyBDSF is not installed"), o("--peak", type=float, default=5.0, help="sigma"), o("--island", type=float, default=3.0, help="sigma"))
     add("rmsynth", rmsynth, "RM synthesis of Stokes Q and U cubes.", o("q"), o("u"), o("prefix"), o("--phi-max", type=float, help="rad/m²"), o("--min-snr", type=float, default=8.0))
+    add("container", container, "Run an apdt command in the container, for parts that this system does not have.", o("args", nargs=argparse.REMAINDER, metavar="COMMAND", help="for example: workflow run lofar_lta_continuum -w runs/lofar"))
     add("doctor", doctor, "Show which parts work on this machine.")
     add("bench", bench, "Measure the speed of the main steps.", o("names", nargs="*"), out)
     return p
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    for s in (sys.stdout, sys.stderr):  # the default encoding on Windows lacks characters such as σ; print ? instead of stopping
+        if hasattr(s, "reconfigure"):
+            s.reconfigure(errors="replace")
     a = parser().parse_args(argv)
     try:
         return a.run(a)

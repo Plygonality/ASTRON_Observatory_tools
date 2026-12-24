@@ -316,11 +316,12 @@ py::tuple solve_gains(arr<cf> vis, arr<cf> model, arr<float> weight, arr<int32_t
   const double nan = std::nan("");
   {
     py::gil_scoped_release release;
-#pragma omp parallel for collapse(3) schedule(dynamic)
-    for (int ts = 0; ts < nts; ++ts)
-      for (int cs = 0; cs < ncs; ++cs)
-        for (std::ptrdiff_t p = 0; p < np; ++p) {
-          const std::ptrdiff_t sol = (static_cast<std::ptrdiff_t>(ts) * ncs + cs) * np + p;
+    // One loop over all solutions instead of three with collapse(3), which Microsoft's compiler does not have.
+    const std::ptrdiff_t nsol = static_cast<std::ptrdiff_t>(nts) * ncs * np;
+#pragma omp parallel for schedule(dynamic)
+    for (std::ptrdiff_t sol = 0; sol < nsol; ++sol) {
+          const std::ptrdiff_t p = sol % np;
+          const int cs = static_cast<int>(sol / np % ncs), ts = static_cast<int>(sol / np / ncs);
           const size_t nbl = static_cast<size_t>(n_ant) * n_ant;
           std::vector<cd> A(nbl * nd), C(nbl * nd * nd);
           std::vector<int64_t> cnt(nbl, 0);

@@ -274,7 +274,7 @@ def test_surl_parsing(tmp_path):
     for bad in ("https://srm.grid.sara.nl/x", "srm://evil-sara.nl.example.org/x", "srm:///x"):
         with pytest.raises(InvalidDataError):
             lta.parse_surl(bad)
-    (tmp_path / "s.txt").write_text(f"# comment\n{SURL}\n\n{SURL}\n")
+    (tmp_path / "s.txt").write_text(f"# comment\n{SURL}\n\n{SURL}\n", encoding="utf-8")
     assert len(lta.read_surls(tmp_path / "s.txt")) == 1
 
 
@@ -313,13 +313,13 @@ def test_stageit_failures(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     with pytest.raises(AuthenticationRequired, match="profile"):
         lta.StageIT(session=Http())
-    (tmp_path / ".stagingrc").write_text("api_token=abc\n")
+    (tmp_path / ".stagingrc").write_text("api_token=abc\n", encoding="utf-8")
     assert lta._token() == "abc"
 
 
 def test_macaroon_and_webdav_lists(tmp_path):
-    (tmp_path / "m.txt").write_text("MDAx\n")
-    (tmp_path / "r.conf").write_text("[x]\ntype = webdav\nbearer_token = MDAy\n")
+    (tmp_path / "m.txt").write_text("MDAx\n", encoding="utf-8")
+    (tmp_path / "r.conf").write_text("[x]\ntype = webdav\nbearer_token = MDAy\n", encoding="utf-8")
     assert lta.read_macaroon(tmp_path / "m.txt") == "MDAx" and lta.read_macaroon(tmp_path / "r.conf") == "MDAy"
     with pytest.raises(InvalidDataError, match="one site at a time"):
         lta.download_staged(["https://a.surfsara.nl/x.tar", "https://b.fz-juelich.de/y.tar"], tmp_path / "m.txt", tmp_path)
@@ -363,11 +363,11 @@ def tar_bytes(names=("L1_SB000.MS/table.dat", "L1_SB000.MS/ANTENNA/table.dat")):
 def test_staged_download_and_unpack(tmp_path):
     base = "https://webdav.grid.surfsara.nl:2882/pnfs/"
     web = Web({f"{base}{i}.tar": tar_bytes() for i in range(6)})
-    (tmp_path / "webdav.txt").write_text("\n".join(web.files))
-    (tmp_path / "macaroon.txt").write_text("MDAx")
+    (tmp_path / "webdav.txt").write_text("\n".join(web.files), encoding="utf-8")
+    (tmp_path / "macaroon.txt").write_text("MDAx", encoding="utf-8")
     r = lta.download_staged(tmp_path / "webdav.txt", tmp_path / "macaroon.txt", tmp_path / "raw", session_factory=lambda: web).raise_on_failure()
     assert len(r.done) == 6 and all(h["Authorization"] == "Bearer MDAx" for _, h in web.seen)
-    assert "MDAx" not in "".join(p.read_text() for p in (tmp_path / "raw").rglob("*.json"))
+    assert "MDAx" not in "".join(p.read_text(encoding="utf-8") for p in (tmp_path / "raw").rglob("*.json"))
     assert retrieve.extract_tar(r.done[0].path, tmp_path / "ms") == [tmp_path / "ms" / "L1_SB000.MS"]
 
 

@@ -79,7 +79,7 @@ def test_skymodel_round_trip_and_wsclean_component_list(tmp_path):
         assert b.spectrum == pytest.approx(a.spectrum)
     (tmp_path / "w.txt").write_text(
         "Format = Name, Type, Ra, Dec, I, SpectralIndex, LogarithmicSI, ReferenceFrequency='147000000', MajorAxis, MinorAxis, Orientation\n"
-        "s0c0,POINT,-12:00:00.0,-00.30.00.0,1.5,[-0.1,0.2],false,147000000.0,,,\n")
+        "s0c0,POINT,-12:00:00.0,-00.30.00.0,1.5,[-0.1,0.2],false,147000000.0,,,\n", encoding="utf-8")
     c = SkyModel.read(tmp_path / "w.txt").components[0]
     assert c.ra == pytest.approx(180) and c.dec == pytest.approx(-0.5) and not c.log_si
     assert float(c.flux_at(147e6 * 1.1)) == pytest.approx(1.5 - 0.01 + 0.002)

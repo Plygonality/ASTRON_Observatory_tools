@@ -12,7 +12,9 @@ find_package(OpenMP COMPONENTS CXX)
 option(APDT_NATIVE "Tune for the build machine (-march=native). Off by default: wheels and containers must stay portable." OFF)
 
 pybind11_add_module(_kernels cpp/kernels.cpp)
-if(NOT MSVC)
+if(MSVC)
+  target_compile_options(_kernels PRIVATE /utf-8 /W3)
+else()
   # -ffast-math is deliberately not used: it breaks NaN handling, and results must be reproducible.
   target_compile_options(_kernels PRIVATE -O3 -fno-math-errno -fno-trapping-math -Wall -Wextra)
   if(APDT_NATIVE)

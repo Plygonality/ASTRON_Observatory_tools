@@ -143,7 +143,7 @@ def test_cache_keeps_units_and_reports_hits(tmp_path):
 def test_runner_reports_failures_with_output(tmp_path):
     r = ToolRunner()
     ok = r.run([sys.executable, "-c", "print('hello')"], log=tmp_path / "l.txt")
-    assert ok.tail == "hello" and "hello" in (tmp_path / "l.txt").read_text()
+    assert ok.tail == "hello" and "hello" in (tmp_path / "l.txt").read_text(encoding="utf-8")
     with pytest.raises(ExternalToolError, match="boom"):
         r.run([sys.executable, "-c", "raise SystemExit('boom')"])
     with pytest.raises(ExternalToolError, match="not found"):
@@ -165,11 +165,11 @@ def test_container_commands_mount_only_what_is_needed(tmp_path):
 
 
 def test_run_record_is_written_on_failure(tmp_path):
-    (tmp_path / "in.txt").write_text("x")
+    (tmp_path / "in.txt").write_text("x", encoding="utf-8")
     with pytest.raises(ValueError), RunRecord("step", tmp_path, {"a": 1}, synthetic=True) as rec:
         rec.add_input(tmp_path / "in.txt")
         raise ValueError("bad")
-    d = json.loads((tmp_path / "step.run.json").read_text())
+    d = json.loads((tmp_path / "step.run.json").read_text(encoding="utf-8"))
     assert d["status"] == "FAILED" and "bad" in d["error"] and d["data_kind"] == "SYNTHETIC" and len(d["inputs"][0]["sha256"]) == 64
 
 
@@ -220,3 +220,32 @@ def test_reads_dysco_compressed_measurement_sets(tmp_path):
     a, b = (np.concatenate([x.vis for x in ms.iter_blocks(tmp_path / f"{n}.ms")]) for n in "ab")
     e = np.abs(a - b).std() / np.abs(a).std()
     assert 0 < e < 0.05  # the compression is lossy; its noise must stay far below that of the data
+
+
+def test_windows_paths_in_the_container():
+    from apdt.core import external as X
+
+    assert X.container_path("C:\\Users\\A B\\x") == "/c/Users/A B/x" and X.container_path("D:\\") == "/d"
+    for given, inside in (("msin=C:\\d\\a.ms", "msin=/c/d/a.ms"), ("[C:\\a\\b.ms,D:/c d/e.ms]", "[/c/a/b.ms,/d/c d/e.ms]"), ("https://a.b/c", "https://a.b/c"),
+                          ("-temp-dir", "-temp-dir"), ("polygon:1", "polygon:1")):
+        assert X.container_argument(given) == inside
+    with pytest.raises(ExternalToolError, match="network folder"):
+        X.container_path("\\\\server\\share\\x")
+
+
+def test_container_runs_an_apdt_command(tmp_path, monkeypatch, capsys):
+    import subprocess
+
+    from apdt import cli
+
+    seen = []
+    monkeypatch.setattr(subprocess, "call", lambda cmd: seen.extend(cmd) or 3)
+    monkeypatch.delenv("APDT_CONTAINER", raising=False)
+    assert cli.main(["container", "doctor"]) == 1 and "Set APDT_CONTAINER" in capsys.readouterr().err and not seen
+    monkeypatch.setenv("APDT_CONTAINER", "docker:apdt:0.1.0")
+    monkeypatch.setenv("MAST_API_TOKEN", "secret")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "elsewhere").mkdir()
+    assert cli.main(["container", "workflow", "run", "x", "-w", "runs/a", "-c", str(tmp_path / "elsewhere")]) == 3
+    assert seen[seen.index("docker:apdt:0.1.0".partition(":")[2]) + 1:][:6] == ["apdt", "workflow", "run", "x", "-w", "runs/a"]
+    assert "none" not in seen and "MAST_API_TOKEN" in seen and "secret" not in " ".join(seen)

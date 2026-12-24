@@ -141,7 +141,7 @@ def test_systematics_flags_and_files(tmp_path):
     for name in ("c.ecsv", "c.fits", "c.vot"):
         b = catalog.read_catalog(catalog.write_catalog(t, tmp_path / name))
         assert np.allclose(b["total_flux"].value if hasattr(b["total_flux"], "value") else b["total_flux"], t["total_flux"].value)
-    assert catalog.write_regions(t, tmp_path / "r.reg").read_text().count("ellipse") == 2
+    assert catalog.write_regions(t, tmp_path / "r.reg").read_text(encoding="utf-8").count("ellipse") == 2
 
 
 def test_completeness_curve():

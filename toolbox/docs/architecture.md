@@ -52,7 +52,7 @@ Conventions that differ between programs are fixed once:
 
 ## External programs
 
-`core/external.py` runs programs directly, or in a container when `APDT_CONTAINER` is set (`docker:IMAGE` or `apptainer:FILE.sif`). It keeps the log and version of each run. Set `APDT_CONTAINER_MOUNTS` to a colon-separated list of extra folders that the container must see.
+`core/external.py` runs programs directly, or in a container when `APDT_CONTAINER` is set (`docker:IMAGE` or `apptainer:FILE.sif`). It keeps the log and version of each run. Set `APDT_CONTAINER_MOUNTS` to a list of extra folders that the container must see, separated by colons, or by semicolons on Windows. `apdt container COMMAND` runs a whole `apdt` command in the container. On Windows, `C:\data` appears there as `/c/data`.
 
 ## Why C++
 

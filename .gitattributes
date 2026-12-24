@@ -1,0 +1,3 @@
+# The Linux container needs Unix line endings, also when the image is built on Windows
+* text=auto eol=lf
+*.bat text eol=crlf

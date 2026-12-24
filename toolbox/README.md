@@ -20,14 +20,37 @@ Existing programs do the heavy work where good ones exist: WSClean, DP3, AOFlagg
 
 ## Install
 
-You need Python 3.11 or later on Linux or macOS. Clone the repository, then run from its root:
+### Windows
+
+You need 64-bit Python 3.11, 3.12 or 3.13 (`winget install Python.Python.3.12`). Get the repository with Git or as a ZIP file, open PowerShell in its folder, and run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File toolbox\install_windows.ps1
+.venv\Scripts\apdt.exe workflow run lotss_catalogue -w runs\first
+```
+
+The script needs Microsoft's C++ compiler, and tells you how to install it. To do without, first download the package for your Python version: on GitHub, open *Actions*, then *Toolbox*, then the newest successful run, and take `apdt-windows-py3.12` from *Artifacts* at the bottom. Put the `.whl` file from it in `toolbox\dist`.
+
+Five of the six workflows run on Windows itself. LOFAR visibilities, PyBDSF and WSClean have no Windows version and run in a Linux container. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), start it, and build the container once:
+
+```powershell
+docker build -f toolbox/containers/Dockerfile -t apdt:0.1.0 .
+$env:APDT_CONTAINER = "docker:apdt:0.1.0"
+.venv\Scripts\apdt.exe container workflow run lofar_lta_continuum -w runs\lofar
+```
+
+`apdt container` takes any `apdt` command. The container sees the current folder, and files given with their full path. If PowerShell says that running scripts is disabled when you activate `.venv`, use `.venv\Scripts\apdt.exe` as above; it needs no activation.
+
+### Linux and macOS
+
+You need Python 3.11 or later. Clone the repository, then run from its root:
 
 ```bash
 pip install -e . -e "./toolbox[all]"
 apdt doctor        # shows what works on this machine
 ```
 
-On macOS and on Linux with an ARM processor this leaves out `python-casacore`, which has no ready-made package there. Everything works except reading and writing Measurement Sets. If you need those, use the container.
+On macOS and on Linux with an ARM processor this leaves out `python-casacore`, which has no ready-made package there. Everything works except reading and writing Measurement Sets. For those, use the container: `apdt container workflow run lofar_lta_continuum`.
 
 For exactly the tested versions: `cd toolbox && uv sync --extra all`. For conda, see `environment.yml` and `conda-linux-64.lock`.
 

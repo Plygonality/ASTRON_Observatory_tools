@@ -7,6 +7,7 @@ Backends: ``serial``, ``threads`` (NumPy, SciPy and the C++ kernels release the 
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from typing import Any
 
@@ -31,7 +32,21 @@ def available_memory() -> int:
                 limits.append(max(0, int(text) - int(cur.read())))
     except (OSError, ValueError):
         pass
+    if sys.platform == "win32":
+        limits.append(_windows_memory())
     return min(limits) if limits else 4 * 1024**3
+
+
+def _windows_memory() -> int:
+    import ctypes
+
+    class Status(ctypes.Structure):  # MEMORYSTATUSEX
+        _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong), *[(n, ctypes.c_ulonglong) for n in ("total", "available", "total_page", "available_page", "total_virtual", "available_virtual", "extended")]]
+
+    s = Status(length=ctypes.sizeof(Status))
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s)):
+        raise OSError("Windows did not report its free memory.")
+    return int(s.available)
 
 
 def plan_chunks(n: int, bytes_per_item: float, memory_fraction: float = 0.25, max_bytes: float | None = None,

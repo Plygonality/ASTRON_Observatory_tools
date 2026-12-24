@@ -1,8 +1,9 @@
-"""Run one step of a workflow: ``python -m apdt.workflows.step WORKFLOW STEP CONFIG_JSON [--threads N] ARGUMENT...``"""
+"""Run one step of a workflow: ``python -m apdt.workflows.step WORKFLOW STEP CONFIG [--threads N] ARGUMENT...``"""
 
 from __future__ import annotations
 
 import argparse
+import base64
 import importlib
 import json
 import logging
@@ -13,7 +14,7 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="python -m apdt.workflows.step", description=__doc__)
     p.add_argument("workflow")
     p.add_argument("step")
-    p.add_argument("config", help="configuration as JSON")
+    p.add_argument("config", help="settings: JSON, encoded as URL-safe base64")
     p.add_argument("--threads", type=int)
     p.add_argument("paths", nargs="*")
     a = p.parse_intermixed_args(argv)
@@ -22,7 +23,9 @@ def main(argv: list[str] | None = None) -> None:
             os.environ[k] = str(a.threads)
     os.environ.setdefault("MPLBACKEND", "Agg")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    getattr(importlib.import_module(f"apdt.workflows.{a.workflow}.steps"), a.step)(json.loads(a.config), *a.paths)
+    cfg = json.loads(base64.urlsafe_b64decode(a.config))
+    logging.info("settings: %s", json.dumps(cfg))
+    getattr(importlib.import_module(f"apdt.workflows.{a.workflow}.steps"), a.step)(cfg, *a.paths)
 
 
 if __name__ == "__main__":

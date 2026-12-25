@@ -32,7 +32,7 @@ apdt workflow run spectral_line_cube -w runs/ngc3351 -s mode=live -s data.alma_m
 
 Use the cubes with `pbcor` in the name for fluxes. Pipeline cubes often have the continuum subtracted already: then set `processing.continuum_order=null`.
 
-These cubes are several times noisier at the edge than in the middle. The workflow measures that pattern (`spectral.cube.noise_model`), so edge noise is not taken for gas.
+These cubes are several times noisier at the edge than in the middle. The workflow measures that pattern (`spectral.cube.noise_model`), so edge noise is not taken for gas. An interferometer also misses smooth emission, which makes the flux too low by an amount that its own data do not show. When a single-dish cube of the same line exists (for ALMA: the total-power product, `spw…I.sd.im.fits`), give it as `flux.single_dish`; the report then compares both.
 
 ## VLA HI cube
 

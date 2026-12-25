@@ -10,6 +10,7 @@ import numpy as np
 from astropy.io import fits
 from astropy.table import Table, vstack
 from astropy.time import Time
+from scipy.stats import poisson
 
 from apdt.core.errors import InvalidDataError
 from apdt.core.image import Beam, read_image
@@ -212,7 +213,7 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
     if "n_candidates" in p:
         b = p.get("best")
         r.add("Single pulses", f"{p['n_candidates']} candidate(s) in {p['searched_s']:.0f} s; {p['expected_false']:.2g} expected from noise", n_candidates=p["n_candidates"])
-        r.check("candidates in time-reversed data", p["reversed_candidates"], 0, max(1.0, p["reversed_expected"] + 3 * p["reversed_expected"] ** 0.5), "From the first piece of every file. A dispersed pulse does not fit there, so all of these are false. When this fails, interference makes candidates.")
+        r.check("candidates in time-reversed data", p["reversed_candidates"], 0, float(poisson.ppf(0.999, p["reversed_expected"])), f"Noise alone gives {p['reversed_expected']:.2g} on average, and stays within this range in 999 of 1000 cases. From the first piece of every file. A dispersed pulse does not fit there, so all of these are false. When this fails, interference makes candidates.")
         if b:
             r.add("Strongest candidate", f"DM {b['dm']:.0f} pc/cm³, width {b['width_s'] * 1e3:.1f} ms, S/N {b['snr']:.1f}", best=b)
             r.figures.append(("pulses/pulse.png", "Dedispersed pulse of the strongest candidate"))

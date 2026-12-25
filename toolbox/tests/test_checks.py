@@ -69,15 +69,15 @@ def _edge_noise(path):
     return c.replace(data=np.where(np.isfinite(gain), np.asarray(c.data) + extra * np.sqrt(np.maximum(gain**2 - 1, 0)), np.nan).astype(np.float32))
 
 
-def _cube_run(tmp_path, monkeypatch, uniform):
+def _cube_run(tmp_path, monkeypatch, uniform, change=_edge_noise):
     from apdt.workflows.spectral_line_cube import steps as S
 
-    cfg = yaml.safe_load(common.prepare("spectral_line_cube", tmp_path, settings={"line": {"velocity_range_kms": [1200, 1640]}}).read_text(encoding="utf-8"))
+    cfg = yaml.safe_load(common.prepare("spectral_line_cube", tmp_path, settings={"line": {"velocity_range_kms": [1200, 1640]}, "flux": {"injections": 0}}).read_text(encoding="utf-8"))
     for d in ("data", "line", "moments", "measure"):
         (tmp_path / d).mkdir(exist_ok=True)
     S.acquire(cfg, tmp_path / "data/acquire.run.json")
     cube = json.loads((tmp_path / "data/input.json").read_text(encoding="utf-8"))["cube"]
-    noisy = _edge_noise(cube).write(tmp_path / "data/noisy.fits")
+    noisy = change(cube).write(tmp_path / "data/noisy.fits")
     (tmp_path / "data/input.json").write_text(json.dumps({"cube": str(noisy)}), encoding="utf-8")
     if uniform:  # the mistake of the first version: one noise value for the whole field
         monkeypatch.setattr(C, "noise_model", lambda c, *a, **k: C.NoiseModel(C.channel_rms(c)))
@@ -110,7 +110,24 @@ def test_a_mask_without_free_channels_cannot_pass(tmp_path, monkeypatch):
     S.measure(cfg, tmp_path / "line/line.fits", full, tmp_path / "measure/measure.run.json")
     S.report({**cfg, "mode": "live"}, tmp_path)
     s = common.read_json(tmp_path / "summary.json")
-    assert s["passed"] is False and any(not c["ran"] and "Only 0 channels" in c["note"] for c in s["checks"])
+    assert s["passed"] is False and any(not c["ran"] and "Fewer than 10 channels" in c["note"] for c in s["checks"])
+
+
+def _artefacts(path):
+    """Rings around the galaxy in the channels with the line, as sidelobes or missing short spacings make them."""
+    from apdt.core.image import read_image
+
+    c = read_image(path)
+    yy, xx = np.indices(c.data.shape[1:]) - np.array(c.data.shape[1:])[:, None, None] / 2
+    line = np.abs(C.velocity(c) - 1420) < 170
+    return c.replace(data=(np.asarray(c.data) + 3e-3 * np.sin(np.hypot(yy, xx) / 3) * line[:, None, None]).astype(np.float32))
+
+
+def test_artefacts_around_the_emission_cannot_pass(tmp_path, monkeypatch):
+    s = _cube_run(tmp_path, monkeypatch, uniform=False, change=_artefacts)[1]
+    c = next(c for c in s["checks"] if c["name"].startswith("noise in line channels"))
+    assert s["status"] == "failed" and not c["passed"] and c["value"] > 1.15
+    assert "Not reliable" in (tmp_path / "report.md").read_text(encoding="utf-8")
 
 
 def live_report(name, path):

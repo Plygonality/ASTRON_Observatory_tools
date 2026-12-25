@@ -238,9 +238,9 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
         r.check("polarised fraction against truth", c["fraction_ratio"], 0.9, 1.1)
         r.check("leakage in Q", lk["leakage_q"], 0.006, 0.010, "True value 0.008.")
     if "empty_noise_ratio" in c:
-        r.check("noise at empty positions against the predicted noise", c["empty_noise_ratio"], 0.85, 1.15, f"From {c['empty_positions']} positions without a source. The predicted noise sets the detection limit.")
-        r.check("noise at empty positions, outer third of the field over inner third", c["empty_outer_over_inner"], 0.85, 1.15, "The catalogue uses one noise value for the whole field. Cut out the centre, or use cubes that are not corrected for the primary beam, when this fails.")
-        r.check("detections at empty positions (fraction)", c["empty_detections"] / c["empty_positions"], 0, 0.01, "Every one of these is false.")
+        r.check("noise at empty positions against the predicted noise", c["empty_noise_ratio"], 0.85, 1.15, f"From {c['empty_positions']} positions without a source. The errors of the rotation measures and fractions scale with this noise, so this range keeps them right to 15 %.")
+        r.check("noise at empty positions, outer third of the field over inner third", c["empty_outer_over_inner"], 0.85, 1.15, "The same tolerance of 15 %. The catalogue uses one noise value for the whole field. Cut out the centre, or use cubes that are not corrected for the primary beam, when this fails.")
+        r.check("false detections expected in the catalogue, over the polarised sources", c["empty_detections"] / c["empty_positions"] * c["n_sources"] / max(1, c["n_polarised"]), 0, 0.05, f"{c['empty_detections']} of {c['empty_positions']} empty positions pass the detection limit.")
     else:
         r.not_run("noise and false detections at empty positions", f"Only {c['empty_positions']} positions are far enough from a source; at least 100 are needed.")
     if c["n_polarised"]:

@@ -68,6 +68,8 @@ def test_likelihood_ratio_is_calibrated():
     ok = got >= 0
     assert np.mean(got[ok] == true[ok]) == pytest.approx(r.reliability, abs=0.03) and r.reliability > 0.9
     assert np.sum((got == true) & ok) / np.sum(true >= 0) == pytest.approx(r.completeness, abs=0.04)
+    # random positions predict the false identifications of sources without a counterpart, without using the likelihood ratios of the real ones
+    assert np.mean(ok[true < 0]) == pytest.approx(r.random_rate, abs=0.03) and r.random_rate > 0
     # the reliabilities themselves are probabilities
     c = r.candidates
     rel, hit = np.asarray(c["reliability"]), np.asarray(c["index_b"]) == true[np.asarray(c["index_a"])]

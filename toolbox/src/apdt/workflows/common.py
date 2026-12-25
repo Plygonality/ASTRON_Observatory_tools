@@ -20,7 +20,7 @@ from apdt.core.errors import ExternalToolError, InvalidDataError, need
 
 HERE = Path(__file__).parent
 _FREE = {"extra", "columns"}  # configuration sections whose keys are up to the user
-_PATHS = {"target_ms", "calibrator_ms", "target_surls", "calibrator_surls", "webdav_list", "macaroon_file", "file", "cube", "i_image", "q_cube", "u_cube", "catalog", "radio_catalog", "image", "images", "reference", "beamformed"}
+_PATHS = {"target_ms", "calibrator_ms", "target_surls", "calibrator_surls", "webdav_list", "macaroon_file", "file", "cube", "single_dish", "i_image", "q_cube", "u_cube", "catalog", "radio_catalog", "image", "images", "reference", "beamformed"}
 
 
 def available() -> dict[str, str]:
@@ -211,7 +211,7 @@ class Report:
             L += ["The true values are unknown for real data. The checks look for known problems, and cannot show that a result is right.", ""]
         if self.checks:
             L += ["| Check | Value | Accepted range | Result |", "|---|---|---|---|"]
-            L += [f"| {c.name} | {c.value:.4g} | {c.low:g} to {c.high:g} | {'pass' if c.passed else '**FAIL**'} |" if c.value is not None else f"| {c.name} | | | **NOT RUN** |" for c in self.checks]
+            L += [f"| {c.name} | {c.value:.4g} | {c.low:.3g} to {c.high:.3g} | {'pass' if c.passed else '**FAIL**'} |" if c.value is not None else f"| {c.name} | | | **NOT RUN** |" for c in self.checks]
             L += [""] + [f"- {c.name}: {c.note}" for c in self.checks if c.note] + [""]
         for f, cap in self.figures:
             L += [f"![{cap}]({f})", "", f"*{cap}*", ""]

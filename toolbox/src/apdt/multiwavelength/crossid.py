@@ -25,6 +25,7 @@ class LRResult:
     threshold: float
     completeness: float  # at the threshold
     reliability: float
+    random_rate: float = float("nan")  # fraction of random positions that get an identification
 
     def __str__(self) -> str:
         return f"Q0 = {self.q0:.2f}, threshold {self.threshold:.2f}: completeness {self.completeness:.2f}, reliability {self.reliability:.2f}"
@@ -77,10 +78,14 @@ def identify(radio: Table, optical: Table, mag: str, *, sigma_extra_arcsec: floa
     q = real / real.sum() * q0
     floor = 0.5 / area_bg
     ii, jj = i[inside], j[inside]
-    b = np.clip(np.digitize(m[jj], bins) - 1, 0, len(n_bg) - 1)
-    dra, ddec = (x.arcsec for x in cr[ii].spherical_offsets_to(co[jj]))
-    f = np.exp(-0.5 * ((dra / sr[ii]) ** 2 + (ddec / sd[ii]) ** 2)) / (2 * np.pi * sr[ii] * sd[ii])
-    lr = q[b] * f / np.maximum(n_bg[b], floor)
+
+    def ratio(pos: SkyCoord, a: np.ndarray, o: np.ndarray) -> np.ndarray:
+        b = np.clip(np.digitize(m[o], bins) - 1, 0, len(n_bg) - 1)
+        dra, ddec = (x.arcsec for x in pos[a].spherical_offsets_to(co[o]))
+        f = np.exp(-0.5 * ((dra / sr[a]) ** 2 + (ddec / sd[a]) ** 2)) / (2 * np.pi * sr[a] * sd[a])
+        return q[b] * f / np.maximum(n_bg[b], floor)
+
+    lr = ratio(cr, ii, jj)
     tot = np.bincount(ii, lr, len(cr))
     rel = lr / (tot[ii] + 1 - q0)
     cand = Table({"index_a": ii, "index_b": index[jj], "sep_arcsec": s[inside], "mag": m[jj], "lr": lr, "reliability": rel})
@@ -99,7 +104,13 @@ def identify(radio: Table, optical: Table, mag: str, *, sigma_extra_arcsec: floa
     sel = top[lrs >= grid[k]]
     out["index_b"][ii[sel]], out["sep_arcsec"][ii[sel]] = index[jj[sel]], s[inside][sel]
     out["lr"][ii[top]], out["reliability"][ii[top]] = lrs, rels
-    return LRResult(cand, out, q0, float(grid[k]), float(min(comp[k], 1.0)), float(relia[k]))
+    # The same threshold at random positions near the sources, where every identification is false
+    hit = np.zeros((10, len(cr)), bool)
+    for row in hit:
+        away = cr.directional_offset_by(rng.uniform(0, 360, len(cr)) * u.deg, rng.uniform(4, 7, len(cr)) * rad * u.arcsec)
+        ra, rb, _, _ = co.search_around_sky(away, rad * u.arcsec)
+        row[ra[ratio(away, ra, rb) >= grid[k]]] = True
+    return LRResult(cand, out, q0, float(grid[k]), float(min(comp[k], 1.0)), float(relia[k]), float(hit.mean()))
 
 
 def co_match(a: SkyCoord, b: SkyCoord) -> np.ndarray:

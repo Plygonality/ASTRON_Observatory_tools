@@ -26,13 +26,17 @@ Positions agree within 0.01″ on average. PyBDSF finds fewer of the faintest so
 | Systemic velocity | 779 ± 2 km/s | 775 ± 5 km/s |
 | Position angle of the receding side | 202° | 193 ± 2° |
 
-The error of the position angle is not estimated. This compact-array image has an 8″ beam and shows the bar region, where the gas does not move on circles.
+The error of the position angle is not estimated. This compact-array image has an 8″ beam and shows the bar region, where the gas does not move on circles. Whether that explains the difference of 9° was not tested.
+
+**The brightness of this galaxy is too low in the compact-array image, and the report says so.** ALMA's single-dish antennas mapped the same line (project 2015.1.00956.S), with a beam of 28″. In that beam, at the centre, they measure 861 Jy km/s. The compact array has 60 % of that: 662 ± 24 Jy km/s in the emission region, where the error is noise only. An interferometer misses smooth emission, and this leaves negative bowls around the bright gas. Two checks fail on this cube: the comparison with the single dish, and the noise outside the emission, which is 4.9 times higher in the channels with the line than in the others. The second one needs no single-dish data.
 
 **LoTSS DR3 with Apertif Boötes**, `lotss_catalogue`, 1.5° radius: 9697 sources. For 254 isolated sources above 3 mJy the median spectral index is −0.83 (−0.87 to −0.80, and ±0.04 from the flux scales). Offset between the surveys: 0.12″ and 0.11″. This has no published counterpart for the same sample, so it is a plausibility check only.
 
 Real data also showed errors that the simulations had missed, and each now has a test: noise that rises towards the edge of an ALMA field was taken for gas, blurred LoTSS point sources were called resolved, and four Apertif HI cubes of one beam were not told apart.
 
-The first of these passed the only check there was, with a flux of 1300 instead of 565 Jy km/s. The report now compares the noise in the outer and the inner third of the field, in units of the noise model. For this cube the ratio is 1.10 with the noise model of version 0.1.0, and 3.3 with one noise value per channel, which was the error. The accepted range is 0.85 to 1.15.
+The first of these passed the only check there was, with a flux of 1300 Jy km/s. The report now compares the noise in the outer and the inner third of the field, in units of the noise model. For this cube the ratio is 1.005, and 3.3 with one noise value per channel, which was the error.
+
+That check then showed two more errors in the first upload of version 0.1.0. The noise model was 7 % too low in the outer tenth of the field and 11 % at the rim. And the negative bowls around the gas entered the continuum fit, which shifted the background by 0.4 times the noise near the edge. The flux came out as 565 instead of 662 Jy km/s; 94 of the 97 come from the continuum fit. Both are corrected, with a test for each.
 
 ## Against established programs
 
@@ -53,6 +57,9 @@ The first of these passed the only check there was, with a flux of 1300 instead 
 | Rotation measure errors: actual scatter divided by estimate | 0.98 | 1 |
 | Likelihood-ratio identifications: reliability | 0.99, estimated 0.99 | equal |
 | Forced photometry of point sources: magnitude minus truth | 0.015 mag | 0.02 mag, from the light outside the aperture |
+| Line flux with continuum subtraction, 24 simulated galaxies of 30 Jy km/s | mean error +0.06 ± 0.19 Jy km/s after the correction | 0 |
+| Line flux without continuum, 48 fainter simulated galaxies | mean error −0.6 ± 0.9 % after the correction, +3.0 ± 0.8 % before | 0 |
+| Noise that a mask adds to a flux, from injected copies | 0.73 Jy km/s, truth 0.77 | equal |
 | Single-pulse search: recovered signal-to-noise ratio | 82 to 89 % | 100 % is not reachable with discrete trials |
 
 ## Workflows
@@ -61,10 +68,21 @@ The first of these passed the only check there was, with a flux of 1300 instead 
 |---|---|
 | `lofar_lta_continuum` | 30 of 30 sources; flux ratio 0.975; position offset 0.14″ with a 120″ × 70″ beam |
 | `lotss_catalogue` | median spectral index −0.753 with upper limits, −0.639 without, truth −0.73; counts 0.977 of the truth (0.984 on average over 8 simulated surveys) |
-| `spectral_line_cube` | flux 31.5 ± 1.0 Jy km/s, truth 30.0; systemic velocity 1420 ± 3.3 km/s, truth 1420 |
+| `spectral_line_cube` | flux 32.2 ± 1.0 Jy km/s, truth 30.0 (2.1σ; the mean of 24 other simulations is right, see above); systemic velocity 1420 ± 3.3 km/s, truth 1420 |
 | `faraday_tomography` | 7 of 7 polarised sources, no false ones; largest rotation-measure error 0.005 rad/m²; polarised fraction ratio 1.001 |
 | `radio_multiwavelength` | identifications 98.7 % correct and 99 % complete; spectral index bias 0.002 |
 | `transient_timedomain` | the variable, the transient and the pulse found, nothing false; flux scale aligned to 0.2 % after errors of 7 % |
+
+## Where the accepted ranges come from
+
+- **Noise model from centre to edge, 0.87 to 1.3.** In 24 simulated cubes with four times more noise at the edge, a noise model that is wrong by a factor in this range changes the flux by 1 % or less. A factor of 2 changes it by about 1.5 % and adds false area, and a factor of 3 breaks the measurement. Chance moves the value by 0.02.
+- **Baseline and sum outside the emission.** Three times the noise, but at least one flux error and 10 % of the flux.
+- **Single dish, 0.85 to 1.15.** Two flux scales that are each right to 5 to 10 %.
+- **Bursts in time-reversed data.** The number that noise stays below in 999 of 1000 cases (Poisson).
+- **Noise in polarisation and in line channels, 0.85 or 0.9 to 1.15.** This is a choice, not a measurement: the errors in the results scale with the noise, so they are right to about 15 %.
+- **Reliability of identifications above 0.85, chance matches below 5 %, false polarised sources below 5 %.** Also choices.
+
+The polarisation and burst checks have only run on simulated data.
 
 ## Known biases
 

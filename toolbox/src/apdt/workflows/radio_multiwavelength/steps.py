@@ -158,7 +158,8 @@ def identify(cfg: dict[str, Any], acquired: str | Path, out: str | Path) -> None
             t[name] = np.where(i >= 0, col[np.maximum(i, 0)], np.nan)
         t.write(out.parent / "identifications.ecsv", overwrite=True)
         r.candidates.write(out.parent / "candidates.ecsv", overwrite=True)
-        rec.metric(offset_ra_arcsec=off.dra, offset_dec_arcsec=off.ddec, e_offset_ra_arcsec=off.e_dra, e_offset_dec_arcsec=off.e_ddec, q0=r.q0, threshold=r.threshold, completeness=r.completeness, reliability=r.reliability, n_radio=len(a), n_identified=int((i >= 0).sum()))
+        rec.metric(offset_ra_arcsec=off.dra, offset_dec_arcsec=off.ddec, e_offset_ra_arcsec=off.e_dra, e_offset_dec_arcsec=off.e_ddec, q0=r.q0, threshold=r.threshold, completeness=r.completeness, reliability=r.reliability, n_radio=len(a), n_identified=int((i >= 0).sum()),
+                   false_fraction=float(r.random_rate * (1 - r.q0) * len(a) / max(1, (i >= 0).sum())))
         if paths["truth"]:
             tr = np.asarray(Table.read(paths["truth"])["index_optical"])
             rec.metric(true_reliability=float(np.mean(i[i >= 0] == tr[i >= 0])), true_completeness=float(np.mean(i[tr >= 0] == tr[tr >= 0])))
@@ -264,7 +265,8 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
         r.check("forced magnitude minus catalogue", p["mag_difference"], -0.03, 0.06, "The aperture misses 1.8 % of the light of a point source (0.02 mag).")
         r.check("spectral index bias", s["alpha_bias"], -0.02, 0.02)
         r.check("spectral index pulls, scatter", s["alpha_pull_scatter"], 0.7, 1.3)
-    else:
+    r.check("false identifications expected from random positions (fraction)", i["false_fraction"], 0, 0.15, "The same search at random positions, for the sources without a counterpart. It does not use the estimated reliability.")
+    if not syn:
         r.check("reliability", i["reliability"], 0.85, 1, "Below this, use a smaller sigma_extra_arcsec, a deeper catalogue in another band, or visual inspection.")
     r.figures.append(("spectra/sed.png", "Radio spectrum of the brightest source seen at every frequency"))
     r.limits += ["Likelihood ratios suit compact sources. Large double or complex sources need visual inspection.", "The radio surveys have different beams; extended sources and blends give wrong spectral indices.",

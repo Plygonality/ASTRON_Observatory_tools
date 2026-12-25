@@ -31,3 +31,7 @@ processing:
   pv_pa_deg: null          # position angle of the PV slice; by default the velocity gradient
   pv_width_arcsec: null    # default: one beam
   fit_components: 2
+
+flux:
+  injections: 20           # copies of the emission that are measured again, for the bias and the error of the flux; 0: only the formal error
+  single_dish: null        # optional: cube of the same line from a single dish (Jy/beam), to measure how much flux the interferometer misses

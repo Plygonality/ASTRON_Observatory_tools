@@ -106,8 +106,8 @@ def test_a_mask_without_free_channels_cannot_pass(tmp_path, monkeypatch):
 
     cfg = _cube_run(tmp_path, monkeypatch, uniform=False)[0]
     m = read_image(tmp_path / "moments/mask.fits")
-    m.replace(data=np.ones(m.data.shape, np.float32)).write(tmp_path / "moments/mask.fits")
-    S.measure(cfg, tmp_path / "line/line.fits", tmp_path / "moments/mask.fits", tmp_path / "measure/measure.run.json")
+    full = m.replace(data=np.ones(m.data.shape, np.float32)).write(tmp_path / "moments/full.fits")  # a new file: Windows does not replace one that is still open
+    S.measure(cfg, tmp_path / "line/line.fits", full, tmp_path / "measure/measure.run.json")
     S.report({**cfg, "mode": "live"}, tmp_path)
     s = common.read_json(tmp_path / "summary.json")
     assert s["passed"] is False and any(not c["ran"] and "Only 0 channels" in c["note"] for c in s["checks"])

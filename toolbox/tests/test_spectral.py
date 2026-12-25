@@ -5,11 +5,11 @@ import pytest
 from astropy.coordinates import SkyCoord
 from astropy.io import fits
 
-from apdt.core import units as U
-from apdt.core.errors import InvalidDataError
-from apdt.core.image import Beam, RadioImage, gaussian_kernel, make_wcs, read_image
-from apdt.spectral import cube as C
-from apdt.spectral import linefit, physical, pv, stacking
+from achird_radio.core import units as U
+from achird_radio.core.errors import InvalidDataError
+from achird_radio.core.image import Beam, RadioImage, gaussian_kernel, make_wcs, read_image
+from achird_radio.spectral import cube as C
+from achird_radio.spectral import linefit, physical, pv, stacking
 
 BEAM = Beam(30.0, 20.0, 20.0)
 
@@ -189,7 +189,7 @@ def test_dask_and_spectral_cube_bridges(tmp_path):
 
 def test_automatic_continuum_subtraction():
     """A rotating disc that fills half of the channels, on top of sloping continuum sources."""
-    from apdt.core.simulate import convolve, rotating_disc
+    from achird_radio.core.simulate import convolve, rotating_disc
 
     c = cube(nchan=70, sigma=1e-3)
     v = C.velocity(c)
@@ -287,7 +287,7 @@ def test_injection_finds_the_bias_of_a_flux():
 
 @pytest.mark.parametrize("missing,low,high", [(0.0, 0.95, 1.05), (0.4, 0.55, 0.65)])
 def test_single_dish_shows_missing_flux(missing, low, high):
-    from apdt.core.image import convolve_to_beam
+    from achird_radio.core.image import convolve_to_beam
 
     c = cube(nchan=100, n=96, sigma=1e-6)
     c.data = _source(c, 50.0)

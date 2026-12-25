@@ -15,8 +15,8 @@ from pathlib import Path
 
 import numpy as np
 
-from apdt.core.image import Beam, read_image, write_planes
-from apdt.core.simulate import noise_image
+from achird_radio.core.image import Beam, read_image, write_planes
+from achird_radio.core.simulate import noise_image
 
 BLOCK = 100e6  # max_bytes
 STEPS = ("moments", "contsub", "contsub_auto", "source_mask", "rm_synthesis", "find_sources")
@@ -35,9 +35,9 @@ def make_cube(path: Path, channels: int, pixels: int) -> None:
 
 
 def run(step: str, path: Path, tmp: Path) -> None:
-    from apdt.polarimetry import rmsynth
-    from apdt.source_finding.gaussfit import find_sources
-    from apdt.spectral import cube as C
+    from achird_radio.polarimetry import rmsynth
+    from achird_radio.source_finding.gaussfit import find_sources
+    from achird_radio.spectral import cube as C
 
     c = read_image(path)
     if step == "moments":

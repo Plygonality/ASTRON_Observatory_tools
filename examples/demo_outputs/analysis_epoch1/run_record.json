@@ -39,12 +39,12 @@
       3,
       3
     ],
-    "median_background": 100.06692166207878,
-    "median_rms": 11.02397516525541,
+    "median_background": 100.06710754198797,
+    "median_rms": 11.024202121219897,
     "method": "photutils Background2D, sigma-clipped (3\u03c3) median, std RMS; boxes with up to 50% masked pixels used; detected sources masked (refinement pass)"
   },
   "catalog": {
-    "aperture_radius_px": 2.5443911059032884,
+    "aperture_radius_px": 2.5443896835443667,
     "correlated_noise_warning": false,
     "flux_unit": "electron",
     "flux_unit_note": "Fluxes are in the image unit summed over pixels; no zero point applied.",
@@ -181,15 +181,15 @@
   "detection": {
     "deblend": true,
     "deblend_contrast": 0.005,
-    "kernel_fwhm_px": 2.5443911059032884,
+    "kernel_fwhm_px": 2.5443896835443667,
     "kernel_source": "measured PSF",
     "n_pixels": 3,
     "noise_note": "white-noise threshold scaling",
     "threshold_sigma": 3.0
   },
-  "disclaimer": "ASTRON outputs are preliminary computational results. An anomaly score is a ranking, not a probability of discovery. A missing catalogue counterpart is not proof of novelty. No candidate in this report is a confirmed discovery unless its classification says CONFIRMED_DISCOVERY and cites independent verification.",
-  "dq_policy_applied": "DEFAULT[ASTRON_SYNTHETIC_DQ: exclude ['DO_NOT_USE'] + unnamed bits]",
-  "elapsed_s": 0.832,
+  "disclaimer": "ACHIRD outputs are preliminary computational results. An anomaly score is a ranking, not a probability of discovery. A missing catalogue counterpart is not proof of novelty. No candidate in this report is a confirmed discovery unless its classification says CONFIRMED_DISCOVERY and cites independent verification.",
+  "dq_policy_applied": "DEFAULT[ACHIRD_SYNTHETIC_DQ: exclude ['DO_NOT_USE'] + unnamed bits]",
+  "elapsed_s": 0.523,
   "n_candidates": 7,
   "n_masked_pixels": 512,
   "n_sources": 396,
@@ -199,8 +199,8 @@
     "data_kind": "SYNTHETIC",
     "data_kind_note": "File declares itself synthetic. It is not a telescope observation.",
     "detector": null,
-    "dq_dictionary": "ASTRON_SYNTHETIC_DQ",
-    "dq_dictionary_source": "astron.synthetic (declared by the generator)",
+    "dq_dictionary": "ACHIRD_SYNTHETIC_DQ",
+    "dq_dictionary_source": "achird.synthetic (declared by the generator)",
     "dq_status": "PRESENT",
     "exposure_time_s": 1000.0,
     "extra_planes": [],
@@ -216,7 +216,7 @@
     ],
     "observation_date": "2026-06-01T00:00:00",
     "observation_id": "synthetic-e1",
-    "observatory": "SYNTHETIC-ASTRON",
+    "observatory": "SYNTHETIC-ACHIRD",
     "pixel_scale_arcsec": {
       "note": null,
       "source": "WCS (projection-plane scale)",
@@ -232,10 +232,10 @@
       "filename": "synthetic_field_epoch1.fits",
       "nbytes": 3205440,
       "notes": [],
-      "opened_utc": "2026-12-12T15:44:26Z",
+      "opened_utc": "2026-12-25T23:02:39Z",
       "path": "<demo_output>/data/synthetic_field_epoch1.fits",
       "reader": "astropy.io.fits",
-      "sha256": "f12e25d3744e79be61e450f5d58edebf7399ce935d5bc0cd2f78d15461360465",
+      "sha256": "c99e2b65caacc9885965205069afc996f2055bc117e10063bac0b7ecf318bb67",
       "source_url": null
     },
     "psf_fwhm_arcsec": {
@@ -259,34 +259,33 @@
     "wcs_kind": "FITS"
   },
   "outputs_dir": "<demo_output>/analysis_epoch1",
-  "psf_fwhm_px_used": 2.5443911059032884,
+  "psf_fwhm_px_used": 2.5443896835443667,
   "psf_measurement": {
-    "fwhm_px": 2.5443911059032884,
+    "fwhm_px": 2.5443896835443667,
     "method": "median photutils moment FWHM of bright isolated compact sources",
     "n_stars": 15,
-    "scatter_px": 0.02425527132552558,
+    "scatter_px": 0.02425758785362654,
     "status": "MEASURED"
   },
-  "schema": "astron.run_record/1",
+  "schema": "achird.run_record/1",
   "software": {
-    "astron_git_revision": "948c51485d56cc089293aa46e9a7cb4bbbd140f4",
+    "achird_git_revision": "c2ffe3274de6fc3a7f8ba88179bcf20b6e4d5a4c",
     "packages": {
+      "achird": "0.2.0",
       "asdf": "6.0.0",
-      "astron-research": "0.1.0",
       "astropy": "8.0.3",
       "astroquery": "0.4.12",
       "gwcs": "1.0.4",
       "matplotlib": "3.11.2",
-      "numpy": "2.5.5",
+      "numpy": "2.4.6",
       "pandas": "3.1.2",
-      "photutils": "3.1.1",
+      "photutils": "3.2.0",
       "reproject": "0.21.0",
-      "roman_datamodels": "1.2.0",
       "scikit-learn": "1.10.0",
       "scipy": "1.18.1"
     },
-    "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
-    "python": "3.13.18"
+    "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+    "python": "3.12.3"
   },
-  "utc": "2026-12-12T15:44:27Z"
+  "utc": "2026-12-25T23:02:40Z"
 }

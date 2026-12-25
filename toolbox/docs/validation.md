@@ -109,6 +109,6 @@ Run the tests:
 ```bash
 cd toolbox
 pytest -n auto                              # everything that works offline
-APDT_CONTAINER=docker:apdt:0.1.0 pytest     # includes the comparisons with WSClean
+ACHIRD_RADIO_CONTAINER=docker:achird-radio:0.1.0 pytest     # includes the comparisons with WSClean
 pytest -m live                              # contacts the archives
 ```

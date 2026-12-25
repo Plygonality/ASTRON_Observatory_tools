@@ -4,11 +4,11 @@ import numpy as np
 import pytest
 from astropy.io import fits
 
-from apdt.core.errors import InvalidDataError
-from apdt.core.image import Beam, RadioImage, make_wcs, read_image
-from apdt.core.units import lambda_squared
-from apdt.polarimetry import leakage, qufit
-from apdt.polarimetry import rmsynth as R
+from achird_radio.core.errors import InvalidDataError
+from achird_radio.core.image import Beam, RadioImage, make_wcs, read_image
+from achird_radio.core.units import lambda_squared
+from achird_radio.polarimetry import leakage, qufit
+from achird_radio.polarimetry import rmsynth as R
 
 HBA = np.linspace(120.1e6, 167.9e6, 480)
 LBAND = np.linspace(1.30e9, 1.43e9, 64)

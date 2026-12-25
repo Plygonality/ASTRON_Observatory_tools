@@ -8,13 +8,13 @@ import numpy as np
 import pytest
 from astropy.io import fits
 
-from astron.adapters.base import detect_adapter, list_adapters, open_dataset
-from astron.core.errors import IntegrityError, UnsupportedProductError
-from astron.core.provenance import sha256_file
-from astron.core.vocabulary import DataKind
-from astron.models.observation import Observation
-from astron.models.spectrum import SpectralCube, Spectrum1D
-from astron.models.timeseries import LightCurve
+from achird.adapters.base import detect_adapter, list_adapters, open_dataset
+from achird.core.errors import IntegrityError, UnsupportedProductError
+from achird.core.provenance import sha256_file
+from achird.core.vocabulary import DataKind
+from achird.models.observation import Observation
+from achird.models.spectrum import SpectralCube, Spectrum1D
+from achird.models.timeseries import LightCurve
 
 
 def test_registry_lists_all_observatories():
@@ -133,23 +133,27 @@ def test_generic_fits_fallback(tmp_path):
 
 def test_acquisition_sidecar_promotes_only_with_matching_checksum(tmp_path, jwst_cal):
     sha, size = sha256_file(jwst_cal)
-    side = jwst_cal.with_name(jwst_cal.name + ".astron.json")
+    side = jwst_cal.with_name(jwst_cal.name + ".achird.json")
     side.write_text(json.dumps({"sha256": sha, "nbytes": size, "archive": "MAST", "archive_id": "fixture"}))
     assert open_dataset(jwst_cal).data_kind == DataKind.OBSERVATION
     side.write_text(json.dumps({"sha256": "0" * 64, "archive": "MAST"}))
     assert open_dataset(jwst_cal).data_kind == DataKind.UNVERIFIED
+    side.unlink()
+    old = jwst_cal.with_name(jwst_cal.name + ".astron.json")  # its name before the software was renamed
+    old.write_text(json.dumps({"sha256": sha, "nbytes": size, "archive": "MAST", "archive_id": "fixture"}))
+    assert open_dataset(jwst_cal).data_kind == DataKind.OBSERVATION
 
 
 def test_synthetic_file_stays_synthetic_even_with_sidecar(tmp_path, small_fits):
     copy = tmp_path / small_fits.name
     copy.write_bytes(small_fits.read_bytes())
     sha, size = sha256_file(copy)
-    copy.with_name(copy.name + ".astron.json").write_text(json.dumps({"sha256": sha, "archive": "MAST"}))
+    copy.with_name(copy.name + ".achird.json").write_text(json.dumps({"sha256": sha, "archive": "MAST"}))
     assert open_dataset(copy).data_kind == DataKind.SYNTHETIC
 
 
 def test_integrity_error_if_file_changes(monkeypatch, small_fits):
-    from astron.core import provenance
+    from achird.core import provenance
 
     real = provenance.sha256_file
     calls = {"n": 0}
@@ -160,7 +164,7 @@ def test_integrity_error_if_file_changes(monkeypatch, small_fits):
         return (sha if calls["n"] == 1 else "f" * 64), size
 
     monkeypatch.setattr(provenance, "sha256_file", fake)
-    monkeypatch.setattr("astron.adapters.fits_common.sha256_file", fake)
+    monkeypatch.setattr("achird.adapters.fits_common.sha256_file", fake)
     with pytest.raises(IntegrityError):
         open_dataset(small_fits)
 

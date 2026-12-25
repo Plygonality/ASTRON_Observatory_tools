@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SRC = HERE.parent / "src/apdt"
+SRC = HERE.parent / "src/achird_radio"
 ORDER = ("core", "data_access", "calibration", "imaging", "source_finding", "spectral", "polarimetry", "time_domain", "multiwavelength", "statistics", "visualisation", "workflows")
 
 
@@ -32,7 +32,7 @@ def _signature(f: ast.FunctionDef) -> str:
 def api() -> str:
     out = ["# API reference", "", "Made by `docs/generate.py` from the source. Docstrings give units, assumptions and limits; read them with `help(...)`.", ""]
     for pkg in ORDER:
-        out += [f"## `apdt.{pkg}`", ""]
+        out += [f"## `achird_radio.{pkg}`", ""]
         for p in sorted((SRC / pkg).glob("*.py")):
             tree = ast.parse(p.read_text(encoding="utf-8"))
             items = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and not n.name.startswith("_")]
@@ -50,16 +50,16 @@ def api() -> str:
 
 
 def data_sources() -> str:
-    from apdt.data_access import astron_vo, lofar_surveys, registry
+    from achird_radio.data_access import astron_vo, lofar_surveys, registry
 
     level = {"verified": "queries against the live service, December 2026", "documented": "the archive's own documentation", "client": "the astroquery package", "unconfirmed": "**not confirmed**"}
-    out = ["# Data sources", "", "Made by `docs/generate.py` from `apdt.data_access`.", "",
-           "`apdt archives --check` contacts every service and reports which ones answer. No service was contacted while version 0.1.0 was developed, so do this before you rely on one." if not _LIVE else _LIVE, "",
+    out = ["# Data sources", "", "Made by `docs/generate.py` from `achird_radio.data_access`.", "",
+           "`achird-radio archives --check` contacts every service and reports which ones answer. No service was contacted while version 0.1.0 was developed, so do this before you rely on one." if not _LIVE else _LIVE, "",
            "## Archives", "", "| Key | Archive | Contents | Access | Module | Login | Address comes from |", "|---|---|---|---|---|---|---|"]
     for a in registry.ARCHIVES.values():
         out.append(f"| `{a.key}` | [{a.name}]({a.portal}) | {a.contents} | {'TAP' if a.tap else 'Portal or own API'} | `{a.client}` | {a.auth} | {level[a.evidence]} |")
     notes = [f"- **{a.name}**: {a.note}" for a in registry.ARCHIVES.values() if a.note]
-    out += ["", "### Notes", "", *notes, "", "## ASTRON VO collections", "", "Use the key with `apdt catalog KEY TARGET` or `astron_vo.catalog`.", "", "| Key | Survey | Frequency (MHz) | Beam (arcsec) |", "|---|---|---|---|"]
+    out += ["", "### Notes", "", *notes, "", "## ASTRON VO collections", "", "Use the key with `achird-radio catalog KEY TARGET` or `astron_vo.catalog`.", "", "| Key | Survey | Frequency (MHz) | Beam (arcsec) |", "|---|---|---|---|"]
     out += [f"| `{c.key}` | {c.title} | {c.freq_mhz:g} | {c.beam_arcsec:g} |" for c in astron_vo.COLLECTIONS.values()]
     out += ["", "## LOFAR survey releases", "", "| Key | Release | Frequency (MHz) | Resolution (arcsec) | Cutouts | Reference |", "|---|---|---|---|---|---|"]
     out += [f"| `{r.key}` | [{r.title}]({r.page}) | {r.freq_mhz[0]:g} to {r.freq_mhz[1]:g} | {', '.join(f'{x:g}' for x in r.resolution_arcsec)} | {'yes' if r.cutouts else 'no'} | {r.reference} |" for r in lofar_surveys.RELEASES.values()]
@@ -70,12 +70,12 @@ def data_sources() -> str:
             "| CASDA | user name as an argument; the password is asked for and kept in the system keyring by astroquery |",
             "| ESO, ALMA proprietary data | log in with astroquery and pass the client object |",
             "", "Tokens are never written to logs, run records or file names. They are sent only to the hosts of their own archive, also after a redirect.",
-            "", "## Cache", "", "Query results are kept in `~/.cache/apdt` (change it with `APDT_CACHE_DIR`), with the query and its date. Pass `refresh=True` to a query to ask again.",
+            "", "## Cache", "", "Query results are kept in `~/.cache/achird-radio` (change it with `ACHIRD_RADIO_CACHE_DIR`), with the query and its date. Pass `refresh=True` to a query to ask again.",
             "", "## Downloads", "", "Downloads resume after an interruption, check sizes and checksums where the archive gives them, and refuse hosts that do not belong to the archive. Each archive has its own limit on parallel transfers."]
     return "\n".join(out) + "\n"
 
 
-_LIVE = ("`apdt archives --check` contacts every service and reports which ones answer. In December 2026 the services marked *queries against the live service* were tested with real queries and downloads. "
+_LIVE = ("`achird-radio archives --check` contacts every service and reports which ones answer. In December 2026 the services marked *queries against the live service* were tested with real queries and downloads. "
          "The others were not contacted while version 0.1.0 was developed, so check them before you rely on one.")
 
 

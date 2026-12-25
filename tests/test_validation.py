@@ -6,11 +6,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from astron.core.errors import InvalidDataError
-from astron.validation.injection import InjectionConfig, run_injection_recovery
-from astron.validation.inspection import inspect_candidates, inspect_position
-from astron.validation.matching import match_positions
-from astron.validation.statistics import clopper_pearson_interval, completeness, wilson_interval
+from achird.core.errors import InvalidDataError
+from achird.validation.injection import InjectionConfig, run_injection_recovery
+from achird.validation.inspection import inspect_candidates, inspect_position
+from achird.validation.matching import match_positions
+from achird.validation.statistics import clopper_pearson_interval, completeness, wilson_interval
 
 
 def test_matching_is_one_to_one():

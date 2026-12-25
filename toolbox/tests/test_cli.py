@@ -4,15 +4,15 @@ import numpy as np
 import pytest
 from astropy.table import Table
 
-from apdt import bench, cli
-from apdt.core.image import Beam
-from apdt.core.simulate import convolve, noise_image
+from achird_radio import bench, cli
+from achird_radio.core.image import Beam
+from achird_radio.core.simulate import convolve, noise_image
 
 
 def test_archives_and_workflows_are_listed(capsys):
     assert cli.main(["archives"]) == 0
     out = capsys.readouterr().out
-    assert all(k in out for k in ("astron", "alma", "eso", "heasarc", "casda"))
+    assert all(k in out for k in ("astron_vo", "alma", "eso", "heasarc", "casda"))
     assert cli.main(["workflow", "list"]) == 0
     assert "lofar_lta_continuum" in capsys.readouterr().out
     assert cli.main(["workflow", "show", "lotss_catalogue"]) == 0
@@ -22,7 +22,7 @@ def test_archives_and_workflows_are_listed(capsys):
 def test_errors_are_one_line(capsys, tmp_path):
     assert cli.main(["workflow", "run", "nothing", "-w", str(tmp_path)]) == 1
     err = capsys.readouterr().err
-    assert err.startswith("apdt: Unknown workflow") and "Traceback" not in err
+    assert err.startswith("achird-radio: Unknown workflow") and "Traceback" not in err
     assert cli.main(["catalog", "nvss", "1,2", "--where", "x > 1"]) == 1
 
 

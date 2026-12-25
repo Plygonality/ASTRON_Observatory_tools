@@ -8,18 +8,18 @@ import math
 import numpy as np
 import pytest
 
-from astron.core import dq
-from astron.core.config import analysis_config, load_config_file
-from astron.core.errors import InvalidDataError
-from astron.core.jsonutil import json_safe
-from astron.core.provenance import sha256_bytes, sha256_file
-from astron.core.vocabulary import DataKind
+from achird.core import dq
+from achird.core.config import analysis_config, load_config_file
+from achird.core.errors import InvalidDataError
+from achird.core.jsonutil import json_safe
+from achird.core.provenance import sha256_bytes, sha256_file
+from achird.core.vocabulary import DataKind
 
 
 def test_sha256(tmp_path):
     p = tmp_path / "a.bin"
-    p.write_bytes(b"astron")
-    assert sha256_file(p) == (sha256_bytes(b"astron"), 6)
+    p.write_bytes(b"achird")
+    assert sha256_file(p) == (sha256_bytes(b"achird"), 6)
 
 
 def test_json_safe_handles_nonfinite_and_numpy():
@@ -71,3 +71,25 @@ def test_config_file_rejects_unknown_and_secret_keys(tmp_path):
     secret.write_text("mast_token: abc\n")
     with pytest.raises(InvalidDataError):
         load_config_file(secret)
+
+
+def test_old_name_of_the_software_still_works(tmp_path, monkeypatch):
+    """The command, the candidate database and the cache setting from before the software was renamed."""
+    from importlib.metadata import distribution
+
+    from achird.candidates.store import _is_human
+    from achird.cli import _default_db
+    from achird.crossmatch.services import cache_dir
+
+    commands = {e.name: e.value for e in distribution("achird").entry_points}
+    assert commands["achird"] == commands["astron"] == "achird.cli:main"
+    monkeypatch.chdir(tmp_path)
+    assert _default_db() == "achird_candidates.db"
+    (tmp_path / "astron_candidates.db").touch()
+    assert _default_db() == "astron_candidates.db"
+    (tmp_path / "achird_candidates.db").touch()
+    assert _default_db() == "achird_candidates.db"
+    monkeypatch.delenv("ACHIRD_CACHE_DIR", raising=False)
+    monkeypatch.setenv("ASTRON_CACHE_DIR", str(tmp_path / "old"))
+    assert cache_dir() == tmp_path / "old" / "catalogs"
+    assert not _is_human("astron") and not _is_human("achird") and _is_human("Emil")

@@ -1,7 +1,7 @@
 # How to combine radio data with JWST, HST and other surveys
 
 ```bash
-apdt workflow run radio_multiwavelength -w runs/field -s mode=live -s 'field.target=[150.12,2.21]' -s field.radius_arcmin=6 \
+achird-radio workflow run radio_multiwavelength -w runs/field -s mode=live -s 'field.target=[150.12,2.21]' -s field.radius_arcmin=6 \
   -s 'optical.mast_missions=[JWST]' -s optical.mast_filter=F444W
 ```
 
@@ -22,7 +22,7 @@ apdt workflow run radio_multiwavelength -w runs/field -s mode=live -s 'field.tar
 ## X-ray, infrared and spectroscopy
 
 ```python
-from apdt.data_access import catalogs, space
+from achird_radio.data_access import catalogs, space
 space.heasarc_search("chanmaster", (150.12, 2.21), 0.1)     # Chandra observations
 catalogs.irsa("allwise_p3as_psd", (150.12, 2.21), 0.05)      # WISE
 space.gaia_search((150.12, 2.21), 0.1)                       # stars, to check the astrometry

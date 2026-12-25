@@ -6,7 +6,7 @@ Please use **GitHub private vulnerability reporting** ("Security" tab →
 "Report a vulnerability") on this repository. Do not open a public issue for
 security problems.
 
-## What ASTRON does to stay safe
+## What ACHIRD does to stay safe
 
 * **Credentials** are read only from environment variables (`MAST_API_TOKEN`,
   `RUBIN_RSP_TOKEN`), sent only to the archive host they belong to, never
@@ -18,7 +18,7 @@ security problems.
   archive provides checksums, checked against the expected file format
   (an HTML login page saved as `.fits` is rejected), and stored read-only.
   Executable and script extensions are refused. **Nothing downloaded is ever
-  executed.** ASTRON reads FITS and ASDF with astropy and asdf; it never
+  executed.** ACHIRD reads FITS and ASDF with astropy and asdf; it never
   unpickles data (`numpy.load` is used with `allow_pickle=False`).
 * **Access controls are never bypassed.** HTTP 401/403 is reported to the
   user; proprietary products are skipped unless the user has their own token.
@@ -31,7 +31,7 @@ security problems.
 
 ## Transient Hunter (optional component)
 
-`astron.transient_hunter` has its own network code, so the download rules above
+`achird.transient_hunter` has its own network code, so the download rules above
 (host allowlist, checksums, read-only storage) do not apply to it. It fetches
 public MAST products through astroquery and deletes each catalogue after
 reading it. It sends coordinates to SIMBAD and VizieR, your TNS user ID and name

@@ -5,14 +5,14 @@ A workflow is a Snakemake file, a settings file and a set of Python functions, o
 ## Run
 
 ```bash
-apdt workflow show lofar_lta_continuum             # all settings, with explanations
-apdt workflow init lofar_lta_continuum -w runs/a   # writes runs/a/config.yaml for you to edit
-apdt workflow run  lofar_lta_continuum -w runs/a -j 8
+achird-radio workflow show lofar_lta_continuum             # all settings, with explanations
+achird-radio workflow init lofar_lta_continuum -w runs/a   # writes runs/a/config.yaml for you to edit
+achird-radio workflow run  lofar_lta_continuum -w runs/a -j 8
 ```
 
 `-s section.key=value` changes one setting, `-c file.yaml` reads a file. Unknown settings are errors, so a typing mistake cannot pass unnoticed.
 
-From Python: `apdt.workflows.common.run("lotss_catalogue", "runs/a", settings={"mode": "live"})`.
+From Python: `achird_radio.workflows.common.run("lotss_catalogue", "runs/a", settings={"mode": "live"})`.
 
 ## Restart
 
@@ -27,7 +27,7 @@ Run the same command again. Finished steps are skipped. When you change a settin
 | `*/*.run.json` | Record of each step: settings, checksums, commands, versions |
 | `logs/` | Output of each step |
 
-`apdt workflow run` ends with status 0 when all checks ran and passed, 2 when a check failed, 3 when a check could not run, and 1 when a step stops with an error. The products are there in every case but the last.
+`achird-radio workflow run` ends with status 0 when all checks ran and passed, 2 when a check failed, 3 when a check could not run, and 1 when a step stops with an error. The products are there in every case but the last.
 
 A check that could not run is listed with the reason, and the result then counts as incomplete. The checks look for known problems. On real data they cannot show that a result is right, so compare it with a published value where there is one.
 
@@ -36,7 +36,7 @@ A check that could not run is listed with the reason, and the result then counts
 Options after `--snakemake` go to Snakemake:
 
 ```bash
-apdt workflow run lofar_lta_continuum -w runs/a --snakemake --executor slurm --default-resources slurm_account=ACCOUNT
+achird-radio workflow run lofar_lta_continuum -w runs/a --snakemake --executor slurm --default-resources slurm_account=ACCOUNT
 ```
 
 This needs the Snakemake plugin for your scheduler. The work folder must be on a disk that all nodes share.

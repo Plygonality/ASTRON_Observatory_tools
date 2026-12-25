@@ -24,7 +24,7 @@
     "STABLE": 444,
     "VARIABLE": 2
   },
-  "flux_at_50pct": 137.82541218415662,
+  "flux_at_50pct": 137.82817261488583,
   "injection_completeness": {
     "clopper_pearson_95": [
       0.7096721043523087,

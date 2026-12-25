@@ -156,7 +156,7 @@
     "flux_unit": "e-/s",
     "n_cadences": 19440,
     "n_good": 19009,
-    "observatory": "SYNTHETIC-ASTRON-TIMESERIES",
+    "observatory": "SYNTHETIC-ACHIRD-TIMESERIES",
     "provenance": {
       "adapter": "synthetic",
       "adapter_version": "1",
@@ -167,10 +167,10 @@
       "notes": [
         "File declares itself synthetic. It is not a telescope observation."
       ],
-      "opened_utc": "2026-12-12T15:44:35Z",
+      "opened_utc": "2026-12-25T23:02:47Z",
       "path": "<demo_output>/data/synthetic_lightcurve.fits",
       "reader": "astropy.io.fits",
-      "sha256": "d5dde40156434def2159431ba7d49f64790c1d310426e085f863d9c8f1ee997d",
+      "sha256": "65377b8a6325d3c8742ca69cad72bee82ff50fa2e7937cd17b892b6aaf59425f",
       "source_url": null
     },
     "quality_dictionary": "TESS_CADENCE_QUALITY",
@@ -190,28 +190,28 @@
       50.0,
       13480
     ],
-    "power": 0.4451890072059834,
-    "semi_amplitude": 0.0015175784889249024,
+    "power": 0.4451890072059804,
+    "semi_amplitude": 0.0015175784889248972,
     "top_peaks": [
       {
         "period_d": 6.749652777777783,
-        "power": 0.4451890072059834
+        "power": 0.4451890072059804
       },
       {
         "period_d": 3.176307189542486,
-        "power": 0.02961831626772537
+        "power": 0.029618316267725937
       },
       {
         "period_d": 1.0629374453193359,
-        "power": 0.024421072789840036
+        "power": 0.024421072789840473
       },
       {
         "period_d": 0.5335693895476509,
-        "power": 0.022546732483735763
+        "power": 0.022546732483735822
       },
       {
         "period_d": 1.588153594771243,
-        "power": 0.022169849243117202
+        "power": 0.02216984924311771
       }
     ]
   },
@@ -220,8 +220,8 @@
     "median_flux": 9999.415376655674,
     "unit": "e-/s"
   },
-  "schema": "astron.timeseries/1",
-  "utc": "2026-12-12T15:44:39Z",
+  "schema": "achird.timeseries/1",
+  "utc": "2026-12-25T23:02:50Z",
   "variability": {
     "amplitude_p95_p5": 0.004756642484485041,
     "excess_rms": 0.00139517631882278,

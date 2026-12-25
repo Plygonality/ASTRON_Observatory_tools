@@ -7,9 +7,9 @@ import sqlite3
 import pandas as pd
 import pytest
 
-from astron.candidates import CandidateStore, candidate_id, designation, record_crossmatch, record_inspection
-from astron.core.errors import CandidateStateError, ScientificGuardError
-from astron.validation.inspection import inspect_candidates
+from achird.candidates import CandidateStore, candidate_id, designation, record_crossmatch, record_inspection
+from achird.core.errors import CandidateStateError, ScientificGuardError
+from achird.validation.inspection import inspect_candidates
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ def test_ids_are_stable_and_not_duplicated(store, epoch1_result):
     assert len(store.list()) == n
     assert all(len(store.get(c)["detections"]) == 2 for c in again)
     assert candidate_id("abc", 10.2, 20.2) == candidate_id("abc", 10.1, 20.1)
-    assert designation(150.0, 2.0).startswith("ASTRON-CAND J100000.00+0200")
+    assert designation(150.0, 2.0).startswith("ACHIRD-CAND J100000.00+0200")
 
 
 def test_selection_reasons_are_stored(store, epoch1_result):

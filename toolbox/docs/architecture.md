@@ -4,10 +4,10 @@
 
 | Package | Folder | Import name | Purpose |
 |---|---|---|---|
-| `astron-research` | repository root | `astron` | Calibrated images and light curves from many observatories, candidate ranking and review |
-| `astron-public-data-toolbox` | `toolbox/` | `apdt` | Radio interferometry and public archives |
+| `achird` | repository root | `achird` | Calibrated images and light curves from many observatories, candidate ranking and review |
+| `achird-radio` | `toolbox/` | `achird_radio` | Radio interferometry and public archives |
 
-The toolbox uses the download, TAP and provenance code of `astron`. The root package does not depend on the toolbox and stays pure Python, so it installs without a compiler.
+The toolbox uses the download, TAP and provenance code of `achird`. The root package does not depend on the toolbox and stays pure Python, so it installs without a compiler.
 
 ## Layers
 
@@ -46,13 +46,13 @@ Conventions that differ between programs are fixed once:
 ## Errors
 
 - Missing data stay missing (NaN, masked, or an upper limit). Nothing is replaced by a default value.
-- Problems raise an exception that says what to do. All exceptions extend `AstronError`.
+- Problems raise an exception that says what to do. All exceptions extend `AchirdError`.
 - An archive that fails is reported as failed, never as "no results".
 - Simulated data carry a mark in the FITS header, the Measurement Set, the table or the filterbank header. Figures and reports made from them say so.
 
 ## External programs
 
-`core/external.py` runs programs directly, or in a container when `APDT_CONTAINER` is set (`docker:IMAGE` or `apptainer:FILE.sif`). It keeps the log and version of each run. Set `APDT_CONTAINER_MOUNTS` to a list of extra folders that the container must see, separated by colons, or by semicolons on Windows. `apdt container COMMAND` runs a whole `apdt` command in the container. On Windows, `C:\data` appears there as `/c/data`.
+`core/external.py` runs programs directly, or in a container when `ACHIRD_RADIO_CONTAINER` is set (`docker:IMAGE` or `apptainer:FILE.sif`). It keeps the log and version of each run. Set `ACHIRD_RADIO_CONTAINER_MOUNTS` to a list of extra folders that the container must see, separated by colons, or by semicolons on Windows. `achird-radio container COMMAND` runs a whole `achird-radio` command in the container. On Windows, `C:\data` appears there as `/c/data`.
 
 ## Why C++
 

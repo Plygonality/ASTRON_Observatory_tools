@@ -11,8 +11,8 @@ import numpy as np
 import pytest
 from astropy.table import MaskedColumn, Table
 
-from apdt.core.errors import ArchiveError, AuthenticationRequired, InvalidDataError
-from apdt.data_access import (
+from achird_radio.core.errors import ArchiveError, AuthenticationRequired, InvalidDataError
+from achird_radio.data_access import (
     apertif,
     astron_vo,
     catalogs,
@@ -77,7 +77,7 @@ def test_registry_covers_the_requested_archives_and_is_consistent():
     import importlib
 
     for a in registry.ARCHIVES.values():
-        importlib.import_module(f"apdt.data_access.{a.client}")
+        importlib.import_module(f"achird_radio.data_access.{a.client}")
         assert a.evidence in ("verified", "documented", "client", "unconfirmed")
         assert a.portal.startswith("https://") and (a.tap is None or a.tap.startswith("https://"))
         assert a.max_parallel <= 4
@@ -527,7 +527,7 @@ def test_live_lotss_dr3_table_and_units():
 
 @pytest.mark.live
 def test_live_cutout(tmp_path):
-    from apdt.core.image import read_image
+    from achird_radio.core.image import read_image
 
     im = read_image(lofar_surveys.cutout("12:00:00 +50:00:00", 3, tmp_path))
     assert im.beam.maj == pytest.approx(6, abs=0.5)

@@ -5,13 +5,13 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from apdt import _kernels as K
-from apdt.calibration import averaging, flagging, flux_scale, ionosphere, solve
-from apdt.calibration.dp3 import Parset, lofar_hba_preprocess
-from apdt.calibration.h5parm import read_h5parm, write_h5parm
-from apdt.calibration.skymodel import Component, SkyModel
-from apdt.core import ms as msio
-from apdt.core.errors import ConvergenceError, InvalidDataError
+from achird_radio import _kernels as K
+from achird_radio.calibration import averaging, flagging, flux_scale, ionosphere, solve
+from achird_radio.calibration.dp3 import Parset, lofar_hba_preprocess
+from achird_radio.calibration.h5parm import read_h5parm, write_h5parm
+from achird_radio.calibration.skymodel import Component, SkyModel
+from achird_radio.core import ms as msio
+from achird_radio.core.errors import ConvergenceError, InvalidDataError
 
 CFG = msio.SimConfig(n_ant=12, n_time=8, freq_hz=tuple(140e6 + 1e6 * np.arange(4)), max_radius_m=3000)
 SKY = SkyModel([Component(180.2, 52.1, 5.0, 150e6, name="a", patch="p0"), Component(179.4, 51.7, 2.0, 150e6, (-1.0,), name="b", patch="p1")])
@@ -272,7 +272,7 @@ def test_dp3_parset_text():
 
 
 def test_average_ms_matches_the_block_average(tmp_path):
-    from apdt.calibration.averaging import average_block, average_ms
+    from achird_radio.calibration.averaging import average_block, average_ms
 
     c = msio.SimConfig(n_ant=6, n_time=10, sefd_noise_jy=0.5, freq_hz=tuple(144e6 + 1e5 * np.arange(7)))
     src = msio.simulate_ms(tmp_path / "a.ms", c)

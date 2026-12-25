@@ -1,1 +1,0 @@
-"""ASTRON adapters package."""

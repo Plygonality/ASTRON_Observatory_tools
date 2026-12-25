@@ -1,8 +1,8 @@
-# Radio Sky Toolbox (`apdt`)
+# Achird Radio (`achird-radio`)
 
 Tools and complete workflows for public radio-telescope data, with the focus on LOFAR and Apertif/WSRT, and with NASA and ESA archives for other wavelengths.
 
-It was first called *ASTRON public data toolbox*. The package `astron-public-data-toolbox`, its files and the command `apdt` keep their names in 0.1.0. It is not a product of ASTRON, the Netherlands Institute for Radio Astronomy.
+Achird (say *AY-churd*) is a double star in Cassiopeia. The toolbox was first called *ASTRON public data toolbox*, with the command `apdt`, which still works. It has no connection with ASTRON, the Netherlands Institute for Radio Astronomy.
 
 | Part | What it does |
 |---|---|
@@ -28,20 +28,20 @@ You need 64-bit Python 3.11, 3.12 or 3.13 (`winget install Python.Python.3.12`).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File toolbox\install_windows.ps1
-.venv\Scripts\apdt.exe workflow run lotss_catalogue -w runs\first
+.venv\Scripts\achird-radio.exe workflow run lotss_catalogue -w runs\first
 ```
 
-The script needs Microsoft's C++ compiler, and tells you how to install it. To do without, download the `astron_public_data_toolbox` file for your Python version from [Releases](https://github.com/Plygonality/ASTRON_Observatory_tools/releases) (`cp312` means Python 3.12) and put it in `toolbox\dist` before you run the script. The release page also explains how to install without the repository.
+The script needs Microsoft's C++ compiler, and tells you how to install it. To do without, download the `achird_radio` file for your Python version from [Releases](https://github.com/Plygonality/ASTRON_Observatory_tools/releases) (`cp312` means Python 3.12) and put it in `toolbox\dist` before you run the script. The release page also explains how to install without the repository.
 
 Five of the six workflows and all notebooks except the third run on Windows itself. LOFAR visibilities, PyBDSF and WSClean have no Windows version and run in a Linux container. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), start it, and build the container once:
 
 ```powershell
-docker build -f toolbox/containers/Dockerfile -t apdt:0.1.0 .
-$env:APDT_CONTAINER = "docker:apdt:0.1.0"
-.venv\Scripts\apdt.exe container workflow run lofar_lta_continuum -w runs\lofar
+docker build -f toolbox/containers/Dockerfile -t achird-radio:0.1.0 .
+$env:ACHIRD_RADIO_CONTAINER = "docker:achird-radio:0.1.0"
+.venv\Scripts\achird-radio.exe container workflow run lofar_lta_continuum -w runs\lofar
 ```
 
-`apdt container` takes any `apdt` command. The container sees the current folder, and files given with their full path. If PowerShell says that running scripts is disabled when you activate `.venv`, use `.venv\Scripts\apdt.exe` as above; it needs no activation.
+`achird-radio container` takes any `achird-radio` command. The container sees the current folder, and files given with their full path. If PowerShell says that running scripts is disabled when you activate `.venv`, use `.venv\Scripts\achird-radio.exe` as above; it needs no activation.
 
 ### Linux and macOS
 
@@ -49,35 +49,35 @@ You need Python 3.11 or later. Clone the repository, then run from its root:
 
 ```bash
 pip install -e . -e "./toolbox[all]"
-apdt doctor        # shows what works on this machine
+achird-radio doctor        # shows what works on this machine
 ```
 
-On macOS and on Linux with an ARM processor this leaves out `python-casacore`, which has no ready-made package there. Everything works except reading and writing Measurement Sets. For those, use the container: `apdt container workflow run lofar_lta_continuum`.
+On macOS and on Linux with an ARM processor this leaves out `python-casacore`, which has no ready-made package there. Everything works except reading and writing Measurement Sets. For those, use the container: `achird-radio container workflow run lofar_lta_continuum`.
 
 For exactly the tested versions: `cd toolbox && uv sync --extra all`. For conda, see `environment.yml` and `conda-linux-64.lock`.
 
 WSClean and AOFlagger are not Python packages. Use your system's version, or the container:
 
 ```bash
-docker build -f toolbox/containers/Dockerfile -t apdt:0.1.0 .
-export APDT_CONTAINER=docker:apdt:0.1.0        # apdt then runs WSClean in the container
+docker build -f toolbox/containers/Dockerfile -t achird-radio:0.1.0 .
+export ACHIRD_RADIO_CONTAINER=docker:achird-radio:0.1.0        # achird-radio then runs WSClean in the container
 ```
 
-On a cluster, build `toolbox/containers/apdt.def` with Apptainer and set `APDT_CONTAINER=apptainer:/path/apdt_0.1.0.sif`.
+On a cluster, build `toolbox/containers/achird-radio.def` with Apptainer and set `ACHIRD_RADIO_CONTAINER=apptainer:/path/achird-radio_0.1.0.sif`.
 
 ## First steps
 
 Every workflow starts in synthetic mode: it simulates data with known properties and checks its own results against them. This needs no account and no download.
 
 ```bash
-apdt workflow list
-apdt workflow run lotss_catalogue -w runs/first      # about 10 seconds
+achird-radio workflow list
+achird-radio workflow run lotss_catalogue -w runs/first      # about 10 seconds
 ```
 
 Open `runs/first/report.md`. Then use real data, for example LOFAR and Apertif in the Boötes field:
 
 ```bash
-apdt workflow run lotss_catalogue -w runs/bootes -s mode=live -s 'field.target=[218.0,34.5]' -s field.radius_deg=1.5 \
+achird-radio workflow run lotss_catalogue -w runs/bootes -s mode=live -s 'field.target=[218.0,34.5]' -s field.radius_deg=1.5 \
   -s field.comparison=apertif_bootes -s field.comparison_limit_mjy=0.4 -s analysis.alpha_min_flux_mjy=3
 ```
 
@@ -119,7 +119,7 @@ Most candidates have an ordinary explanation. [Notebook 8](notebooks/08_real_dat
 
 ## Limits of version 0.1.0
 
-- Five archives were tested with real queries and downloads: ASTRON VO, Apertif tables, LOFAR Surveys, ALMA and MAST. The clients for the others are tested against simulated responses only. [Data sources](docs/data_sources.md) shows the state of each. Check them with `apdt archives --check`.
+- Five archives were tested with real queries and downloads: ASTRON VO, Apertif tables, LOFAR Surveys, ALMA and MAST. The clients for the others are tested against simulated responses only. [Data sources](docs/data_sources.md) shows the state of each. Check them with `achird-radio archives --check`.
 - The built-in calibration has no model of the LOFAR station beam. Images at full LoTSS depth and 6″ resolution need direction-dependent pipelines; the LOFAR guide names them.
 - The DP3, CASA and GPU routes were not run during development, because those programs were not available.
 - Results labelled *candidate* are not detections until someone has checked them.

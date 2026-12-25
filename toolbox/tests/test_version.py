@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-import apdt
+import achird_radio
 
 ROOT = Path(__file__).parents[1]
 
@@ -21,18 +21,18 @@ def _found(path: str, pattern: str) -> str:
 
 
 def test_versions_agree():
-    v = apdt.__version__
-    assert version("astron-public-data-toolbox") == v
+    v = achird_radio.__version__
+    assert version("achird-radio") == v
     assert _found("pyproject.toml", r'^version = "([^"]+)"') == v
     assert _found("CHANGELOG.md", r"^## \[?(\d+\.\d+\.\d+)") == v
     assert str(yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))["version"]) == v
     assert _found("containers/Dockerfile", r'image\.version="([^"]+)"') == v
-    assert _found("containers/apdt.def", r"^\s*org\.opencontainers\.image\.version (\S+)") == v
+    assert _found("containers/achird-radio.def", r"^\s*org\.opencontainers\.image\.version (\S+)") == v
 
 
 def test_release_is_0_1_0():
-    if apdt.__version__.startswith("0.1."):
-        assert apdt.__version__ == "0.1.0"
+    if achird_radio.__version__.startswith("0.1."):
+        assert achird_radio.__version__ == "0.1.0"
     else:
         pytest.skip("later release")
 
@@ -40,5 +40,5 @@ def test_release_is_0_1_0():
 def test_release_notes_name_the_files_of_this_version():
     notes = (ROOT / "RELEASE_NOTES.md").read_text(encoding="utf-8")
     core = re.search(r'^version = "([^"]+)"', (ROOT.parent / "pyproject.toml").read_text(encoding="utf-8"), re.M)[1]
-    assert f"astron_public_data_toolbox-{apdt.__version__}-cp312-cp312-win_amd64.whl" in notes and f"astron_research-{core}-py3-none-any.whl" in notes
-    assert set(re.findall(r"toolbox-v(\d+\.\d+\.\d+)", notes)) == {apdt.__version__}
+    assert f"achird_radio-{achird_radio.__version__}-cp312-cp312-win_amd64.whl" in notes and f"achird-{core}-py3-none-any.whl" in notes
+    assert set(re.findall(r"toolbox-v(\d+\.\d+\.\d+)", notes)) == {achird_radio.__version__}

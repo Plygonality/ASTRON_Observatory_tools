@@ -1,12 +1,12 @@
-# ASTRON spectrum analysis: SYNTHETIC-SPEC-1
+# ACHIRD spectrum analysis: SYNTHETIC-SPEC-1
 
-> ASTRON outputs are preliminary computational results. An anomaly score is a ranking, not a probability of discovery. A missing catalogue counterpart is not proof of novelty. No candidate in this report is a confirmed discovery unless its classification says CONFIRMED_DISCOVERY and cites independent verification.
+> ACHIRD outputs are preliminary computational results. An anomaly score is a ranking, not a probability of discovery. A missing catalogue counterpart is not proof of novelty. No candidate in this report is a confirmed discovery unless its classification says CONFIRMED_DISCOVERY and cites independent verification.
 
 > **Note:** Data kind SYNTHETIC.
 
 | Field | Value |
 |---|---|
-| observatory | SYNTHETIC-ASTRON-SPECTROGRAPH |
+| observatory | SYNTHETIC-ACHIRD-SPECTROGRAPH |
 | instrument |  |
 | target | SYNTHETIC-SPEC-1 |
 | spectral_type | WAVELENGTH |
@@ -37,4 +37,4 @@ Identifications are wavelength coincidences with a rest-frame list at the assume
 Equivalent width convention: positive for absorption, negative for emission (spectral-axis units)
 
 ---
-ASTRON 0.1.0. ASTRON is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.
+ACHIRD 0.2.0. ACHIRD is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.

@@ -5,10 +5,10 @@ import pytest
 from astropy.cosmology import FlatLambdaCDM
 from astropy.table import Table
 
-from apdt.core.errors import InvalidDataError
-from apdt.core.image import make_wcs
-from apdt.multiwavelength import astrometry, crossid, forced, sed
-from apdt.source_finding.gaussfit import model_image
+from achird_radio.core.errors import InvalidDataError
+from achird_radio.core.image import make_wcs
+from achird_radio.multiwavelength import astrometry, crossid, forced, sed
+from achird_radio.source_finding.gaussfit import model_image
 from test_source_finding import grid_positions, noise_image, table
 
 

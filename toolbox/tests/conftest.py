@@ -4,8 +4,8 @@ import os
 
 import pytest
 
-from apdt.core.errors import MissingDependency
-from apdt.core.external import ToolRunner
+from achird_radio.core.errors import MissingDependency
+from achird_radio.core.external import ToolRunner
 
 
 def _skip_without_casacore():
@@ -31,14 +31,14 @@ def pytest_runtest_call(item):
 @pytest.fixture(autouse=True)
 def _isolated_cache(tmp_path_factory, monkeypatch):
     """No test reads or writes the user's cache."""
-    monkeypatch.setenv("APDT_CACHE_DIR", str(tmp_path_factory.mktemp("cache")))
+    monkeypatch.setenv("ACHIRD_RADIO_CACHE_DIR", str(tmp_path_factory.mktemp("cache")))
 
 
 @pytest.fixture(scope="session")
 def runner() -> ToolRunner:
     r = ToolRunner.from_environment()
     if not r.available("wsclean"):
-        if os.environ.get("APDT_REQUIRE_WSCLEAN"):  # set in CI, so these tests cannot be skipped there unnoticed
-            pytest.fail("APDT_REQUIRE_WSCLEAN is set, but WSClean does not start.")
-        pytest.skip("WSClean is not available; set APDT_CONTAINER to run these tests")
+        if os.environ.get("ACHIRD_RADIO_REQUIRE_WSCLEAN"):  # set in CI, so these tests cannot be skipped there unnoticed
+            pytest.fail("ACHIRD_RADIO_REQUIRE_WSCLEAN is set, but WSClean does not start.")
+        pytest.skip("WSClean is not available; set ACHIRD_RADIO_CONTAINER to run these tests")
     return r

@@ -32,4 +32,4 @@ See [README §20](../README.md#20-scientific-limitations).
 
 * Unit and integration tests on synthetic scenes with known truth (`pytest`).
 * Adapters tested on documented file layouts; **not yet on archive downloads**.
-* No result from ASTRON has been scientifically validated against real observations yet; treat outputs accordingly.
+* No result from ACHIRD has been scientifically validated against real observations yet; treat outputs accordingly.

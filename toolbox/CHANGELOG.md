@@ -1,12 +1,12 @@
 # Changelog
 
-Versions follow [Semantic Versioning](https://semver.org/). The toolbox has its own version number, separate from the `astron-research` package in the repository root.
+Versions follow [Semantic Versioning](https://semver.org/). The toolbox has its own version number, separate from the `achird` package in the repository root.
 
 ## [0.1.0] — 2026-12-25
 
 First release. The files were replaced later on the same day, with the changes under *Fixed*. **Fluxes of spectral-line cubes changed**; other measured values did not.
 
-The toolbox is now called **Radio Sky Toolbox**. Its first name was ASTRON public data toolbox. The package, the files and the command `apdt` keep their names in this version.
+The toolbox is now called **Achird Radio**. Its first name was ASTRON public data toolbox. The package and the command are `achird-radio`, and the import name is `achird_radio`. The command `apdt` and the settings that start with `APDT_` still work; `import apdt` does not. Query results are kept in `~/.cache/achird-radio`, so queries are made once more.
 
 ### Added
 - Clients for 25 archives with one search table, checked downloads, LOFAR staging and a metadata cache.
@@ -15,8 +15,8 @@ The toolbox is now called **Radio Sky Toolbox**. Its first name was ASTRON publi
 - Source finding with PyBDSF or a built-in finder, completeness, spectral indices, matching.
 - Spectral-line, polarisation, time-domain, multi-wavelength and statistics modules.
 - Six Snakemake workflows with a synthetic mode that checks its results against known values.
-- Windows: ready-made packages, an install script, and `apdt container` for the parts that need Linux.
-- `apdt` command, eight notebooks, Docker and Apptainer recipes, uv and conda lockfiles.
+- Windows: ready-made packages, an install script, and `achird-radio container` for the parts that need Linux.
+- `achird-radio` command, eight notebooks, Docker and Apptainer recipes, uv and conda lockfiles.
 - C++ kernels for flagging, solving, prediction, averaging, CLEAN, RM-CLEAN and dedispersion.
 
 ### Fixed

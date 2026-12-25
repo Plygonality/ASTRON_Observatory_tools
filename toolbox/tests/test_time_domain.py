@@ -5,11 +5,11 @@ import pytest
 from astropy.io import fits
 from astropy.table import Table
 
-from apdt.core.errors import InvalidDataError
-from apdt.source_finding.gaussfit import find_sources, model_image
-from apdt.time_domain import filterbank as F
-from apdt.time_domain import imageseries as I
-from apdt.time_domain import singlepulse as S
+from achird_radio.core.errors import InvalidDataError
+from achird_radio.source_finding.gaussfit import find_sources, model_image
+from achird_radio.time_domain import filterbank as F
+from achird_radio.time_domain import imageseries as I
+from achird_radio.time_domain import singlepulse as S
 from test_source_finding import BEAM, noise_image, table
 
 
@@ -50,7 +50,7 @@ def test_flux_scale_alignment_and_variability(series):
     sel = I.select_variables(t)
     assert list(np.nonzero(sel)[0]) == [12]
     assert t["m_debiased"][12] == pytest.approx(0.5 / np.sqrt(2), rel=0.15)
-    assert list(al.to_astron(12).columns) == ["time", "flux", "flux_err"]
+    assert list(al.to_achird(12).columns) == ["time", "flux", "flux_err"]
 
 
 def test_transient_search(series):

@@ -1,4 +1,4 @@
-# ASTRON analysis settings (used with --config on analyze, discover, inject, compare).
+# ACHIRD analysis settings (used with --config on analyze, discover, inject, compare).
 # Every key is optional; omitted keys keep the defaults shown here.
 # Unknown keys are rejected, so a typo cannot silently fall back to a default.
 # Never put tokens or passwords in this file: use environment variables.

@@ -6,9 +6,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from astron.core.errors import InvalidDataError
-from astron.pipeline import AnalysisConfig, analyze
-from astron.validation.matching import match_positions
+from achird.core.errors import InvalidDataError
+from achird.pipeline import AnalysisConfig, analyze
+from achird.validation.matching import match_positions
 
 
 def test_detection_against_truth(epoch1_result, demo_dir):
@@ -74,7 +74,7 @@ def test_fully_masked_image_refused(tmp_path):
 
 
 def test_outputs_written_and_input_untouched(tmp_path, small_fits):
-    from astron.core.provenance import sha256_file
+    from achird.core.provenance import sha256_file
 
     before = sha256_file(small_fits)
     r = analyze(small_fits, output_dir=tmp_path / "out")

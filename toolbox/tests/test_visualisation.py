@@ -12,14 +12,14 @@ import pytest
 from astropy.coordinates import SkyCoord
 from astropy.table import Table
 
-from apdt.core.errors import ExternalToolError, InvalidDataError
-from apdt.multiwavelength import sed
-from apdt.source_finding.gaussfit import model_image
-from apdt.spectral import cube as C
-from apdt.spectral import pv
-from apdt.statistics.populations import source_counts
-from apdt.time_domain import singlepulse as S
-from apdt.visualisation import plots, viewers
+from achird_radio.core.errors import ExternalToolError, InvalidDataError
+from achird_radio.multiwavelength import sed
+from achird_radio.source_finding.gaussfit import model_image
+from achird_radio.spectral import cube as C
+from achird_radio.spectral import pv
+from achird_radio.statistics.populations import source_counts
+from achird_radio.time_domain import singlepulse as S
+from achird_radio.visualisation import plots, viewers
 from test_source_finding import noise_image, table
 from test_spectral import cube
 
@@ -62,7 +62,7 @@ def figures():
 def test_all_figures(tmp_path):
     import os
 
-    out = os.environ.get("APDT_FIGURE_DIR") or tmp_path
+    out = os.environ.get("ACHIRD_RADIO_FIGURE_DIR") or tmp_path
     n = 0
     for name, fig in figures():
         assert any("SYNTHETIC" in t.get_text() for t in fig.texts), name
@@ -93,6 +93,6 @@ def test_figures_after_the_first_are_shown_in_notebooks(tmp_path):
     import sys
 
     (tmp_path / "fake_backend.py").write_text("import matplotlib\nfrom matplotlib.backends.backend_agg import *\nmatplotlib.interactive(True)\n", encoding="utf-8")
-    code = "import numpy as np; from apdt.visualisation import plots; import matplotlib.pyplot as plt; plots.spectrum(np.arange(9.0), np.arange(9.0)); print(plt.isinteractive())"
+    code = "import numpy as np; from achird_radio.visualisation import plots; import matplotlib.pyplot as plt; plots.spectrum(np.arange(9.0), np.arange(9.0)); print(plt.isinteractive())"
     env = {**os.environ, "MPLBACKEND": "module://fake_backend", "PYTHONPATH": str(tmp_path)}
     assert subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env).stdout.strip() == "True"

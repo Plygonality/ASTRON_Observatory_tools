@@ -1,13 +1,13 @@
-# Contributing to ASTRON
+# Contributing to ACHIRD
 
-Thank you for helping. ASTRON is owned and directed by Emil van Dam; changes
+Thank you for helping. ACHIRD is owned and directed by Emil van Dam; changes
 are reviewed for correctness **and** scientific integrity.
 
 ## Set up
 
 ```bash
-git clone https://github.com/Plygonality/ASTRON---Astronomical-Survey-and-Transient-Research-Observatory-Network.git
-cd ASTRON---Astronomical-Survey-and-Transient-Research-Observatory-Network
+git clone https://github.com/Plygonality/ASTRON_Observatory_tools.git
+cd ASTRON_Observatory_tools
 python -m venv .venv
 ```
 

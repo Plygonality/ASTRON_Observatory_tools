@@ -14,14 +14,14 @@
         "message": "Peak pixel holds > 2\u00d7 the flux fraction a PSF would: cosmic ray / hot pixel signature.",
         "severity": "MODERATE",
         "threshold": 2,
-        "value": 5.378639487394444
+        "value": 5.378633697861841
       },
       {
         "code": "AST-PSF-RESIDUAL",
         "message": "Large residual after a fixed-width PSF fit: resolved, blended, or non-stellar (not artefact evidence by itself).",
         "severity": "INFO",
         "threshold": 0.6,
-        "value": 1.0288980697365593
+        "value": 1.0288981071004903
       }
     ],
     "measurements": {
@@ -32,19 +32,19 @@
         "COSMIC_RAY"
       ],
       "edge_distance_px": 76,
-      "fwhm_over_psf": 0.4263454770222461,
-      "local_background": 0.7737161356909539,
-      "local_background_scatter_over_rms": 0.9968426712548734,
+      "fwhm_over_psf": 0.4263456850303501,
+      "local_background": 0.773645139204028,
+      "local_background_scatter_over_rms": 0.9968235648388337,
       "nonfinite_in_aperture": 0,
-      "peak_fraction_over_psf": 5.378639487394444,
-      "psf_residual_fraction": 1.0288980697365593,
+      "peak_fraction_over_psf": 5.378633697861841,
+      "psf_residual_fraction": 1.0288981071004903,
       "uncertainty_bad_pixels": 0,
       "uncertainty_local_over_global": 0.9999998294015799
     },
     "note": "Triage of instrumental-artefact indicators only; not an astrophysical classification.",
     "status": "REVIEW_RECOMMENDED",
-    "x": 76.30243008189868,
-    "y": 102.0271492863369
+    "x": 76.30243007421345,
+    "y": 102.02714926982739
   },
   {
     "artefact_evidence": "MODERATE",
@@ -61,7 +61,7 @@
         "message": "Peak pixel holds > 2\u00d7 the flux fraction a PSF would: cosmic ray / hot pixel signature.",
         "severity": "MODERATE",
         "threshold": 2,
-        "value": 6.123345386166775
+        "value": 6.123338790560158
       },
       {
         "code": "AST-DQ-REFERENCE-COINCIDENT",
@@ -77,7 +77,7 @@
         "message": "Large residual after a fixed-width PSF fit: resolved, blended, or non-stellar (not artefact evidence by itself).",
         "severity": "INFO",
         "threshold": 0.6,
-        "value": 1.158458909415358
+        "value": 1.1584590243828392
       }
     ],
     "measurements": {
@@ -88,19 +88,19 @@
         "HOT"
       ],
       "edge_distance_px": 76,
-      "fwhm_over_psf": 0.8170665501554459,
-      "local_background": 3.121894173068256,
-      "local_background_scatter_over_rms": 1.1809531730855167,
+      "fwhm_over_psf": 0.8170669392123735,
+      "local_background": 3.121910676150378,
+      "local_background_scatter_over_rms": 1.1809304055809364,
       "nonfinite_in_aperture": 0,
-      "peak_fraction_over_psf": 6.123345386166775,
-      "psf_residual_fraction": 1.158458909415358,
+      "peak_fraction_over_psf": 6.123338790560158,
+      "psf_residual_fraction": 1.1584590243828392,
       "uncertainty_bad_pixels": 0,
       "uncertainty_local_over_global": 1.031087723584157
     },
     "note": "Triage of instrumental-artefact indicators only; not an astrophysical classification.",
     "status": "REVIEW_RECOMMENDED",
-    "x": 435.20223411957045,
-    "y": 435.02924078306995
+    "x": 435.2022340686567,
+    "y": 435.02924078334934
   },
   {
     "artefact_evidence": "MODERATE",
@@ -117,14 +117,14 @@
         "message": "Peak pixel holds > 2\u00d7 the flux fraction a PSF would: cosmic ray / hot pixel signature.",
         "severity": "MODERATE",
         "threshold": 2,
-        "value": 2.2817679547587133
+        "value": 2.2817846841293057
       },
       {
         "code": "AST-PSF-RESIDUAL",
         "message": "Large residual after a fixed-width PSF fit: resolved, blended, or non-stellar (not artefact evidence by itself).",
         "severity": "INFO",
         "threshold": 0.6,
-        "value": 0.7363795030570724
+        "value": 0.7363794995612484
       }
     ],
     "measurements": {
@@ -133,19 +133,19 @@
       "dq_centre": 0,
       "dq_centre_flags": [],
       "edge_distance_px": 153,
-      "fwhm_over_psf": 0.783010959091797,
-      "local_background": -0.5942924334268511,
-      "local_background_scatter_over_rms": 1.091423333937206,
+      "fwhm_over_psf": 0.7830069403349905,
+      "local_background": -0.5940892238216193,
+      "local_background_scatter_over_rms": 1.0914150368228455,
       "nonfinite_in_aperture": 0,
-      "peak_fraction_over_psf": 2.2817679547587133,
-      "psf_residual_fraction": 0.7363795030570724,
+      "peak_fraction_over_psf": 2.2817846841293057,
+      "psf_residual_fraction": 0.7363794995612484,
       "uncertainty_bad_pixels": 0,
       "uncertainty_local_over_global": 1.1378388319194421
     },
     "note": "Triage of instrumental-artefact indicators only; not an astrophysical classification.",
     "status": "REVIEW_RECOMMENDED",
-    "x": 279.84790828527235,
-    "y": 152.67544592738963
+    "x": 279.84791122786334,
+    "y": 152.67544793982867
   },
   {
     "artefact_evidence": "NONE",
@@ -155,7 +155,7 @@
         "message": "Large residual after a fixed-width PSF fit: resolved, blended, or non-stellar (not artefact evidence by itself).",
         "severity": "INFO",
         "threshold": 0.6,
-        "value": 2.2025088378170867
+        "value": 2.202510945534915
       }
     ],
     "measurements": {
@@ -164,19 +164,19 @@
       "dq_centre": 0,
       "dq_centre_flags": [],
       "edge_distance_px": 152,
-      "fwhm_over_psf": 8.564733105229683,
-      "local_background": 6.506646808327254,
-      "local_background_scatter_over_rms": 1.6775475033721106,
+      "fwhm_over_psf": 8.56473593693429,
+      "local_background": 6.506641246580507,
+      "local_background_scatter_over_rms": 1.67751704119008,
       "nonfinite_in_aperture": 0,
-      "peak_fraction_over_psf": 0.06592137775384779,
-      "psf_residual_fraction": 2.2025088378170867,
+      "peak_fraction_over_psf": 0.0659213069460926,
+      "psf_residual_fraction": 2.202510945534915,
       "uncertainty_bad_pixels": 0,
       "uncertainty_local_over_global": 1.6058900128102354
     },
     "note": "Triage of instrumental-artefact indicators only; not an astrophysical classification.",
     "status": "NO_FLAGGED_CONCERNS_IN_AVAILABLE_CHECKS",
-    "x": 153.65498715466336,
-    "y": 358.54588255668097
+    "x": 153.6549794136405,
+    "y": 358.5458774185408
   },
   {
     "artefact_evidence": "NONE",
@@ -186,7 +186,7 @@
         "message": "Large residual after a fixed-width PSF fit: resolved, blended, or non-stellar (not artefact evidence by itself).",
         "severity": "INFO",
         "threshold": 0.6,
-        "value": 5.923794245137295
+        "value": 5.9237954820968275
       }
     ],
     "measurements": {
@@ -195,19 +195,19 @@
       "dq_centre": 0,
       "dq_centre_flags": [],
       "edge_distance_px": 140,
-      "fwhm_over_psf": 9.650734839268065,
-      "local_background": 23.799850463867188,
-      "local_background_scatter_over_rms": 1.2141577380509687,
+      "fwhm_over_psf": 9.651229221134887,
+      "local_background": 23.811501348568513,
+      "local_background_scatter_over_rms": 1.2141327421068224,
       "nonfinite_in_aperture": 0,
-      "peak_fraction_over_psf": 0.01665758764786217,
-      "psf_residual_fraction": 5.923794245137295,
+      "peak_fraction_over_psf": 0.016651945150353068,
+      "psf_residual_fraction": 5.9237954820968275,
       "uncertainty_bad_pixels": 0,
       "uncertainty_local_over_global": 1.1300232065030753
     },
     "note": "Triage of instrumental-artefact indicators only; not an astrophysical classification.",
     "status": "NO_FLAGGED_CONCERNS_IN_AVAILABLE_CHECKS",
-    "x": 371.05029876809465,
-    "y": 152.85059570219437
+    "x": 371.05053394202656,
+    "y": 152.85046453513775
   },
   {
     "artefact_evidence": "NONE",
@@ -217,7 +217,7 @@
         "message": "Large residual after a fixed-width PSF fit: resolved, blended, or non-stellar (not artefact evidence by itself).",
         "severity": "INFO",
         "threshold": 0.6,
-        "value": 0.6105438124562114
+        "value": 0.6105439244657119
       }
     ],
     "measurements": {
@@ -226,19 +226,19 @@
       "dq_centre": 0,
       "dq_centre_flags": [],
       "edge_distance_px": 151,
-      "fwhm_over_psf": 4.2207803740666066,
-      "local_background": 12.032104989159407,
-      "local_background_scatter_over_rms": 1.452719758344137,
+      "fwhm_over_psf": 4.221192432501885,
+      "local_background": 12.0408660316008,
+      "local_background_scatter_over_rms": 1.4525745873728981,
       "nonfinite_in_aperture": 0,
-      "peak_fraction_over_psf": 0.1483421366482312,
-      "psf_residual_fraction": 0.6105438124562114,
+      "peak_fraction_over_psf": 0.1483221764341188,
+      "psf_residual_fraction": 0.6105439244657119,
       "uncertainty_bad_pixels": 0,
       "uncertainty_local_over_global": 1.7675818305176347
     },
     "note": "Triage of instrumental-artefact indicators only; not an astrophysical classification.",
     "status": "NO_FLAGGED_CONCERNS_IN_AVAILABLE_CHECKS",
-    "x": 333.9981451832171,
-    "y": 150.82546450098957
+    "x": 333.9985255717717,
+    "y": 150.82530295767174
   },
   {
     "artefact_evidence": "NONE",
@@ -248,7 +248,7 @@
         "message": "Large residual after a fixed-width PSF fit: resolved, blended, or non-stellar (not artefact evidence by itself).",
         "severity": "INFO",
         "threshold": 0.6,
-        "value": 1.1530810883104845
+        "value": 1.1530809458850033
       }
     ],
     "measurements": {
@@ -257,18 +257,18 @@
       "dq_centre": 0,
       "dq_centre_flags": [],
       "edge_distance_px": 175,
-      "fwhm_over_psf": 4.09889542707116,
-      "local_background": 6.796719595424911,
-      "local_background_scatter_over_rms": 1.2131681677351631,
+      "fwhm_over_psf": 4.098903655207194,
+      "local_background": 6.796550712384494,
+      "local_background_scatter_over_rms": 1.2131377077165664,
       "nonfinite_in_aperture": 0,
-      "peak_fraction_over_psf": 0.10277688127561814,
-      "psf_residual_fraction": 1.1530810883104845,
+      "peak_fraction_over_psf": 0.10277649383189764,
+      "psf_residual_fraction": 1.1530809458850033,
       "uncertainty_bad_pixels": 0,
       "uncertainty_local_over_global": 1.5291780448704553
     },
     "note": "Triage of instrumental-artefact indicators only; not an astrophysical classification.",
     "status": "NO_FLAGGED_CONCERNS_IN_AVAILABLE_CHECKS",
-    "x": 335.5593925913492,
-    "y": 251.79635813988565
+    "x": 335.5593864542046,
+    "y": 251.7963935986113
   }
 ]

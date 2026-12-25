@@ -10,11 +10,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from astron.adapters import fits_common as fc
-from astron.adapters.base import ObservatoryAdapter, register
-from astron.adapters.generic_fits import build_image_observation
-from astron.core.errors import UnsupportedProductError
-from astron.core.vocabulary import ImplementationStatus
+from achird.adapters import fits_common as fc
+from achird.adapters.base import ObservatoryAdapter, register
+from achird.adapters.generic_fits import build_image_observation
+from achird.core.errors import UnsupportedProductError
+from achird.core.vocabulary import ImplementationStatus
 
 
 class ExampleSurveyAdapter(ObservatoryAdapter):

@@ -4,10 +4,10 @@
 
 ```mermaid
 flowchart TD
-    U[User] -->|astron search / products| Q[Archive query<br/>MAST astroquery · ObsCore TAP pyvo]
+    U[User] -->|achird search / products| Q[Archive query<br/>MAST astroquery · ObsCore TAP pyvo]
     Q -->|product list with URLs| D[Safe downloader]
     D -->|HTTPS allowlist · Range resume · size + checksum ·<br/>magic-byte sniff · chmod read-only| F[(data/raw/file)]
-    D --> S[file.astron.json sidecar<br/>+ manifest.jsonl]
+    D --> S[file.achird.json sidecar<br/>+ manifest.jsonl]
     M[Manual download] --> F
     F --> R[open_dataset]
     S -.->|matching sha256 ⇒ OBSERVATION| R
@@ -23,7 +23,7 @@ flowchart TD
 
 ## 2. Adapters
 
-`astron.adapters.base.ObservatoryAdapter` defines `identify(path) → score in [0, 1]`,
+`achird.adapters.base.ObservatoryAdapter` defines `identify(path) → score in [0, 1]`,
 `open(path) → Dataset` and `describe()`; `register()` adds an adapter to the registry. The registry picks the highest-scoring adapter
 (`open_dataset(path, adapter=None)`). Each adapter:
 
@@ -61,7 +61,7 @@ flowchart LR
     C --> I[Inspection] --> W[write: catalogue, figures, reports]
 ```
 
-`astron.pipeline.analyze()` returns an `AnalysisResult` (observation, catalog,
+`achird.pipeline.analyze()` returns an `AnalysisResult` (observation, catalog,
 candidates, image, mask, background, segmentation, run_record). Every setting,
 software version and the input checksum go into `run_record`.
 
@@ -122,11 +122,11 @@ mission has one, register in `adapters/__init__.py`, add a layout fixture and te
 
 ## 10. Transient Hunter (optional)
 
-`astron.transient_hunter` is self-contained: `astron` never imports it, and it
+`achird.transient_hunter` is self-contained: `achird` never imports it, and it
 uses only `core.errors` from the rest of the package. It does not use the
 safe downloader or the candidate catalogue described above; it keeps its own
 settings, SQLite database, dashboard and drafts in `~/transient-hunter-data`.
-See [its README](../src/astron/transient_hunter/README.md).
+See [its README](../src/achird/transient_hunter/README.md).
 
 ## 11. Extending
 

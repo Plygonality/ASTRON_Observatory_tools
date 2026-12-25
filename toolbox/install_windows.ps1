@@ -29,7 +29,7 @@ if (-not $Tag) { throw "No 64-bit Python 3.11, 3.12 or 3.13 was found. Install i
 Write-Host "Python: $Python"
 
 if (-not $Wheel) {
-    $Wheel = "$(Get-ChildItem (Join-Path $PSScriptRoot 'dist') -Filter "astron_public_data_toolbox-*-$Tag-$Tag-win_amd64.whl" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName)"
+    $Wheel = "$(Get-ChildItem (Join-Path $PSScriptRoot 'dist') -Filter "achird_radio-*-$Tag-$Tag-win_amd64.whl" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName)"
 }
 if ($Wheel) { Write-Host "Ready-made package: $Wheel"; $Toolbox = $Wheel }
 else {
@@ -52,6 +52,6 @@ if (-not (Test-Path "$Venv\Scripts\python.exe")) { & $Python -m venv $Venv; if (
 Write-Host "Installing (takes some minutes)..."
 & "$Venv\Scripts\python.exe" -m pip install "$Root" "${Toolbox}[all]"
 if ($LASTEXITCODE) { throw "The installation failed; see the messages above. An existing .venv with another Python version must be removed first." }
-& "$Venv\Scripts\apdt.exe" doctor
+& "$Venv\Scripts\achird-radio.exe" doctor
 if ($LASTEXITCODE) { throw "The compiled part does not load." }
-Write-Host "`nReady. Try:`n  & `"$Venv\Scripts\apdt.exe`" workflow run lotss_catalogue -w runs\first"
+Write-Host "`nReady. Try:`n  & `"$Venv\Scripts\achird-radio.exe`" workflow run lotss_catalogue -w runs\first"

@@ -5,7 +5,7 @@ python -m pip install -e ".[dev,archives,transient-hunter]"
 python -m pytest -q                 # offline suite (live tests excluded by default)
 python -m pytest -q -m "not slow"   # skip the full demo
 python -m pytest -q -m roman        # needs the [roman] extra
-python -m pytest --cov=astron       # coverage
+python -m pytest --cov=achird       # coverage
 ruff check src tests examples
 ```
 

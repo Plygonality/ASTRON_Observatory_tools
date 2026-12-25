@@ -7,8 +7,8 @@ import pandas as pd
 import pytest
 from astropy.table import Table
 
-from astron.core.vocabulary import MatchStatus
-from astron.crossmatch import (
+from achird.core.vocabulary import MatchStatus
+from achird.crossmatch import (
     MatchSettings,
     crossmatch,
     custom_vizier,
@@ -74,7 +74,7 @@ def test_chance_probability_reported(candidates_frame):
 
 
 def test_local_catalogue_offline(candidates_frame):
-    from astron.crossmatch import local_catalog
+    from achird.crossmatch import local_catalog
 
     spec = local_catalog("mylist", default_err_arcsec=0.5)
     table = pd.DataFrame({"ra": [150.02], "dec": [2.0001]})
@@ -83,9 +83,9 @@ def test_local_catalogue_offline(candidates_frame):
 
 
 def test_cache_round_trip(tmp_path, monkeypatch):
-    from astron.crossmatch import services
+    from achird.crossmatch import services
 
-    monkeypatch.setenv("ASTRON_CACHE_DIR", str(tmp_path))
+    monkeypatch.setenv("ACHIRD_CACHE_DIR", str(tmp_path))
     calls = {"n": 0}
 
     def live(spec, ra, dec, r):
@@ -105,7 +105,7 @@ def test_custom_vizier_spec():
 
 
 def test_candidate_limit(candidates_frame):
-    from astron.core.errors import ArchiveError
+    from achird.core.errors import ArchiveError
 
     with pytest.raises(ArchiveError):
         crossmatch(candidates_frame, ["gaia_dr3"], fetcher=_gaia_fetch, max_candidates=2)

@@ -1,0 +1,26 @@
+# Time domain: variables and transients in a series of images, and single pulses (FRBs) in beam-formed data.
+#
+# mode synthetic: simulates 14 epochs with a variable, a transient and flux-scale errors, and a filterbank with a dispersed pulse and interference.
+# mode live:      reads images and PSRFITS or SIGPROC files, for example from the Apertif time-domain releases.
+mode: synthetic
+seed: 1
+
+data:
+  images: []               # FITS images of one field, one per epoch, with one beam (see achird_radio.core.image.convolve_to_beam)
+  mjd: []                  # observing dates; by default DATE-OBS from the headers
+  reference: null          # deep catalogue of the field; by default made from the average of all epochs
+  beamformed: []           # PSRFITS search-mode or SIGPROC files
+
+images:
+  align_flux_scale: true
+  align_min_snr: 15.0
+  false_discovery_rate: 0.05
+  min_modulation: 0.1
+  transient_sigma: 6.0
+
+pulses:
+  dm_max: 1000.0
+  threshold: 7.0
+  max_width_s: 0.1
+  zero_dm: true
+  chunk_s: 60.0            # length of data read at a time; must exceed the dispersion delay at dm_max

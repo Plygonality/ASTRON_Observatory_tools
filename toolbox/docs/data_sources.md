@@ -1,8 +1,8 @@
 # Data sources
 
-Made by `docs/generate.py` from `apdt.data_access`.
+Made by `docs/generate.py` from `achird_radio.data_access`.
 
-`apdt archives --check` contacts every service and reports which ones answer. In December 2026 the services marked *queries against the live service* were tested with real queries and downloads. The others were not contacted while version 0.1.0 was developed, so check them before you rely on one.
+`achird-radio archives --check` contacts every service and reports which ones answer. In December 2026 the services marked *queries against the live service* were tested with real queries and downloads. The others were not contacted while version 0.1.0 was developed, so check them before you rely on one.
 
 ## Archives
 
@@ -48,7 +48,7 @@ Made by `docs/generate.py` from `apdt.data_access`.
 
 ## ASTRON VO collections
 
-Use the key with `apdt catalog KEY TARGET` or `astron_vo.catalog`.
+Use the key with `achird-radio catalog KEY TARGET` or `astron_vo.catalog`.
 
 | Key | Survey | Frequency (MHz) | Beam (arcsec) |
 |---|---|---|---|
@@ -97,7 +97,7 @@ Tokens are never written to logs, run records or file names. They are sent only 
 
 ## Cache
 
-Query results are kept in `~/.cache/apdt` (change it with `APDT_CACHE_DIR`), with the query and its date. Pass `refresh=True` to a query to ask again.
+Query results are kept in `~/.cache/achird-radio` (change it with `ACHIRD_RADIO_CACHE_DIR`), with the query and its date. Pass `refresh=True` to a query to ask again.
 
 ## Downloads
 

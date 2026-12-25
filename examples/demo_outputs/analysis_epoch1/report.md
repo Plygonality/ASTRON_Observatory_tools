@@ -1,6 +1,6 @@
-# ASTRON analysis: synthetic_field_epoch1.fits
+# ACHIRD analysis: synthetic_field_epoch1.fits
 
-> ASTRON outputs are preliminary computational results. An anomaly score is a ranking, not a probability of discovery. A missing catalogue counterpart is not proof of novelty. No candidate in this report is a confirmed discovery unless its classification says CONFIRMED_DISCOVERY and cites independent verification.
+> ACHIRD outputs are preliminary computational results. An anomaly score is a ranking, not a probability of discovery. A missing catalogue counterpart is not proof of novelty. No candidate in this report is a confirmed discovery unless its classification says CONFIRMED_DISCOVERY and cites independent verification.
 
 > **Note:** Data kind SYNTHETIC: File declares itself synthetic. It is not a telescope observation.
 
@@ -8,7 +8,7 @@
 
 | Field | Value |
 |---|---|
-| observatory | SYNTHETIC-ASTRON |
+| observatory | SYNTHETIC-ACHIRD |
 | instrument | SYNTH-IMAGER |
 | detector |  |
 | filter | SYN-V |
@@ -24,19 +24,19 @@
 | Field | Value |
 |---|---|
 | file | synthetic_field_epoch1.fits |
-| sha256 | f12e25d3744e79be61e450f5d58edebf7399ce935d5bc0cd2f78d15461360465 |
+| sha256 | c99e2b65caacc9885965205069afc996f2055bc117e10063bac0b7ecf318bb67 |
 | adapter | synthetic |
 | pixel scale [arcsec] | 0.1 |
 | PSF FWHM used [px] | 2.544 |
 | PSF source | MEASURED |
-| DQ policy | DEFAULT[ASTRON_SYNTHETIC_DQ: exclude ['DO_NOT_USE'] + unnamed bits] |
+| DQ policy | DEFAULT[ACHIRD_SYNTHETIC_DQ: exclude ['DO_NOT_USE'] + unnamed bits] |
 | masked pixels | 512 |
 
 > **Note:** INFO: Synthetic data. Results are software demonstrations, not observations.
 
 ## Method
 
-Background: photutils Background2D, sigma-clipped (3σ) median, std RMS; boxes with up to 50% masked pixels used; detected sources masked (refinement pass); box (64, 64). Detection: threshold 3.0σ on an image convolved with measured PSF (FWHM 2.5443911059032884 px), at least 3 connected pixels. SNR estimator: uncorrelated_err_rss. Anomaly ranking: ensemble.
+Background: photutils Background2D, sigma-clipped (3σ) median, std RMS; boxes with up to 50% masked pixels used; detected sources masked (refinement pass); box (64, 64). Detection: threshold 3.0σ on an image convolved with measured PSF (FWHM 2.5443896835443667 px), at least 3 connected pixels. SNR estimator: uncorrelated_err_rss. Anomaly ranking: ensemble.
 
 Anomaly rank is a percentile among the sources in this image (100 = most unusual by the features used). It is a ranking for review priority, not a probability that anything is new.
 
@@ -59,8 +59,8 @@ Anomaly rank is a percentile among the sources in this image (100 = most unusual
 | 2 | 435.2 | 435 | 150.1 | 2.211 | 38.67 | 3029 | 2673 | 0.8171 | 1.135 | 99 | SHARPER_THAN_PSF | ENSEMBLE_RANK_99.0 | REVIEW_RECOMMENDED | MODERATE | AST-SHARPER-THAN-PSF;AST-DQ-REFERENCE-COINCIDENT |
 | 3 | 279.8 | 152.7 | 150.1 | 2.203 | 22.26 | 1308 | 5169 | 0.783 | 2.777 | 98.8 | SHARPER_THAN_PSF;EDGE | ENSEMBLE_RANK_98.8 | REVIEW_RECOMMENDED | MODERATE | AST-DQ-APERTURE;AST-SHARPER-THAN-PSF |
 | 4 | 153.7 | 358.5 | 150.1 | 2.209 | 126.2 | 4.082e+04 | 4763 | 8.565 | 8.548 | 97.7 | HIGHLY_ELONGATED;EXTENDED_LOW_SURFACE_BRIGHTNESS | ENSEMBLE_RANK_97.7;EXTENDED_LOW_SURFACE_BRIGHTNESS;HIGHLY_ELONGATED | NO_FLAGGED_CONCERNS_IN_AVAILABLE_CHECKS | NONE |  |
-| 5 | 371.1 | 152.9 | 150.1 | 2.203 | 68.53 | 3.026e+04 | 278.5 | 9.651 | 1.142 | 97.11 | EXTENDED_LOW_SURFACE_BRIGHTNESS | ENSEMBLE_RANK_97.1;EXTENDED_LOW_SURFACE_BRIGHTNESS | NO_FLAGGED_CONCERNS_IN_AVAILABLE_CHECKS | NONE |  |
-| 6 | 334 | 150.8 | 150.1 | 2.203 | 108.7 | 3.503e+04 | 8130 | 4.221 | 1.356 | 82.24 | EXTENDED_LOW_SURFACE_BRIGHTNESS | EXTENDED_LOW_SURFACE_BRIGHTNESS | NO_FLAGGED_CONCERNS_IN_AVAILABLE_CHECKS | NONE |  |
+| 5 | 371.1 | 152.9 | 150.1 | 2.203 | 68.56 | 3.028e+04 | 278.5 | 9.651 | 1.142 | 97.11 | EXTENDED_LOW_SURFACE_BRIGHTNESS | ENSEMBLE_RANK_97.1;EXTENDED_LOW_SURFACE_BRIGHTNESS | NO_FLAGGED_CONCERNS_IN_AVAILABLE_CHECKS | NONE |  |
+| 6 | 334 | 150.8 | 150.1 | 2.203 | 108.7 | 3.504e+04 | 8129 | 4.221 | 1.356 | 82.14 | EXTENDED_LOW_SURFACE_BRIGHTNESS | EXTENDED_LOW_SURFACE_BRIGHTNESS | NO_FLAGGED_CONCERNS_IN_AVAILABLE_CHECKS | NONE |  |
 | 7 | 335.6 | 251.8 | 150.1 | 2.206 | 82.7 | 2.346e+04 | 4424 | 4.099 | 1.315 | 77.94 | EXTENDED_LOW_SURFACE_BRIGHTNESS | EXTENDED_LOW_SURFACE_BRIGHTNESS | NO_FLAGGED_CONCERNS_IN_AVAILABLE_CHECKS | NONE |  |
 
 ![Candidate #1: REVIEW_RECOMMENDED; artefact evidence MODERATE; Condition/reliability DQ flag(s) at centre: COSMIC_RAY.; Peak pixel holds > 2× the flux fraction a PSF would: cosmic ray / hot pixel signature.](cutouts/cand_001.png)
@@ -86,11 +86,11 @@ Anomaly rank is a percentile among the sources in this image (100 = most unusual
 
 ## Limitations
 
-• Detection completeness and photometric accuracy for this image are not known until an injection-recovery test is run ('astron inject').
+• Detection completeness and photometric accuracy for this image are not known until an injection-recovery test is run ('achird inject').
 
-• Catalogue cross-matching has not been performed in this report ('astron crossmatch').
+• Catalogue cross-matching has not been performed in this report ('achird crossmatch').
 
 • Artefact inspection covers the listed checks only; 'no flagged concerns' is not validation.
 
 ---
-ASTRON 0.1.0. ASTRON is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.
+ACHIRD 0.2.0. ACHIRD is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.

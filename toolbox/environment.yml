@@ -1,9 +1,9 @@
 # Conda environment for the toolbox. From the repository root:
-#   conda env create -f toolbox/environment.yml && conda activate apdt
+#   conda env create -f toolbox/environment.yml && conda activate achird-radio
 #   pip install --no-deps -e . -e ./toolbox
 # conda-forge has no WSClean, AOFlagger or PyBDSF. PyBDSF comes from PyPI here; for the first two use the container
-# (export APDT_CONTAINER=docker:apdt:0.1.0) or a system package. conda-linux-64.lock fixes every version.
-name: apdt
+# (export ACHIRD_RADIO_CONTAINER=docker:achird-radio:0.1.0) or a system package. conda-linux-64.lock fixes every version.
+name: achird-radio
 channels: [conda-forge, nodefaults]
 dependencies:
   - python=3.12

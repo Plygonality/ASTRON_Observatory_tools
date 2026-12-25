@@ -1,7 +1,7 @@
 """Shared fixtures. Every file built here is a *layout fixture*: it has the
 structure of a real archive product (extension names, header keywords, units)
 filled with synthetic pixels. None of them is an observation, and the tests
-check that ASTRON never classifies them as one.
+check that ACHIRD never classifies them as one.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 from astropy.io import fits
 
-from astron.synthetic import make_demo_dataset, make_image_scene, tan_wcs, write_image_fits
+from achird.synthetic import make_demo_dataset, make_image_scene, tan_wcs, write_image_fits
 
 RNG = np.random.default_rng(7)
 
@@ -39,7 +39,7 @@ def small_fits(tmp_path_factory, small_scene) -> Path:
 
 @pytest.fixture(scope="session")
 def epoch1_result(demo_dir):
-    from astron.pipeline import analyze
+    from achird.pipeline import analyze
 
     return analyze(demo_dir / "synthetic_field_epoch1.fits")
 

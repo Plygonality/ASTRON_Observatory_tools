@@ -1,12 +1,17 @@
-# ASTRON — Astronomical Survey and Transient Research Observatory Network
+# ACHIRD — Archive Candidate Hunting, Inspection, Ranking and Detection
 
-**ASTRON is open-source research software that reads calibrated data from many
+**ACHIRD is open-source research software that reads calibrated data from many
 telescopes into one common, provenance-tracked format, finds and measures
 sources, ranks unusual ones for review, tests how reliable those detections are,
 compares them with astronomical catalogues and other telescopes, and keeps an
 auditable record of every candidate from first detection to final verdict.**
 
-> **Scientific integrity statement.** ASTRON produces *candidates for human
+ACHIRD (say *AY-churd*) is named after a double star in Cassiopeia. The
+software was called ASTRON until December 2026, and the command `astron` still
+works. It has no connection with ASTRON, the Netherlands Institute for Radio
+Astronomy.
+
+> **Scientific integrity statement.** ACHIRD produces *candidates for human
 > investigation*, not discoveries. An anomaly rank is a review priority, not a
 > probability that something is new. A missing catalogue counterpart is not
 > proof of novelty. Synthetic and simulated data are labelled on every output
@@ -18,8 +23,8 @@ auditable record of every candidate from first detection to final verdict.**
 ## Contents
 
 1. [Project introduction](#1-project-introduction)
-2. [What ASTRON does](#2-what-astron-does)
-3. [What it can investigate](#3-what-kinds-of-discoveries-astron-can-investigate)
+2. [What ACHIRD does](#2-what-achird-does)
+3. [What it can investigate](#3-what-kinds-of-discoveries-achird-can-investigate)
 4. [Supported observatories](#4-supported-observatories)
 5. [Architecture overview](#5-architecture-overview)
 6. [Major software components](#6-major-software-components)
@@ -45,7 +50,7 @@ New to the command line or GitHub? Start with the
 **[click-by-click guide](docs/click_by_click_guide.md)** (Windows first, with macOS/Linux notes).
 
 Working with radio interferometers or survey archives? The separate
-**[ASTRON public data toolbox](toolbox/README.md)** in `toolbox/` calibrates,
+**[Achird Radio](toolbox/README.md)** in `toolbox/` calibrates,
 images and analyses public LOFAR, Apertif/WSRT, VLA, ALMA and other radio data,
 together with NASA/ESA archives. It runs on Windows, Linux and macOS.
 
@@ -59,31 +64,31 @@ conventions and coordinate systems, which makes it slow to look at the same
 patch of sky through several telescopes or to check whether an odd-looking
 source is real.
 
-ASTRON joins three earlier Roman-focused projects by the same author
+ACHIRD joins three earlier Roman-focused projects by the same author
 (NGRST-Discovery-Toolkit, RomanRecover and RomanArtifactLens; audited in
 [docs/REPOSITORY_AUDIT.md](docs/REPOSITORY_AUDIT.md)) into one multi-observatory
 framework. Their code was ported, tested and extended. The original
 repositories are unchanged.
 
-## 2. What ASTRON does
+## 2. What ACHIRD does
 
 | Step | What happens | Module |
 |---|---|---|
-| Acquire | Search MAST (and, experimentally, ObsCore archives); download with checksum, resume, read-only storage and a provenance record | `astron.acquisition` |
-| Ingest | Read Roman, JWST, Hubble, Euclid, Rubin, TESS, ESO, ALMA or generic FITS into one data model; keep units, uncertainties, DQ flags, WCS and provenance | `astron.adapters`, `astron.models` |
-| Measure | Background, PSF measurement, PSF-matched detection, segmentation and aperture photometry with uncertainties, morphology | `astron.processing`, `astron.detection`, `astron.photometry` |
-| Rank | Ensemble anomaly ranking (Isolation Forest, LOF, robust Mahalanobis) plus physical rule flags | `astron.anomaly` |
-| Validate | Injection-recovery completeness, positional and photometric accuracy, false positives; artefact inspection with evidence codes | `astron.validation` |
-| Cross-match | Gaia, SIMBAD, Pan-STARRS, 2MASS, AllWISE, unWISE, SDSS, NVSS, FIRST, ROSAT, any VizieR table or local catalogue, with uncertainty-scaled radii, proper motion, coverage and failure states | `astron.crossmatch` |
-| Compare | Multi-band association with upper limits; two-epoch change detection | `astron.multiwavelength` |
-| Time series | Lomb-Scargle, box least squares, flares/dips, variability metrics | `astron.time_domain` |
-| Spectra | Continuum, line detection and fitting, line identification, cube moment maps | `astron.spectroscopy` |
-| Track | SQLite candidate catalogue with stable IDs, an enforced workflow, evidence and classification guards; nothing is deleted | `astron.candidates` |
-| Report | Markdown, HTML, PDF, CSV, ECSV, FITS, JSON, PNG; per-candidate dossiers | `astron.reporting` |
+| Acquire | Search MAST (and, experimentally, ObsCore archives); download with checksum, resume, read-only storage and a provenance record | `achird.acquisition` |
+| Ingest | Read Roman, JWST, Hubble, Euclid, Rubin, TESS, ESO, ALMA or generic FITS into one data model; keep units, uncertainties, DQ flags, WCS and provenance | `achird.adapters`, `achird.models` |
+| Measure | Background, PSF measurement, PSF-matched detection, segmentation and aperture photometry with uncertainties, morphology | `achird.processing`, `achird.detection`, `achird.photometry` |
+| Rank | Ensemble anomaly ranking (Isolation Forest, LOF, robust Mahalanobis) plus physical rule flags | `achird.anomaly` |
+| Validate | Injection-recovery completeness, positional and photometric accuracy, false positives; artefact inspection with evidence codes | `achird.validation` |
+| Cross-match | Gaia, SIMBAD, Pan-STARRS, 2MASS, AllWISE, unWISE, SDSS, NVSS, FIRST, ROSAT, any VizieR table or local catalogue, with uncertainty-scaled radii, proper motion, coverage and failure states | `achird.crossmatch` |
+| Compare | Multi-band association with upper limits; two-epoch change detection | `achird.multiwavelength` |
+| Time series | Lomb-Scargle, box least squares, flares/dips, variability metrics | `achird.time_domain` |
+| Spectra | Continuum, line detection and fitting, line identification, cube moment maps | `achird.spectroscopy` |
+| Track | SQLite candidate catalogue with stable IDs, an enforced workflow, evidence and classification guards; nothing is deleted | `achird.candidates` |
+| Report | Markdown, HTML, PDF, CSV, ECSV, FITS, JSON, PNG; per-candidate dossiers | `achird.reporting` |
 
-## 3. What kinds of discoveries ASTRON can investigate
+## 3. What kinds of discoveries ACHIRD can investigate
 
-ASTRON helps you *find and vet* things worth a closer look:
+ACHIRD helps you *find and vet* things worth a closer look:
 
 * **Transients and variables** — sources that appear, vanish or change between
   epochs; flares, eclipses and periodic signals in light curves.
@@ -96,7 +101,7 @@ ASTRON helps you *find and vet* things worth a closer look:
   with proper upper limits.
 * **Spectral features** — emission or absorption lines, kinematics in cubes.
 
-Most candidates turn out to be artefacts or known objects. ASTRON's job is to
+Most candidates turn out to be artefacts or known objects. ACHIRD's job is to
 make that elimination fast, documented and reproducible.
 
 ## 4. Supported observatories
@@ -129,7 +134,7 @@ HEASARC and Euclid via IVOA ObsCore TAP are **experimental**; Rubin RSP is **pla
 
 ```mermaid
 flowchart LR
-    A[Archives<br/>MAST, ESO, ALMA ...] -->|astron download<br/>checksum + sidecar| B[(Raw data<br/>read-only)]
+    A[Archives<br/>MAST, ESO, ALMA ...] -->|achird download<br/>checksum + sidecar| B[(Raw data<br/>read-only)]
     B --> C{Adapter<br/>per observatory}
     C --> D[Observation / LightCurve /<br/>Spectrum1D / SpectralCube<br/>+ provenance, DQ, WCS, units]
     D --> E[Image pipeline<br/>background → detection →<br/>photometry → anomaly rank]
@@ -148,28 +153,28 @@ Details: [docs/architecture.md](docs/architecture.md).
 
 | Package | Purpose |
 |---|---|
-| `astron.core` | errors, provenance and hashing, DQ dictionaries and masking, vocabularies, configuration |
-| `astron.models` | `Observation`, `LightCurve`, `Spectrum1D`, `SpectralCube` |
-| `astron.adapters` | one adapter per observatory + registry and auto-detection |
-| `astron.processing`, `detection`, `photometry`, `anomaly` | the image pipeline (`astron.pipeline.analyze`) |
-| `astron.validation` | matching, binomial statistics, injection-recovery, artefact inspection |
-| `astron.crossmatch` | catalogue definitions, matching engine, query services with cache |
-| `astron.multiwavelength` | band association, forced photometry, epoch comparison, difference images |
-| `astron.time_domain`, `astron.spectroscopy` | light curves; spectra and cubes |
-| `astron.candidates` | persistent catalogue, workflow, classification guards |
-| `astron.reporting` | figures, document renderer (MD/HTML/PDF), report builders |
-| `astron.acquisition` | archive search, verified downloads |
-| `astron.cli`, `astron.workflows` | command line, end-to-end workflows and demo |
-| `astron.transient_hunter` | optional: unattended transient search in public Roman catalogues (below) |
+| `achird.core` | errors, provenance and hashing, DQ dictionaries and masking, vocabularies, configuration |
+| `achird.models` | `Observation`, `LightCurve`, `Spectrum1D`, `SpectralCube` |
+| `achird.adapters` | one adapter per observatory + registry and auto-detection |
+| `achird.processing`, `detection`, `photometry`, `anomaly` | the image pipeline (`achird.pipeline.analyze`) |
+| `achird.validation` | matching, binomial statistics, injection-recovery, artefact inspection |
+| `achird.crossmatch` | catalogue definitions, matching engine, query services with cache |
+| `achird.multiwavelength` | band association, forced photometry, epoch comparison, difference images |
+| `achird.time_domain`, `achird.spectroscopy` | light curves; spectra and cubes |
+| `achird.candidates` | persistent catalogue, workflow, classification guards |
+| `achird.reporting` | figures, document renderer (MD/HTML/PDF), report builders |
+| `achird.acquisition` | archive search, verified downloads |
+| `achird.cli`, `achird.workflows` | command line, end-to-end workflows and demo |
+| `achird.transient_hunter` | optional: unattended transient search in public Roman catalogues (below) |
 
 **Transient Hunter (optional).** Watches public Roman WFI source catalogues on
 MAST for sources that appear, vanish or change, checks them against TNS, SIMBAD
 and Gaia DR3, builds a local dashboard and sends a phone alert. It writes TNS
 report *drafts* and **never submits them**: you review and submit yourself. It
-has its own command (`hunter`), settings and database, separate from the ASTRON
+has its own command (`hunter`), settings and database, separate from the ACHIRD
 candidate catalogue, and has not yet run against the live services. Install it
 with `python -m pip install -e ".[transient-hunter]"`; setup, scheduling and
-limitations are in [its README](src/astron/transient_hunter/README.md).
+limitations are in [its README](src/achird/transient_hunter/README.md).
 
 ## 7. System requirements
 
@@ -185,8 +190,8 @@ limitations are in [its README](src/astron/transient_hunter/README.md).
 ## 8. Installation
 
 ```bash
-git clone https://github.com/Plygonality/ASTRON---Astronomical-Survey-and-Transient-Research-Observatory-Network.git
-cd ASTRON---Astronomical-Survey-and-Transient-Research-Observatory-Network
+git clone https://github.com/Plygonality/ASTRON_Observatory_tools.git
+cd ASTRON_Observatory_tools
 python -m venv .venv
 ```
 
@@ -229,13 +234,13 @@ Example: `python -m pip install -e ".[archives,roman]"`.
 ## 10. First run
 
 ```bash
-astron doctor          # checks Python, packages, write access (no network)
-astron demo --out astron_demo
+achird doctor          # checks Python, packages, write access (no network)
+achird demo --out achird_demo
 ```
 
 The demo makes a **synthetic** data set (clearly labelled: images, a light
 curve, a spectrum and a radio-style cube) and runs every module on it in about
-20 seconds. Open `astron_demo/analysis_epoch1/report.html` in a browser. The
+20 seconds. Open `achird_demo/analysis_epoch1/report.html` in a browser. The
 expected results — the planted transient found as `NEW_IN_EPOCH2`, the planted
 transit recovered at P ≈ 3.20 d, Hα identified — are listed in
 [docs/getting_started.md](docs/getting_started.md).
@@ -243,18 +248,18 @@ transit recovered at P ≈ 3.20 d, Hα identified — are listed in
 ## 11. Basic command examples
 
 ```bash
-astron observatories                        # what each adapter reads, and its status
-astron validate image_cal.fits              # problems before analysis
-astron inspect image_cal.fits --provenance  # metadata ASTRON reads
-astron analyze image_cal.fits --out runs/img1
-astron discover image_cal.fits --out runs/img1 --db my_candidates.db
-astron inject image_cal.fits --out runs/img1_validation
-astron compare epoch1.fits epoch2.fits --out runs/compare
-astron compare opt.fits ir.fits --mode bands --out runs/bands
-astron timeseries tess_lc.fits --out runs/lc
-astron spectrum spectrum_x1d.fits --out runs/spec
-astron crossmatch runs/img1/candidates.csv --out runs/xm --epoch 2023.5
-astron candidates --db my_candidates.db list
+achird observatories                        # what each adapter reads, and its status
+achird validate image_cal.fits              # problems before analysis
+achird inspect image_cal.fits --provenance  # metadata ACHIRD reads
+achird analyze image_cal.fits --out runs/img1
+achird discover image_cal.fits --out runs/img1 --db my_candidates.db
+achird inject image_cal.fits --out runs/img1_validation
+achird compare epoch1.fits epoch2.fits --out runs/compare
+achird compare opt.fits ir.fits --mode bands --out runs/bands
+achird timeseries tess_lc.fits --out runs/lc
+achird spectrum spectrum_x1d.fits --out runs/spec
+achird crossmatch runs/img1/candidates.csv --out runs/xm --epoch 2023.5
+achird candidates --db my_candidates.db list
 ```
 
 Every command has `--help`. Add `-v` for more detail or `-q` for less.
@@ -262,33 +267,33 @@ Every command has `--help`. Add `-v` for more detail or `-q` for less.
 ## 12. Data acquisition
 
 ```bash
-astron search --ra 53.16 --dec -27.78 --radius 2 --missions JWST,HST --out found.csv
-astron products 87602960 --out products.csv     # MAST obsid(s) from the search
-astron download --products products.csv --dest data/raw
-astron verify data/raw/*.fits
+achird search --ra 53.16 --dec -27.78 --radius 2 --missions JWST,HST --out found.csv
+achird products 87602960 --out products.csv     # MAST obsid(s) from the search
+achird download --products products.csv --dest data/raw
+achird verify data/raw/*.fits
 ```
 
 Downloads are HTTPS-only to known archive hosts, resumable, size- and
 checksum-checked, format-checked, stored **read-only**, and get a
-`<file>.astron.json` sidecar. Only files with a matching sidecar are labelled
+`<file>.achird.json` sidecar. Only files with a matching sidecar are labelled
 `OBSERVATION`; anything else you open is `UNVERIFIED`. Proprietary products need
-your own `MAST_API_TOKEN` environment variable; ASTRON never bypasses access
+your own `MAST_API_TOKEN` environment variable; ACHIRD never bypasses access
 controls. You can also download through the archive web portals
 ([guide part C](docs/click_by_click_guide.md#c-obtaining-astronomical-data)).
 
 ## 13. Analysis workflow
 
-1. **Validate** the file (`astron validate`).
-2. **Analyse** (`astron analyze` or `astron discover`): DQ mask → background →
+1. **Validate** the file (`achird validate`).
+2. **Analyse** (`achird analyze` or `achird discover`): DQ mask → background →
    PSF measured from bright isolated stars → PSF-matched detection → photometry
    with uncertainties → anomaly ranking → candidate selection.
 3. **Inspect** candidates (artefact evidence codes, cutouts).
-4. **Validate** the detection itself (`astron inject`): completeness versus
+4. **Validate** the detection itself (`achird inject`): completeness versus
    flux, 50 % limit, positional and photometric accuracy, false positives.
-5. **Cross-match** (`astron crossmatch` or `discover --crossmatch`).
-6. **Compare** other epochs and wavelengths (`astron compare`).
-7. **Record** evidence and decisions (`astron candidates ...`).
-8. **Report** (`astron candidates report`, dossiers).
+5. **Cross-match** (`achird crossmatch` or `discover --crossmatch`).
+6. **Compare** other epochs and wavelengths (`achird compare`).
+7. **Record** evidence and decisions (`achird candidates ...`).
+8. **Report** (`achird candidates report`, dossiers).
 
 ## 14. Candidate validation
 
@@ -304,7 +309,7 @@ See [docs/candidate_validation.md](docs/candidate_validation.md).
 ## 15. Candidate management
 
 Each candidate gets a stable ID (`AC-` + 12 hex digits from the file checksum
-and position) and an internal designation (`ASTRON-CAND Jhhmmss.ss±ddmmss.s`,
+and position) and an internal designation (`ACHIRD-CAND Jhhmmss.ss±ddmmss.s`,
 not an IAU name). Status moves through
 
 `DETECTED → SCREENED → VALIDATED → CROSS_MATCHED → INVESTIGATED → INDEPENDENTLY_REVIEWED → PUBLICATION_READY`
@@ -317,20 +322,20 @@ are guarded by evidence rules; synthetic and simulated data cannot get past
 `TECHNICALLY_VALIDATED_CANDIDATE`. The database refuses deletions.
 
 ```bash
-astron candidates --db my.db show AC-1CCB9E9D971B
-astron candidates --db my.db evidence AC-1CCB9E9D971B --kind manual_review --summary "Cutout looks stellar" --actor "Emil van Dam"
-astron candidates --db my.db set-status AC-1CCB9E9D971B VALIDATED --reason "Reviewed" --actor "Emil van Dam" --evidence 2 5
-astron candidates --db my.db set-status AC-1CCB9E9D971B REJECTED --reason "Cosmic ray" --actor "Emil van Dam"
+achird candidates --db my.db show AC-1CCB9E9D971B
+achird candidates --db my.db evidence AC-1CCB9E9D971B --kind manual_review --summary "Cutout looks stellar" --actor "Emil van Dam"
+achird candidates --db my.db set-status AC-1CCB9E9D971B VALIDATED --reason "Reviewed" --actor "Emil van Dam" --evidence 2 5
+achird candidates --db my.db set-status AC-1CCB9E9D971B REJECTED --reason "Cosmic ray" --actor "Emil van Dam"
 ```
 
 ## 16. Report generation
 
-* `astron analyze` writes `report.md`, `report.html` (self-contained) and
+* `achird analyze` writes `report.md`, `report.html` (self-contained) and
   `report.pdf` with the overview image, candidate table and cutouts.
-* `astron inject` → `validation_report.*` with the completeness curve.
-* `astron timeseries`, `astron spectrum`, `astron crossmatch` → their own reports.
-* `astron candidates report --out DIR` → catalogue in CSV, ECSV, FITS, JSON + report.
-* `astron candidates dossier ID --out DIR` → one candidate's full history.
+* `achird inject` → `validation_report.*` with the completeness curve.
+* `achird timeseries`, `achird spectrum`, `achird crossmatch` → their own reports.
+* `achird candidates report --out DIR` → catalogue in CSV, ECSV, FITS, JSON + report.
+* `achird candidates dossier ID --out DIR` → one candidate's full history.
 
 Every report repeats the scientific disclaimer, names the data kind, and
 states the method and its limitations.
@@ -338,13 +343,13 @@ states the method and its limitations.
 ## 17. Python API examples
 
 ```python
-import astron
-from astron.pipeline import AnalysisConfig, analyze
-from astron.validation.injection import InjectionConfig, run_injection_recovery
-from astron.crossmatch import crossmatch
-from astron.candidates import CandidateStore
+import achird
+from achird.pipeline import AnalysisConfig, analyze
+from achird.validation.injection import InjectionConfig, run_injection_recovery
+from achird.crossmatch import crossmatch
+from achird.candidates import CandidateStore
 
-obs = astron.open_dataset("jw01234001001_02101_00001_nrcb1_cal.fits")
+obs = achird.open_dataset("jw01234001001_02101_00001_nrcb1_cal.fits")
 print(obs.summary()["data_kind"], obs.unit, obs.pixel_scale_or_none())
 
 result = analyze(obs, AnalysisConfig(threshold_sigma=3.0))
@@ -375,16 +380,16 @@ runs/img1/
 └── report.md / report.html / report.pdf
 ```
 
-Raw data stays where you put it (read-only). ASTRON refuses to write outputs
+Raw data stays where you put it (read-only). ACHIRD refuses to write outputs
 into the folder that holds the input file.
 
 ## 19. Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| `astron` is not recognised | activate the virtual environment, or run `python -m astron.cli` |
+| `achird` is not recognised | activate the virtual environment, or run `python -m achird.cli` |
 | PowerShell: "running scripts is disabled" | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or use Command Prompt |
-| `OptionalDependencyError: ... pip install astron-research[archives]` | install the extra it names |
+| `OptionalDependencyError: ... pip install achird[archives]` | install the extra it names |
 | `UnsupportedProductError: ... 'uncal' product` | download the calibrated product (`_cal`, `_i2d`, `_flt`, `_drz`, …) |
 | `Access denied (403)` | proprietary data; set `MAST_API_TOKEN` if you are entitled, otherwise wait for public release |
 | `content looks like HTML` | the archive returned an error page; retry or check the URL |
@@ -397,7 +402,7 @@ Full list: [docs/troubleshooting.md](docs/troubleshooting.md) · [FAQ](docs/faq.
 * Detection, photometry and morphology are classical (segmentation + apertures),
   not PSF-fitting; crowded fields and blended sources are measured less well.
 * The PSF is approximated by a Gaussian of the measured FWHM; real PSFs have
-  wings and spikes. `astron inject --psf` accepts a model PSF image.
+  wings and spikes. `achird inject --psf` accepts a model PSF image.
 * SNR assumes uncorrelated noise; drizzled/resampled mosaics and radio images
   have correlated noise, flagged in `snr_caveat`.
 * Anomaly ranks are relative to the sources in the same image.
@@ -411,10 +416,10 @@ Full list: [docs/troubleshooting.md](docs/troubleshooting.md) · [FAQ](docs/faq.
 
 ## 21. Citation and attribution
 
-Cite ASTRON with [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository"
+Cite ACHIRD with [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository"
 button). Reports list the catalogues used; cite them (Gaia, SIMBAD, 2MASS, …)
 and acknowledge the archives (MAST, ESO, ALMA, …) as their policies require.
-ASTRON builds on Astropy, photutils, astroquery, scikit-learn, NumPy, SciPy,
+ACHIRD builds on Astropy, photutils, astroquery, scikit-learn, NumPy, SciPy,
 pandas and matplotlib — please cite them too.
 
 ## 22. Contribution instructions
@@ -437,4 +442,4 @@ issues privately ([SECURITY.md](SECURITY.md)). Code of conduct:
 
 ---
 
-ASTRON © 2026 Emil van Dam · MIT License
+ACHIRD © 2026 Emil van Dam · MIT License

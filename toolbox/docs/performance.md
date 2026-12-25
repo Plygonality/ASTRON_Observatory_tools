@@ -1,6 +1,6 @@
 # Performance
 
-Measured on a virtual machine with 4 processors (x86-64) and 15 GB of memory. Measure your own machine with `apdt bench`. On this shared machine, repeated runs differed by up to 50 %.
+Measured on a virtual machine with 4 processors (x86-64) and 15 GB of memory. Measure your own machine with `achird-radio bench`. On this shared machine, repeated runs differed by up to 50 %.
 
 ## Speed
 

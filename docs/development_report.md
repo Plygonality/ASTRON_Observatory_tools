@@ -1,4 +1,4 @@
-# ASTRON 0.1.0 — development report
+# ACHIRD 0.1.0 — development report
 
 Date: 2026-12-12 · Owner and research direction: Emil van Dam ·
 Implementation: AI-assisted software development (an AI coding assistant
@@ -24,7 +24,7 @@ evidence) and what was **not verified**.
 | 9 | Documentation (README, 18 documents, examples) | done |
 | 10 | CI, verification, release notes, this report | done; no release published |
 
-Size: 67 Python modules (~9,200 lines) in `src/astron`, ~1,400 lines of tests.
+Size: 67 Python modules (~9,200 lines) in `src/achird`, ~1,400 lines of tests.
 
 ## 2. Verification actually performed
 
@@ -34,7 +34,7 @@ Size: 67 Python modules (~9,200 lines) in `src/astron`, ~1,400 lines of tests.
 | Clean install, Python 3.11, `.[dev,archives]` | all passed, Roman tests skipped (extra not installed) |
 | Clean install, Python 3.12, `.[dev,archives,roman]` | all passed, including `-m roman` |
 | `ruff check src tests examples` | clean |
-| `astron demo` end to end | ~20 s; results below |
+| `achird demo` end to end | ~20 s; results below |
 | Every documented CLI command | run on the synthetic demo; outputs quoted in the guide come from these runs |
 | `examples/python_api.py` | runs offline end to end |
 | Visual check of report figures and the PDF | acceptable after fixes |
@@ -72,7 +72,7 @@ able to validate a cosmic ray (policy tightened).
    differences.
 2. JWST positions use the FITS-WCS approximation rather than GWCS.
 3. Euclid flag bits are opaque; ESO/ALMA/CADC/IRSA/HEASARC/Euclid archive access is experimental; Rubin RSP access is not implemented.
-4. No scientific result has been produced or validated with ASTRON.
+4. No scientific result has been produced or validated with ACHIRD.
 
 ## 5. Acceptance criteria not met (and why)
 
@@ -86,7 +86,7 @@ able to validate a cosmic ray (policy tightened).
 
 ## 6. Recommended next steps
 
-1. Run `astron download` + `astron discover` on one public JWST `_cal`, one HST `_flc` and one TESS `_lc` file; add them (or their checksums and archive IDs) as `live` tests.
+1. Run `achird download` + `achird discover` on one public JWST `_cal`, one HST `_flc` and one TESS `_lc` file; add them (or their checksums and archive IDs) as `live` tests.
 2. Apply the predecessor-repository fixes listed in the audit.
 3. Add GWCS support for JWST via `stdatamodels`.
 4. Review the documentation as a first-time user on Windows and record any friction.

@@ -1,4 +1,4 @@
-// Performance-critical kernels for the ASTRON Public Data Toolbox.
+// Performance-critical kernels for Achird Radio.
 //
 // Rules for every kernel in this file:
 //   * array shapes are checked before the GIL is released;
@@ -639,7 +639,7 @@ void set_threads(int n) {
 }  // namespace
 
 PYBIND11_MODULE(_kernels, m) {
-  m.doc() = "C++ kernels of the ASTRON Public Data Toolbox. Use the Python wrappers; these functions check shapes only.";
+  m.doc() = "C++ kernels of Achird Radio. Use the Python wrappers; these functions check shapes only.";
   m.def("flag_rfi", &flag_rfi, py::arg("amp"), py::arg("flags"), py::arg("base"), py::arg("rho"), py::arg("max_window"),
         py::arg("iterations"), py::arg("smooth_t"), py::arg("smooth_c"), py::arg("eta_t"), py::arg("eta_c"));
   m.def("sir_operator", &sir_operator, py::arg("flags"), py::arg("eta"));

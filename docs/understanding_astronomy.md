@@ -1,13 +1,13 @@
-# Understanding the astronomy behind ASTRON
+# Understanding the astronomy behind ACHIRD
 
-Each concept below is tagged with how ASTRON obtains it:
+Each concept below is tagged with how ACHIRD obtains it:
 
 * **MEASURED** — read directly from pixels or the file (with uncertainty where possible)
 * **CALCULATED** — derived deterministically from measured values
 * **INFERRED** — estimated with a model or assumption that could be wrong
 * **CLASSIFIED** — a label assigned by rules, an algorithm or a person
 
-| Concept | What it is | In ASTRON | Kind |
+| Concept | What it is | In ACHIRD | Kind |
 |---|---|---|---|
 | **Right Ascension (RA)** | Sky "longitude", 0–360° (often written in hours: 24 h = 360°) | `ra` column, ICRS degrees | CALCULATED from pixel position + WCS |
 | **Declination (Dec)** | Sky "latitude", −90° to +90° | `dec` column | CALCULATED |
@@ -27,10 +27,10 @@ Each concept below is tagged with how ASTRON obtains it:
 | **Detector artefacts** | Hot pixels, bad columns, saturation bleed, persistence, diffraction spikes, ghosts | inspection codes `AST-AXIS-ALIGNED-ELONGATION`, `AST-FLAT-TOP`, `AST-EDGE`, … | CLASSIFIED (evidence, not proof) |
 | **Cross-matching** | Finding catalogue objects near a position, within the combined uncertainties | `MATCHED` / `AMBIGUOUS` / `NO_MATCH` / `NOT_COVERED` / `QUERY_FAILED` + chance-coincidence probability | CALCULATED distances; statuses CLASSIFIED |
 | **Proper motion** | A star's yearly movement across the sky (Gaia: mas/yr) | Gaia positions moved from epoch 2016.0 to your `--epoch` | CALCULATED (linear; parallax ignored) |
-| **SED** (spectral energy distribution) | Brightness versus wavelength | multi-band table with fluxes and upper limits (`astron compare --mode bands`); no SED fitting | MEASURED per band; no model fitting yet |
+| **SED** (spectral energy distribution) | Brightness versus wavelength | multi-band table with fluxes and upper limits (`achird compare --mode bands`); no SED fitting | MEASURED per band; no model fitting yet |
 | **Transients** | Sources that appear or vanish (supernovae, novae, flares, moving objects) | `NEW_IN_EPOCH2`, `ABSENT_IN_EPOCH2` | CLASSIFIED (two epochs, no PSF matching) |
 | **Variability** | Brightness changing over time | `VARIABLE` between epochs; light-curve RMS, MAD, excess variance, Lomb-Scargle period, BLS transits, flares/dips | CALCULATED statistics; INFERRED periods |
-| **Completeness** | Fraction of real sources of a given brightness that the pipeline finds | `astron inject` → completeness vs flux, with Wilson and Clopper-Pearson 95 % intervals | MEASURED by simulation, for that image only |
+| **Completeness** | Fraction of real sources of a given brightness that the pipeline finds | `achird inject` → completeness vs flux, with Wilson and Clopper-Pearson 95 % intervals | MEASURED by simulation, for that image only |
 | **False positives** | Detections that are not real sources | injection run vs baseline; inspection evidence | CALCULATED estimate |
 | **Anomaly scores** | How different a source's measurements are from the others in the same image (Isolation Forest, LOF, robust Mahalanobis → averaged percentile rank) | `anomaly_rank` 0–100, `rank_status` | CALCULATED; it is **not** a probability of being astrophysically new |
 | **Injection-recovery** | Adding artificial sources of known flux and position and checking how many are found and how accurately | positional and photometric accuracy, 50 %-completeness flux | MEASURED (on synthetic injections into the real image) |

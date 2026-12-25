@@ -10,6 +10,6 @@ labels: bug
 
 **Steps to reproduce** (commands, or a short Python snippet)
 
-**Environment** — paste the output of `astron doctor`
+**Environment** — paste the output of `achird doctor`
 
 **Data** — observatory, instrument, product type (e.g. JWST NIRCam `_cal.fits`). Do not attach proprietary data; describe it or link the public archive record.

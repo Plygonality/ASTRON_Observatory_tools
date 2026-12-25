@@ -1,11 +1,11 @@
 # Getting started (10 minutes)
 
 ```bash
-astron doctor
-astron demo --out astron_demo
+achird doctor
+achird demo --out achird_demo
 ```
 
-`astron demo` writes **synthetic** data and runs every module (≈ 20 s). Expected
+`achird demo` writes **synthetic** data and runs every module (≈ 20 s). Expected
 results (these were the values when this was written; small differences between
 library versions are normal):
 
@@ -24,8 +24,8 @@ library versions are normal):
 Next: run on your own file.
 
 ```bash
-astron validate my_image_cal.fits
-astron discover my_image_cal.fits --out runs/first --db my_candidates.db
+achird validate my_image_cal.fits
+achird discover my_image_cal.fits --out runs/first --db my_candidates.db
 ```
 
 Then follow [click-by-click guide parts D–G](click_by_click_guide.md#d-running-the-first-analysis).

@@ -1,6 +1,6 @@
 # Supported observatories
 
-Generated from each adapter's `describe()` (run `astron observatories` to see the
+Generated from each adapter's `describe()` (run `achird observatories` to see the
 same information for your installed version). Status words:
 
 * **FULLY_IMPLEMENTED** — all listed products are read with units, uncertainties, DQ,
@@ -24,7 +24,7 @@ same information for your installed version). Status words:
 | `alma` | ALMA | PARTIALLY_IMPLEMENTED | archive FITS continuum images and cubes | no visibilities; pbcor inferred from filename; per-channel beams not read |
 | `euclid` | Euclid | EXPERIMENTAL | MER mosaics + RMS/FLAG; MEF frames | flag bits opaque until a verified dictionary exists |
 | `generic_fits` | any | FULLY_IMPLEMENTED | any 2-D FITS image | no instrument knowledge |
-| `synthetic` | ASTRON test data | FULLY_IMPLEMENTED | ASTRON synthetic files, legacy NPZ scenes | never observations |
+| `synthetic` | ACHIRD test data | FULLY_IMPLEMENTED | ACHIRD synthetic files, legacy NPZ scenes | never observations |
 
 ## Data-quality dictionaries
 
@@ -32,7 +32,7 @@ Each instrument's DQ bits are interpreted from a named dictionary (Roman,
 JWST, HST ACS/WFC3, Rubin mask planes from the file header, TESS QUALITY), with
 every bit assigned a category (exclude, condition, reference-only). The same
 bit value means different things for different instruments (for example,
-value 16 is `GW_AFFECTED_DATA` for Roman but `OUTLIER` for JWST), so ASTRON
+value 16 is `GW_AFFECTED_DATA` for Roman but `OUTLIER` for JWST), so ACHIRD
 never shares one interpretation across missions. Unknown bits are reported as
 undocumented and are not silently treated as good.
 
@@ -40,10 +40,10 @@ undocumented and are not silently treated as good.
 
 | Archive | Search | Download | Status |
 |---|---|---|---|
-| MAST (Roman, JWST, HST, TESS, …) | `astron search --archive mast` (astroquery) | `astron download` | IMPLEMENTED |
-| ESO, ALMA, CADC, IRSA, HEASARC, Euclid | ObsCore TAP (`astron search --archive eso` …) | via `access_url`/DataLink | EXPERIMENTAL |
+| MAST (Roman, JWST, HST, TESS, …) | `achird search --archive mast` (astroquery) | `achird download` | IMPLEMENTED |
+| ESO, ALMA, CADC, IRSA, HEASARC, Euclid | ObsCore TAP (`achird search --archive eso` …) | via `access_url`/DataLink | EXPERIMENTAL |
 | Rubin RSP | — | — | PLANNED (download data yourself under your data rights) |
 
 Proprietary data: set `MAST_API_TOKEN` (MAST) or `RUBIN_RSP_TOKEN` as
-environment variables. ASTRON never stores tokens, never writes them to logs
+environment variables. ACHIRD never stores tokens, never writes them to logs
 or manifests, and never tries to get around access controls.

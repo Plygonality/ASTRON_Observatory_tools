@@ -1,4 +1,4 @@
-# ASTRON repository audit (Phase 1)
+# ACHIRD repository audit (Phase 1)
 
 Audit date: 2026-12-12. Performed by an AI coding agent (Claude Code) for the
 project owner and research lead, Emil van Dam (GitHub: Plygonality). Every
@@ -108,15 +108,15 @@ budget consistency), `stats.morphology` (local segmentation),
 | A-06 | HIGH | `err` loaded and ignored | **Fixed** (`199e802`). SNR estimator is chosen and named. |
 | A-07 | CRITICAL | Every nonzero DQ bit masked | **Fixed**. Default `EXCLUDE_DO_NOT_USE`. |
 | A-08 | HIGH | No detections aborted the run | **Fixed**. Empty catalogue written. |
-| A-09 | HIGH | One fixed 1.2 px kernel, not matched to any PSF | **Open.** ASTRON derives the kernel from the instrument PSF when known. |
-| A-10 | HIGH | Anomaly percentile is a within-image rank | **Open by design.** Documented; ASTRON keeps it as a rank and adds an ensemble. |
-| A-11 | HIGH | `known` is the only match vocabulary; many-to-one; no coverage | **Open.** ASTRON replaces it (section 7). |
+| A-09 | HIGH | One fixed 1.2 px kernel, not matched to any PSF | **Open.** ACHIRD derives the kernel from the instrument PSF when known. |
+| A-10 | HIGH | Anomaly percentile is a within-image rank | **Open by design.** Documented; ACHIRD keeps it as a rank and adds an ensemble. |
+| A-11 | HIGH | `known` is the only match vocabulary; many-to-one; no coverage | **Open.** ACHIRD replaces it (section 7). |
 | A-12/A-13 | HIGH | No multi-band, time-domain, or catalogue service client | **Open.** |
 | A-14 | HIGH | Full-frame float64 copies, no memmap | **Open.** |
 | B-01 | CRITICAL | `romanrecoverer run --detector ngrst-discover` exits 2 (`point_scene.npz has no 'image' array`) | **Open, reproduced today.** |
 | B-02 | HIGH | romanisim filter list has `K213`, not `F213` | **Open** (`schemas.py` line 68). |
 | B-03 | HIGH | ngrst adapter cannot forward detection flags | **Open.** |
-| B-04 | HIGH | Photometric recovery can never be computed for ngrst output | **Open.** ASTRON injects in image units and measures in the same units, so the ratio is defined. |
+| B-04 | HIGH | Photometric recovery can never be computed for ngrst output | **Open.** ACHIRD injects in image units and measures in the same units, so the ratio is defined. |
 | B-06 | LOW | Dead `pass` branch in `evaluate.py` | **Open** (line 213). |
 | B-07 | MEDIUM | `real_data` is a caller-supplied label | **Open by design.** |
 | C-01 | MEDIUM | `doctor` says toolkit returned HTTP 404 | **Open** (`doctor.py` line 48). |
@@ -154,27 +154,27 @@ budget consistency), `stats.morphology` (local segmentation),
 | Named SNR estimators | NGRST | Shared | None |
 | Isolation Forest on morphology features | NGRST | One of several anomaly rankers | None, but it is per-image only |
 | Hungarian one-to-one matcher, eligibility, Wilson/CP/bootstrap, precision policy, stratification | Recover | Shared validation statistics | None |
-| Synthetic injection | Recover | Pattern only | Recover injects into a blank canvas; ASTRON injects into the observation |
+| Synthetic injection | Recover | Pattern only | Recover injects into a blank canvas; ACHIRD injects into the observation |
 | romanisim L2 adapter | Recover | Stays Roman-specific | Entirely Roman |
 | Evidence-code pattern, bitwise DQ decomposition, annulus background, err/variance consistency | ArtifactLens | Shared inspection framework | Roman flag table, L3 context semantics, STPSF |
 | One-pixel morphology heuristic | ArtifactLens | **Not reused** | Replaced with a comparison against the instrument PSF FWHM |
 
 ## 7. Decisions taken from this audit
 
-1. **Monorepo.** ASTRON is one installable package (`astron`) with
+1. **Monorepo.** ACHIRD is one installable package (`achird`) with
    optional extras per observatory. The three existing repositories are
    left unchanged and functional. No history in them was rewritten.
 2. **Code is ported, not imported.** The useful algorithms are copied into
-   ASTRON with attribution in each module docstring. Importing the three
+   ACHIRD with attribution in each module docstring. Importing the three
    packages would carry the incompatible NPZ layouts (C-02) and NGRST's exact
-   pins (D-02) into ASTRON.
-3. **Every finding marked "Open" with an ASTRON note above is addressed in
-   ASTRON's code**, with a test: instrument-aware kernels (A-09), a match
+   pins (D-02) into ACHIRD.
+3. **Every finding marked "Open" with an ACHIRD note above is addressed in
+   ACHIRD's code**, with a test: instrument-aware kernels (A-09), a match
    vocabulary with coverage and ambiguity (A-11), photometric recovery in
    image units (B-04), PSF-relative sharpness instead of the one-pixel rule
    (C-03), DQ bit categories so reference-file bits do not force review (C-05),
    a KD-tree pre-filter before the Hungarian solve (G-02), one declared
    synthetic format (C-02).
 4. **Fixes to the legacy repositories are not pushed from this session.**
-   This session has write access only to the ASTRON repository. B-01, B-02,
+   This session has write access only to the ACHIRD repository. B-01, B-02,
    B-06 and C-01 remain open there and are listed for the owner.

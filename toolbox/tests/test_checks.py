@@ -10,10 +10,10 @@ import numpy as np
 import pytest
 import yaml
 
-from apdt import cli
-from apdt.spectral import cube as C
-from apdt.workflows import common
-from apdt.workflows.common import Report
+from achird_radio import cli
+from achird_radio.spectral import cube as C
+from achird_radio.workflows import common
+from achird_radio.workflows.common import Report
 
 
 def _summary(tmp_path, *checks, synthetic=False):
@@ -54,7 +54,7 @@ def test_the_command_says_what_happened(tmp_path, monkeypatch, capsys, checks, c
 
 def _edge_noise(path):
     """The simulated cube with noise that grows towards the edge, like an image that was corrected for the primary beam."""
-    from apdt.core.image import read_image
+    from achird_radio.core.image import read_image
 
     c = read_image(path)
     yy, xx = np.indices(c.data.shape[1:]) - np.array(c.data.shape[1:])[:, None, None] / 2
@@ -70,7 +70,7 @@ def _edge_noise(path):
 
 
 def _cube_run(tmp_path, monkeypatch, uniform, change=_edge_noise):
-    from apdt.workflows.spectral_line_cube import steps as S
+    from achird_radio.workflows.spectral_line_cube import steps as S
 
     cfg = yaml.safe_load(common.prepare("spectral_line_cube", tmp_path, settings={"line": {"velocity_range_kms": [1200, 1640]}, "flux": {"injections": 0}}).read_text(encoding="utf-8"))
     for d in ("data", "line", "moments", "measure"):
@@ -101,8 +101,8 @@ def test_a_wrong_noise_model_cannot_pass(tmp_path, monkeypatch):
 
 def test_a_mask_without_free_channels_cannot_pass(tmp_path, monkeypatch):
     """The case that version 0.1.0 first reported as "All checks passed"."""
-    from apdt.core.image import read_image
-    from apdt.workflows.spectral_line_cube import steps as S
+    from achird_radio.core.image import read_image
+    from achird_radio.workflows.spectral_line_cube import steps as S
 
     cfg = _cube_run(tmp_path, monkeypatch, uniform=False)[0]
     m = read_image(tmp_path / "moments/mask.fits")
@@ -115,7 +115,7 @@ def test_a_mask_without_free_channels_cannot_pass(tmp_path, monkeypatch):
 
 def _artefacts(path):
     """Rings around the galaxy in the channels with the line, as sidelobes or missing short spacings make them."""
-    from apdt.core.image import read_image
+    from achird_radio.core.image import read_image
 
     c = read_image(path)
     yy, xx = np.indices(c.data.shape[1:]) - np.array(c.data.shape[1:])[:, None, None] / 2
@@ -133,5 +133,5 @@ def test_artefacts_around_the_emission_cannot_pass(tmp_path, monkeypatch):
 def live_report(name, path):
     """The report that the same measurements would give for real data."""
     cfg = yaml.safe_load((path / "config.yaml").read_text(encoding="utf-8"))
-    importlib.import_module(f"apdt.workflows.{name}.steps").report({**cfg, "mode": "live"}, path)
+    importlib.import_module(f"achird_radio.workflows.{name}.steps").report({**cfg, "mode": "live"}, path)
     return common.read_json(path / "summary.json")

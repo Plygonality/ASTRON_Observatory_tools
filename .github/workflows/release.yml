@@ -54,17 +54,17 @@ jobs:
           python-version: "3.12"
       - uses: actions/download-artifact@v4
         with:
-          pattern: apdt-windows-*
+          pattern: achird-radio-windows-*
           path: files
           merge-multiple: true
-      - name: Build the astron-research package, which the toolbox needs and PyPI does not have
+      - name: Build the achird package, which the toolbox needs and PyPI does not have
         run: pip install build && python -m build --wheel --outdir files .
       - name: Check that all files are there, and write their checksums
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
           cd files
-          for py in cp311 cp312 cp313; do test -f "astron_public_data_toolbox-$VERSION-$py-$py-win_amd64.whl"; done
+          for py in cp311 cp312 cp313; do test -f "achird_radio-$VERSION-$py-$py-win_amd64.whl"; done
           test "$(ls ./*.whl | wc -l)" = 4
           sha256sum ./*.whl | sed 's# \./# #' | tee SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
@@ -94,4 +94,4 @@ jobs:
             gh release delete "toolbox-v$VERSION" --cleanup-tag --yes
           fi
           gh release create "toolbox-v$VERSION" files/* --target "$GITHUB_SHA" \
-            --title "ASTRON public data toolbox $VERSION" --notes-file toolbox/RELEASE_NOTES.md
+            --title "Achird Radio $VERSION" --notes-file toolbox/RELEASE_NOTES.md

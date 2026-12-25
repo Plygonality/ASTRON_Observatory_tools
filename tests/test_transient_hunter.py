@@ -15,8 +15,8 @@ pa = pytest.importorskip("pyarrow", reason="needs the transient-hunter extra")
 pytest.importorskip("requests", reason="needs the transient-hunter extra")
 import pyarrow.parquet as pq
 
-from astron.transient_hunter import archive, catalog, cli, config, cycle, known
-from astron.transient_hunter.store import Store
+from achird.transient_hunter import archive, catalog, cli, config, cycle, known
+from achird.transient_hunter.store import Store
 
 RA0, DEC0 = 150.16, 2.117
 T = {0: 61337.0, 1: 61356.0, 2: 61382.0}
@@ -185,9 +185,9 @@ def test_missing_extra_is_explained(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(importlib.util, "find_spec", lambda n, *a: None if n == "pyarrow" else real(n, *a))
     home = tmp_path / "home"
     assert cli.main(["--home", str(home), "run"]) == 2
-    assert "astron-research[transient-hunter]" in capsys.readouterr().err and not home.exists()
+    assert "achird[transient-hunter]" in capsys.readouterr().err and not home.exists()
 
 
 def test_core_cli_does_not_load_the_component():
-    code = "import sys, astron.cli; sys.exit(any(m.startswith(('astron.transient_hunter', 'pyarrow')) for m in sys.modules))"
+    code = "import sys, achird.cli; sys.exit(any(m.startswith(('achird.transient_hunter', 'pyarrow')) for m in sys.modules))"
     assert subprocess.run([sys.executable, "-c", code]).returncode == 0

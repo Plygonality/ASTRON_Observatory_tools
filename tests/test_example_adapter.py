@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 from astropy.io import fits
 
-import astron
-from astron.core.vocabulary import DataKind
+import achird
+from achird.core.vocabulary import DataKind
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "adapters" / "example_survey_adapter.py"
 
@@ -29,7 +29,7 @@ def test_example_adapter(tmp_path):
     path = tmp_path / "est_image.fits"
     fits.HDUList([primary, img, noise, flags]).writeto(path)
 
-    obs = astron.open_dataset(path)
+    obs = achird.open_dataset(path)
     assert obs.provenance.adapter == "example_survey"
     assert obs.observatory == "Example Survey Telescope" and obs.filter_name == "r"
     assert obs.data_kind == DataKind.UNVERIFIED          # no acquisition sidecar

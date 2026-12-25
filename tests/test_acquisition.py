@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import os
 import stat
 import tarfile
@@ -12,9 +13,9 @@ import pandas as pd
 import pytest
 from astropy.table import Table
 
-import astron.acquisition.downloader as dl
-from astron.acquisition import download, mast_products, mast_search, obscore_search, verify_download
-from astron.core.errors import ArchiveError, IntegrityError
+import achird.acquisition.downloader as dl
+from achird.acquisition import download, mast_products, mast_search, obscore_search, verify_download
+from achird.core.errors import ArchiveError, IntegrityError
 
 
 class Resp:
@@ -103,7 +104,7 @@ def test_token_only_sent_to_its_host(tmp_path, fits_bytes, monkeypatch):
     s = Session(fits_bytes)
     rec = download(URL + "&token=leak", tmp_path, archive="MAST", filename="t.fits", session=s)
     assert s.calls[0][1]["Authorization"] == "Bearer secret-value"
-    side = (tmp_path / "t.fits.astron.json").read_text()
+    side = (tmp_path / "t.fits.achird.json").read_text()
     assert "secret-value" not in side and "leak" not in side and "token" not in rec.url
 
 
@@ -170,7 +171,7 @@ def test_tar_files_need_permission(tmp_path):
 
 def test_macaroon_in_a_url_is_not_recorded(tmp_path, fits_bytes):
     rec = download(URL + "&macaroon=secret", tmp_path, archive="MAST", filename="m.fits", session=Session(fits_bytes))
-    assert "secret" not in rec.url and "secret" not in (tmp_path / "m.fits.astron.json").read_text()
+    assert "secret" not in rec.url and "secret" not in (tmp_path / "m.fits.achird.json").read_text()
 
 
 class FakeObservations:
@@ -214,3 +215,16 @@ def test_obscore_query_is_parameterised():
     assert isinstance(df, pd.DataFrame) and not df["needs_datalink"].iloc[0]
     with pytest.raises(ArchiveError):
         obscore_search("eso", 10.0, -20.0, 0.1, dataproduct_type="x'; DROP", tap_service=tap)
+
+
+def test_records_with_the_old_name_still_count(tmp_path, fits_bytes):
+    """Files downloaded before the software was renamed have a record called .astron.json."""
+    s = Session(fits_bytes)
+    rec = download(URL, tmp_path, archive="MAST", filename="o.fits", session=s)
+    data = json.loads((tmp_path / "o.fits.achird.json").read_text())
+    data["astron_version"] = data.pop("achird_version")
+    (tmp_path / "o.fits.achird.json").unlink()
+    (tmp_path / "o.fits.astron.json").write_text(json.dumps(data))
+    assert verify_download(tmp_path / "o.fits")["status"] == "VERIFIED"
+    again = download(URL, tmp_path, archive="MAST", filename="o.fits", session=s)
+    assert len(s.calls) == 1 and again.sha256 == rec.sha256 and again.achird_version == rec.achird_version

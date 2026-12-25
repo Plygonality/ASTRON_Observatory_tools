@@ -2,14 +2,14 @@
 
 A complete runnable walk-through: [`examples/python_api.py`](../examples/python_api.py)
 (`python examples/python_api.py out_folder`, offline, synthetic data).
-All functions have docstrings: `help(astron.pipeline.analyze)`.
+All functions have docstrings: `help(achird.pipeline.analyze)`.
 
 ## Opening data
 ```python
-import astron
-obs = astron.open_dataset("file.fits")            # adapter auto-detected
-obs = astron.open_dataset("file.fits", adapter="hubble", chip=2)   # force adapter, choose the second chip
-[a.describe() for a in astron.list_adapters()]
+import achird
+obs = achird.open_dataset("file.fits")            # adapter auto-detected
+obs = achird.open_dataset("file.fits", adapter="hubble", chip=2)   # force adapter, choose the second chip
+[a.describe() for a in achird.list_adapters()]
 ```
 `open_dataset(path, adapter=None, **options) -> Observation | LightCurve | Spectrum1D | SpectralCube`
 
@@ -19,19 +19,19 @@ obs = astron.open_dataset("file.fits", adapter="hubble", chip=2)   # force adapt
 
 ## Image analysis
 ```python
-from astron.pipeline import AnalysisConfig, analyze
-from astron.anomaly.ensemble import AnomalyConfig
+from achird.pipeline import AnalysisConfig, analyze
+from achird.anomaly.ensemble import AnomalyConfig
 res = analyze(obs, AnalysisConfig(threshold_sigma=3.0, dq_policy="DEFAULT", anomaly=AnomalyConfig(top_n=25)))
 res.catalog, res.candidates, res.run_record
 res.write("runs/x")                               # files; returns {name: path}
 ```
 `analyze(source, config=None, output_dir=None, adapter=None) -> AnalysisResult`.
-Config from a file: `astron.core.config.analysis_config(load_config_file("analysis.yaml"))`.
+Config from a file: `achird.core.config.analysis_config(load_config_file("analysis.yaml"))`.
 
 ## Validation
 ```python
-from astron.validation.inspection import inspect_candidates, inspect_position
-from astron.validation.injection import InjectionConfig, run_injection_recovery
+from achird.validation.inspection import inspect_candidates, inspect_position
+from achird.validation.injection import InjectionConfig, run_injection_recovery
 inspections = inspect_candidates(res)            # list[InspectionResult]: status, artefact_evidence, codes, evidence
 ins = inspect_position(obs, x=120.0, y=88.5)
 rep = run_injection_recovery(obs, InjectionConfig(n_per_trial=40, n_trials=3, seed=1234), baseline=res)
@@ -39,7 +39,7 @@ rep = run_injection_recovery(obs, InjectionConfig(n_per_trial=40, n_trials=3, se
 
 ## Cross-matching
 ```python
-from astron.crossmatch import crossmatch, MatchSettings, custom_vizier, local_catalog, CATALOGS
+from achird.crossmatch import crossmatch, MatchSettings, custom_vizier, local_catalog, CATALOGS
 xm = crossmatch(res.candidates, ["gaia_dr3", "simbad"], obs_epoch=2024.3, settings=MatchSettings(n_sigma=3))
 xm["summary"]          # one row per candidate × catalogue: status, separation_arcsec, p_chance, ...
 xm["counterparts"]; xm["queries"]
@@ -49,7 +49,7 @@ crossmatch(res.candidates, [local_catalog("mine")], local_tables={"mine": my_dat
 
 ## Multi-wavelength and epochs
 ```python
-from astron.multiwavelength.compare import associate, compare_epochs, difference_image
+from achird.multiwavelength.compare import associate, compare_epochs, difference_image
 table = associate([res_optical, res_ir], labels=["optical", "infrared"])   # MEASURED / UPPER_LIMIT / NOT_COVERED
 changes = compare_epochs(res_epoch1, res_epoch2, n_sigma=5.0)              # NEW_IN_EPOCH2, VARIABLE, ...
 diff, info = difference_image(obs1, obs2)                                  # needs the [align] extra if grids differ
@@ -57,16 +57,16 @@ diff, info = difference_image(obs1, obs2)                                  # nee
 
 ## Light curves, spectra, cubes
 ```python
-from astron.time_domain.analysis import analyze_lightcurve, read_csv_lightcurve, TimeSeriesConfig
-ts = analyze_lightcurve(astron.open_dataset("tess_lc.fits"))   # lomb_scargle, bls, events, metrics
-from astron.spectroscopy.analysis import analyze_spectrum, cube_moments
-sp = analyze_spectrum(astron.open_dataset("x1d.fits"))         # lines with identifications
-mom = cube_moments(astron.open_dataset("cube.fits"))           # moment0/1/2, velocity range
+from achird.time_domain.analysis import analyze_lightcurve, read_csv_lightcurve, TimeSeriesConfig
+ts = analyze_lightcurve(achird.open_dataset("tess_lc.fits"))   # lomb_scargle, bls, events, metrics
+from achird.spectroscopy.analysis import analyze_spectrum, cube_moments
+sp = analyze_spectrum(achird.open_dataset("x1d.fits"))         # lines with identifications
+mom = cube_moments(achird.open_dataset("cube.fits"))           # moment0/1/2, velocity range
 ```
 
 ## Candidates
 ```python
-from astron.candidates import CandidateStore, record_inspection, record_crossmatch
+from achird.candidates import CandidateStore, record_inspection, record_crossmatch
 store = CandidateStore("candidates.db")
 ids = store.add_from_analysis(res)
 eid = record_inspection(store, ids[0], inspections[0])
@@ -78,8 +78,8 @@ store.list(status="VALIDATED"); store.history(ids[0]); store.export("cands.ecsv"
 
 ## Acquisition (network)
 ```python
-from astron.acquisition.archives import mast_search, mast_products, obscore_search
-from astron.acquisition import download, verify_download
+from achird.acquisition.archives import mast_search, mast_products, obscore_search
+from achird.acquisition import download, verify_download
 obs_table = mast_search(53.16, -27.78, radius_arcmin=2, missions=("JWST",))
 prods = mast_products(obs_table["obsid"][:1])
 rec = download(prods["download_url"][0], "data/raw", archive="mast", expected_size=int(prods["size"][0]))
@@ -87,11 +87,11 @@ verify_download(rec.path)
 ```
 
 ## Reports
-`astron.reporting.reports`: `write_injection_report`, `write_timeseries_report`,
+`achird.reporting.reports`: `write_injection_report`, `write_timeseries_report`,
 `write_spectrum_report`, `write_cube_report`, `write_crossmatch_report`,
 `write_dossier(store, cid, out)`, `write_candidate_catalogue_report`.
-`astron.reporting.document.Document` builds custom reports (`h`, `p`, `warn`, `kv`, `table`, `image`, `write(out, stem)`).
+`achird.reporting.document.Document` builds custom reports (`h`, `p`, `warn`, `kv`, `table`, `image`, `write(out, stem)`).
 
 ## Workflows
-`astron.workflows.discover(path, out, db=..., crossmatch_catalogs=..., inject=...)`,
-`astron.workflows.run_demo(out)`, `astron.workflows.doctor()`.
+`achird.workflows.discover(path, out, db=..., crossmatch_catalogs=..., inject=...)`,
+`achird.workflows.run_demo(out)`, `achird.workflows.doctor()`.

@@ -1,0 +1,1 @@
+"""ACHIRD detection package."""

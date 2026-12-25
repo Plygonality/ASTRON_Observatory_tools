@@ -1,10 +1,10 @@
 # Candidate validation
 
-Validation in ASTRON answers two questions: **"is this detection likely an
+Validation in ACHIRD answers two questions: **"is this detection likely an
 artefact?"** (inspection) and **"how reliable is detection in this image at
 all?"** (injection-recovery). Neither says a candidate is astrophysically real.
 
-## 1. Artefact inspection (`astron.validation.inspection`)
+## 1. Artefact inspection (`achird.validation.inspection`)
 
 Every candidate is checked at its position. Each check produces an evidence
 code with a severity, the measured value and the threshold:
@@ -46,7 +46,7 @@ need data you do not have (DQ, uncertainty) are reported as not possible, never 
 | saturated star | STRONG (DQ condition + `AST-FLAT-TOP`) |
 | normal star | NONE |
 
-## 2. Injection-recovery (`astron inject`)
+## 2. Injection-recovery (`achird inject`)
 
 Artificial point sources (pixel-integrated Gaussian at the measured FWHM, or
 your PSF image with `--psf`) are added to a copy of the image at random

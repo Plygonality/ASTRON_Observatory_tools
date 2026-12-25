@@ -5,7 +5,7 @@ Apertif observed with 40 beams at once at 1.4 GHz with the Westerbork telescope,
 ## Imaging data (DR1 and DR2)
 
 ```python
-from apdt.data_access import apertif
+from achird_radio.data_access import apertif
 t = apertif.products("continuum", target=(35.0, 42.3), radius_deg=0.5)
 ```
 
@@ -20,7 +20,7 @@ What to know:
 ### HI
 
 ```bash
-apdt workflow run spectral_line_cube -w runs/hi -s mode=live -s 'data.apertif_target=[35.0,42.3]' -s data.apertif_velocity_km_s=5000 -s line.distance_mpc=20
+achird-radio workflow run spectral_line_cube -w runs/hi -s mode=live -s 'data.apertif_target=[35.0,42.3]' -s data.apertif_velocity_km_s=5000 -s line.distance_mpc=20
 ```
 
 Every beam has four cubes of 2 GB in different frequency ranges. The velocity (cz) selects the one that has the line; `apertif.hi_cube` does the same in Python. Treat the cubes as not corrected for the primary beam, like the images.
@@ -30,7 +30,7 @@ Every beam has four cubes of 2 GB in different frequency ranges. The velocity (c
 Mosaics and catalogues of the Boötes field, ELAIS-N1 and the Lockman Hole are in the VO as `apertif_bootes`, `apertif_elais` and `apertif_lockman`. LoTSS covers all three, which makes them good places for spectral indices.
 
 ```python
-from apdt.data_access import astron_vo
+from achird_radio.data_access import astron_vo
 apertif_sources = astron_vo.catalog("apertif_bootes", (218.0, 34.5), 1.0)
 lofar_sources = astron_vo.catalog("lotss_dr3", (218.0, 34.5), 1.0)
 ```
@@ -40,7 +40,7 @@ lofar_sources = astron_vo.catalog("lotss_dr3", (218.0, 34.5), 1.0)
 The beam-formed data are PSRFITS files with 384 channels of 0.8 MHz, 2.048 ms sampling and 1 bit per sample ([release paper](https://arxiv.org/abs/2205.12362)).
 
 ```bash
-apdt workflow run transient_timedomain -w runs/frb -s mode=live -s 'data.beamformed=[file1.fits,file2.fits]' -s pulses.dm_max=2000 -s pulses.chunk_s=120
+achird-radio workflow run transient_timedomain -w runs/frb -s mode=live -s 'data.beamformed=[file1.fits,file2.fits]' -s pulses.dm_max=2000 -s pulses.chunk_s=120
 ```
 
 Find the files of a pointing with an FRB:
@@ -60,4 +60,4 @@ A pointing has 480 files, and the table does not say which beam holds the burst.
 
 ## Older WSRT data
 
-The ASTRON VO has HI maps from the SAURON survey (`sauron`); WENSS is in VizieR (`catalogs.survey("wenss", ...)`). List all tables with `apdt.data_access.astron_vo.find_tables("%")`.
+The ASTRON VO has HI maps from the SAURON survey (`sauron`); WENSS is in VizieR (`catalogs.survey("wenss", ...)`). List all tables with `achird_radio.data_access.astron_vo.find_tables("%")`.

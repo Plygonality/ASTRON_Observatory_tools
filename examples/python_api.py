@@ -1,9 +1,9 @@
-"""ASTRON Python API walk-through (runs offline on SYNTHETIC data).
+"""ACHIRD Python API walk-through (runs offline on SYNTHETIC data).
 
     python examples/python_api.py [output_folder]
 
 Every value printed here comes from a synthetic scene made by
-``astron.synthetic``; nothing in it is an astronomical observation.
+``achird.synthetic``; nothing in it is an astronomical observation.
 To use real data, replace the path given to ``open_dataset`` with a
 calibrated product you downloaded (see docs/click_by_click_guide.md, part C).
 """
@@ -15,19 +15,19 @@ from pathlib import Path
 
 import pandas as pd
 
-import astron
-from astron.candidates import CandidateStore, record_crossmatch, record_inspection
-from astron.crossmatch import crossmatch, local_catalog
-from astron.pipeline import AnalysisConfig, analyze
-from astron.synthetic import make_demo_dataset
-from astron.validation.injection import InjectionConfig, run_injection_recovery
-from astron.validation.inspection import inspect_candidates
+import achird
+from achird.candidates import CandidateStore, record_crossmatch, record_inspection
+from achird.crossmatch import crossmatch, local_catalog
+from achird.pipeline import AnalysisConfig, analyze
+from achird.synthetic import make_demo_dataset
+from achird.validation.injection import InjectionConfig, run_injection_recovery
+from achird.validation.inspection import inspect_candidates
 
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "api_example_output")
 files = make_demo_dataset(out / "data")                      # synthetic FITS files + truth tables
 
 # 1. Open a file: the adapter is chosen automatically and everything is read-only.
-obs = astron.open_dataset(files["image_epoch1"])
+obs = achird.open_dataset(files["image_epoch1"])
 info = obs.summary()
 print("data kind:", info["data_kind"], "| instrument:", obs.instrument, "| unit:", obs.unit)
 print("pixel scale [arcsec]:", obs.pixel_scale_or_none(), "| PSF FWHM [px]:", obs.resolution_fwhm_px())

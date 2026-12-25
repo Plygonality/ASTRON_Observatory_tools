@@ -11,13 +11,13 @@ from astropy import units as u
 from astropy.io import fits
 from astropy.table import Table
 
-from apdt.core import ms
-from apdt.core import units as U
-from apdt.core.cache import TableCache, key_for
-from apdt.core.contracts import Column, Schema
-from apdt.core.errors import ExternalToolError, InvalidDataError
-from apdt.core.external import ToolRunner
-from apdt.core.image import (
+from achird_radio.core import ms
+from achird_radio.core import units as U
+from achird_radio.core.cache import TableCache, key_for
+from achird_radio.core.contracts import Column, Schema
+from achird_radio.core.errors import ExternalToolError, InvalidDataError
+from achird_radio.core.external import ToolRunner
+from achird_radio.core.image import (
     Beam,
     RadioImage,
     common_beam,
@@ -26,8 +26,8 @@ from apdt.core.image import (
     make_wcs,
     read_image,
 )
-from apdt.core.parallel import iter_image_tiles, plan_chunks, pmap
-from apdt.core.provenance import RunRecord
+from achird_radio.core.parallel import iter_image_tiles, plan_chunks, pmap
+from achird_radio.core.provenance import RunRecord
 
 
 def test_schema_converts_units_and_refuses_to_guess():
@@ -147,7 +147,7 @@ def test_runner_reports_failures_with_output(tmp_path):
     with pytest.raises(ExternalToolError, match="boom"):
         r.run([sys.executable, "-c", "raise SystemExit('boom')"])
     with pytest.raises(ExternalToolError, match="not found"):
-        r.run(["no-such-program-apdt"])
+        r.run(["no-such-program-achird-radio"])
 
 
 def test_container_commands_mount_only_what_is_needed(tmp_path):
@@ -157,11 +157,11 @@ def test_container_commands_mount_only_what_is_needed(tmp_path):
     with pytest.raises(ExternalToolError):
         import os
 
-        os.environ["APDT_CONTAINER"] = "podman:x"
+        os.environ["ACHIRD_RADIO_CONTAINER"] = "podman:x"
         try:
             ToolRunner.from_environment()
         finally:
-            del os.environ["APDT_CONTAINER"]
+            del os.environ["ACHIRD_RADIO_CONTAINER"]
 
 
 def test_run_record_is_written_on_failure(tmp_path):
@@ -174,8 +174,8 @@ def test_run_record_is_written_on_failure(tmp_path):
 
 
 def test_streamed_cube_and_beam_table(tmp_path):
-    from apdt.core.image import write_planes
-    from apdt.core.simulate import noise_image
+    from achird_radio.core.image import write_planes
+    from achird_radio.core.simulate import noise_image
 
     b = Beam(20, 15, 30)
     c = noise_image(150.0, 2.0, 40, 5.0, b, 1e-3, 1.4e9 + 1e5 * np.arange(5), seed=1)
@@ -192,7 +192,7 @@ def test_streamed_cube_and_beam_table(tmp_path):
 
 
 def test_simulated_noise_and_disc_conserve_what_they_should():
-    from apdt.core.simulate import noise_image, rotating_disc
+    from achird_radio.core.simulate import noise_image, rotating_disc
 
     b = Beam(30, 24, 20)
     n = noise_image(10.0, 40.0, 256, 5.0, b, 2e-3, seed=3)
@@ -223,7 +223,7 @@ def test_reads_dysco_compressed_measurement_sets(tmp_path):
 
 
 def test_windows_paths_in_the_container():
-    from apdt.core import external as X
+    from achird_radio.core import external as X
 
     assert X.container_path("C:\\Users\\A B\\x") == "/c/Users/A B/x" and X.container_path("D:\\") == "/d"
     for given, inside in (("msin=C:\\d\\a.ms", "msin=/c/d/a.ms"), ("[C:\\a\\b.ms,D:/c d/e.ms]", "[/c/a/b.ms,/d/c d/e.ms]"), ("https://a.b/c", "https://a.b/c"),
@@ -233,30 +233,47 @@ def test_windows_paths_in_the_container():
         X.container_path("\\\\server\\share\\x")
 
 
-def test_container_runs_an_apdt_command(tmp_path, monkeypatch, capsys):
+def test_container_runs_a_toolbox_command(tmp_path, monkeypatch, capsys):
     import subprocess
 
-    from apdt import cli
+    from achird_radio import cli
 
     seen = []
     monkeypatch.setattr(subprocess, "call", lambda cmd: seen.extend(cmd) or 3)
-    monkeypatch.delenv("APDT_CONTAINER", raising=False)
-    assert cli.main(["container", "doctor"]) == 1 and "Set APDT_CONTAINER" in capsys.readouterr().err and not seen
-    monkeypatch.setenv("APDT_CONTAINER", "docker:apdt:0.1.0")
+    monkeypatch.delenv("ACHIRD_RADIO_CONTAINER", raising=False)
+    assert cli.main(["container", "doctor"]) == 1 and "Set ACHIRD_RADIO_CONTAINER" in capsys.readouterr().err and not seen
+    monkeypatch.setenv("ACHIRD_RADIO_CONTAINER", "docker:achird-radio:0.1.0")
     monkeypatch.setenv("MAST_API_TOKEN", "secret")
     monkeypatch.chdir(tmp_path)
     (tmp_path / "elsewhere").mkdir()
     assert cli.main(["container", "workflow", "run", "x", "-w", "runs/a", "-c", str(tmp_path / "elsewhere")]) == 3
-    assert seen[seen.index("docker:apdt:0.1.0".partition(":")[2]) + 1:][:6] == ["apdt", "workflow", "run", "x", "-w", "runs/a"]
+    assert seen[seen.index("docker:achird-radio:0.1.0".partition(":")[2]) + 1:][:6] == ["achird-radio", "workflow", "run", "x", "-w", "runs/a"]
     assert "none" not in seen and "MAST_API_TOKEN" in seen and "secret" not in " ".join(seen)
 
 
 def test_missing_packages_come_with_advice_that_works(monkeypatch):
-    from apdt.core import errors as X
+    from achird_radio.core import errors as X
 
     monkeypatch.setattr(X.sys, "platform", "win32")
-    assert "apdt container" in str(X.MissingDependency("casacore", "ms")) and "apdt container" in str(X.MissingDependency("bdsf", "finding"))
+    assert "achird-radio container" in str(X.MissingDependency("casacore", "ms")) and "achird-radio container" in str(X.MissingDependency("bdsf", "finding"))
     assert "under Linux" in str(X.MissingDependency("casatools", "casa")) and "[stats]" in str(X.MissingDependency("emcee", "stats"))
     monkeypatch.setattr(X.sys, "platform", "linux")
     monkeypatch.setattr(X.platform, "machine", lambda: "x86_64")
     assert "[ms]" in str(X.MissingDependency("casacore", "ms")) and "[finding]" in str(X.MissingDependency("bdsf", "finding"))
+
+
+def test_old_name_of_the_toolbox_still_works(tmp_path, monkeypatch):
+    from importlib.metadata import distribution
+
+    from achird_radio.core.cache import cache_root
+    from achird_radio.core.external import ToolRunner
+
+    commands = {e.name: e.value for e in distribution("achird-radio").entry_points}
+    assert commands["achird-radio"] == commands["apdt"] == "achird_radio.cli:main"
+    for k in ("CONTAINER", "CONTAINER_MOUNTS", "CACHE_DIR"):
+        monkeypatch.delenv(f"ACHIRD_RADIO_{k}", raising=False)
+    monkeypatch.setenv("APDT_CONTAINER", "docker:old:1")
+    monkeypatch.setenv("APDT_CACHE_DIR", str(tmp_path))
+    assert ToolRunner.from_environment().image == "old:1" and cache_root() == tmp_path
+    monkeypatch.setenv("ACHIRD_RADIO_CONTAINER", "docker:new:1")
+    assert ToolRunner.from_environment().image == "new:1"

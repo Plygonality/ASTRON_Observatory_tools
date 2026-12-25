@@ -8,10 +8,10 @@
       ],
       "completeness": 0.15384615384615385,
       "eligible": 13,
-      "flux_hi": 126.28210127285635,
-      "flux_lo": 84.44993091827337,
+      "flux_hi": 126.28463050884687,
+      "flux_lo": 84.45162232032104,
       "recovered": 2,
-      "snr_proxy_mid": 2.445689089987704,
+      "snr_proxy_mid": 2.4456890899877033,
       "status": "DEFINED",
       "wilson_95": [
         0.043258178358081184,
@@ -25,10 +25,10 @@
       ],
       "completeness": 0.6363636363636364,
       "eligible": 11,
-      "flux_hi": 188.8357862284205,
-      "flux_lo": 126.28210127285635,
+      "flux_hi": 188.83956831837634,
+      "flux_lo": 126.28463050884687,
       "recovered": 7,
-      "snr_proxy_mid": 3.657158199959149,
+      "snr_proxy_mid": 3.657158199959148,
       "status": "DEFINED",
       "wilson_95": [
         0.35380117450784887,
@@ -42,10 +42,10 @@
       ],
       "completeness": 1.0,
       "eligible": 9,
-      "flux_hi": 282.3753627876195,
-      "flux_lo": 188.8357862284205,
+      "flux_hi": 282.38101833122545,
+      "flux_lo": 188.83956831837634,
       "recovered": 9,
-      "snr_proxy_mid": 5.468727057042107,
+      "snr_proxy_mid": 5.468727057042105,
       "status": "DEFINED",
       "wilson_95": [
         0.7008549515804559,
@@ -59,10 +59,10 @@
       ],
       "completeness": 1.0,
       "eligible": 8,
-      "flux_hi": 422.24965459136683,
-      "flux_lo": 282.3753627876195,
+      "flux_hi": 422.2581116016051,
+      "flux_lo": 282.38101833122545,
       "recovered": 8,
-      "snr_proxy_mid": 8.177654339579426,
+      "snr_proxy_mid": 8.177654339579423,
       "status": "DEFINED",
       "wilson_95": [
         0.6755924351161198,
@@ -76,10 +76,10 @@
       ],
       "completeness": 1.0,
       "eligible": 13,
-      "flux_hi": 631.4105063642817,
-      "flux_lo": 422.24965459136683,
+      "flux_hi": 631.4231525442343,
+      "flux_lo": 422.2581116016051,
       "recovered": 13,
-      "snr_proxy_mid": 12.22844544993852,
+      "snr_proxy_mid": 12.228445449938514,
       "status": "DEFINED",
       "wilson_95": [
         0.7719046276458016,
@@ -93,10 +93,10 @@
       ],
       "completeness": 1.0,
       "eligible": 10,
-      "flux_hi": 944.1789311421023,
-      "flux_lo": 631.4105063642817,
+      "flux_hi": 944.1978415918816,
+      "flux_lo": 631.4231525442343,
       "recovered": 10,
-      "snr_proxy_mid": 18.285790999795744,
+      "snr_proxy_mid": 18.285790999795736,
       "status": "DEFINED",
       "wilson_95": [
         0.7224672001371107,
@@ -110,10 +110,10 @@
       ],
       "completeness": 1.0,
       "eligible": 7,
-      "flux_hi": 1411.8768139380973,
-      "flux_lo": 944.1789311421023,
+      "flux_hi": 1411.905091656127,
+      "flux_lo": 944.1978415918816,
       "recovered": 7,
-      "snr_proxy_mid": 27.343635285210528,
+      "snr_proxy_mid": 27.34363528521052,
       "status": "DEFINED",
       "wilson_95": [
         0.6456695649333126,
@@ -127,10 +127,10 @@
       ],
       "completeness": 1.0,
       "eligible": 9,
-      "flux_hi": 2111.2482729568337,
-      "flux_lo": 1411.8768139380973,
+      "flux_hi": 2111.290558008025,
+      "flux_lo": 1411.905091656127,
       "recovered": 9,
-      "snr_proxy_mid": 40.888271697897125,
+      "snr_proxy_mid": 40.8882716978971,
       "status": "DEFINED",
       "wilson_95": [
         0.7008549515804559,
@@ -146,7 +146,7 @@
       2
     ]
   },
-  "flux_at_50pct_completeness": 137.82541218415662,
+  "flux_at_50pct_completeness": 137.82817261488583,
   "limitations": [
     "Completeness applies to point sources with this PSF; extended sources are less complete.",
     "Injections avoid existing sources, so crowding losses are not measured.",
@@ -158,7 +158,7 @@
     "file": "synthetic_field_epoch1.fits",
     "filter": "SYN-V",
     "instrument": "SYNTH-IMAGER",
-    "observatory": "SYNTHETIC-ASTRON",
+    "observatory": "SYNTHETIC-ACHIRD",
     "unit": "electron"
   },
   "overall": {
@@ -177,37 +177,37 @@
   },
   "photometric_accuracy": {
     "aperture_flux_corrected_over_injected": {
-      "median_ratio": 0.9549022595107715,
+      "median_ratio": 0.9548998707799656,
       "n": 39,
-      "p16": 0.906819410870121,
-      "p84": 1.0098937387088622
+      "p16": 0.906821113998984,
+      "p84": 1.0098955803236391
     },
     "definition": "Both quantities in the image unit; aperture flux divided by the analytic Gaussian enclosed fraction.",
     "segment_flux_over_injected": {
-      "median_ratio": 0.9940599782097028,
+      "median_ratio": 0.993800859596474,
       "n": 39,
-      "p16": 0.903054811575509,
-      "p84": 1.071627451309097
+      "p16": 0.903019010137539,
+      "p84": 1.0716304391674494
     },
     "status": "DEFINED",
     "subset": "recovered injections with snr_proxy >= 10"
   },
   "positional_accuracy": {
-    "median_dx_px": 0.002621489413229483,
-    "median_dy_px": -0.03503684136984475,
-    "median_reported_err_px": 0.12120313943854881,
-    "median_separation_px": 0.24253713023323795,
-    "rms_separation_px": 0.540378182881141,
-    "rms_separation_px_snr_ge_10": 0.23926823529733257
+    "median_dx_px": 0.0026218889862548167,
+    "median_dy_px": -0.03503322831139144,
+    "median_reported_err_px": 0.1212016306814599,
+    "median_separation_px": 0.2425336075961347,
+    "rms_separation_px": 0.5403718109242021,
+    "rms_separation_px_snr_ge_10": 0.23926291963637025
   },
-  "schema": "astron.injection_recovery/1",
+  "schema": "achird.injection_recovery/1",
   "settings": {
     "flux_range": [
-      84.44993091827335,
-      2111.248272956834
+      84.45162232032105,
+      2111.290558008026
     ],
-    "fwhm_px": 2.5443911059032884,
-    "match_radius_px": 2.5443911059032884,
+    "fwhm_px": 2.5443896835443667,
+    "match_radius_px": 2.5443896835443667,
     "n_per_trial": 40,
     "n_trials": 2,
     "noise_note": "No shot noise added for injected flux; completeness and photometric scatter are slightly optimistic at the bright end.",
@@ -215,5 +215,5 @@
     "profile": "pixel-integrated Gaussian at measured FWHM",
     "seed": 1234
   },
-  "utc": "2026-12-12T15:44:34Z"
+  "utc": "2026-12-25T23:02:46Z"
 }

@@ -2,7 +2,7 @@
 
 Made by `docs/generate.py` from the source. Docstrings give units, assumptions and limits; read them with `help(...)`.
 
-## `apdt.core`
+## `achird_radio.core`
 
 ### `core.cache`
 
@@ -39,7 +39,7 @@ Conversion between Measurement Sets, FITS and CASA images.
 
 ### `core.errors`
 
-Exceptions. They extend the :mod:`astron` hierarchy, so `except AstronError` catches everything raised on purpose.
+Exceptions. They extend the :mod:`achird` hierarchy, so `except AchirdError` catches everything raised on purpose.
 
 - class `AuthenticationRequired`: The archive needs credentials that were not supplied, or refused the ones it was given.
 - class `ConvergenceError`: An iterative solver did not converge and the caller asked for that to be an error.
@@ -152,7 +152,7 @@ Radio unit conversions with the conventions written down.
 - `freq_to_velocity(freq_hz, rest_hz, convention='radio')`: Velocity in m/s. The frame is that of the input frequencies; no frame correction is applied.
 - `lambda_squared(freq_hz)`
 
-## `apdt.data_access`
+## `achird_radio.data_access`
 
 ### `data_access.apertif`
 
@@ -173,7 +173,7 @@ Collections in the ASTRON VO (https://vo.astron.nl), a GAVO DaCHS data centre.
 - `get(key)`
 - `find_tables(pattern, tap=None)`: Tables at vo.astron.nl whose name or description contains `pattern`.
 - `catalog(collection, target, radius_deg, *, kind='sources', where=None, standard=True, tap=None, **kw)`: Catalogue entries around a target, in the standard source schema unless `standard=False`.
-- `to_standard(t, c)`: Rename and convert a PyBDSF-style catalogue to :data:`~apdt.core.contracts.SOURCE_SCHEMA`.
+- `to_standard(t, c)`: Rename and convert a PyBDSF-style catalogue to :data:`~achird_radio.core.contracts.SOURCE_SCHEMA`.
 - `images(collection, target, radius_deg, tap=None, **kw)`: Image products that cover or lie near a target. `accref` is the download address.
 
 ### `data_access.catalogs`
@@ -182,7 +182,7 @@ Survey catalogues from VizieR, IRSA, SDSS, SIMBAD and NED.
 
 - class `RadioCatalog`
 - `vizier(table, target, radius_deg, *, columns=None, tap=None, ra_col='RAJ2000', dec_col='DEJ2000', **kw)`: Cone search on any VizieR table with decimal positions, for example `"II/246/out"`.
-- `survey(key, target, radius_deg, **kw)`: A radio catalogue from :data:`RADIO`, or an optical, infrared or X-ray one from `astron.crossmatch`.
+- `survey(key, target, radius_deg, **kw)`: A radio catalogue from :data:`RADIO`, or an optical, infrared or X-ray one from `achird.crossmatch`.
 - `radio_fluxes(t, key)`: `ra`, `dec`, `total_flux`, `e_total_flux` (Jy) and `freq` (MHz) from a table made by :func:`survey` for one of the :data:`RADIO` catalogues.
 - `irsa(table, target, radius_deg, *, tap=None, **kw)`: Cone search on an IRSA catalogue, for example `allwise_p3as_psd`.
 - `simbad(target, radius_deg, *, tap=None, **kw)`
@@ -252,7 +252,7 @@ Bulk retrieval: verified, resumable downloads with a limit per host.
 
 ### `data_access.space`
 
-NASA, ESA and ESO archives. MAST goes through the sibling `astron` package, the others through TAP.
+NASA, ESA and ESO archives. MAST goes through the sibling `achird` package, the others through TAP.
 
 - `mast_search(target, radius_arcmin=2.0, missions=('HST', 'JWST'), product_type='image', *, observations=None, **kw)`: Observations of HST, JWST, Roman, TESS, Kepler, K2, GALEX or PS1.
 - `mast_products(table, *, observations=None, **kw)`
@@ -298,7 +298,7 @@ Simple VO protocols: cone search (SCS), image access (SIAP 1 and 2), spectra (SS
 - `datalink(url, semantics='#this')`: Resolve a DataLink document into its links. `semantics=None` returns all of them.
 - `resolve_target(target)`: Turn a name, a coordinate string, a `(ra, dec)` pair in degrees or a SkyCoord into ICRS coordinates.
 
-## `apdt.calibration`
+## `achird_radio.calibration`
 
 ### `calibration.averaging`
 
@@ -380,7 +380,7 @@ Sky models: components with patches, prediction, and the BBS text format of DP3,
   - `.group(self, n_patches, ref_freq=None)`: Assign components to patches around the brightest ones, for direction-dependent calibration.
   - `.write(self, path)`
   - `.read(cls, path)`: Read a BBS sky model, including the component lists that WSClean writes with `-save-source-list`.
-  - `.from_catalog(cls, table, alpha=-0.7, min_flux_jy=0.0)`: Build a model from a catalogue that satisfies :data:`apdt.core.contracts.SOURCE_SCHEMA`.
+  - `.from_catalog(cls, table, alpha=-0.7, min_flux_jy=0.0)`: Build a model from a catalogue that satisfies :data:`achird_radio.core.contracts.SOURCE_SCHEMA`.
 
 ### `calibration.solve`
 
@@ -396,11 +396,11 @@ Gain calibration, direction-independent and direction-dependent.
 - `apply_solutions(path, sol, in_column='DATA', out_column='CORRECTED_DATA', direction=0, update_flags=True, max_amp_ratio=100.0, spw=0, field=0, max_bytes=None)`: Write `V / (g_p conj(g_q))`. Samples without a usable solution are flagged, never passed through uncorrected.
 - `subtract_directions(path, sky, sol, directions, in_column='DATA', out_column='SUBTRACTED_DATA', spw=0, field=0, max_bytes=None)`: Peel: subtract the given directions, each corrupted with its own gains, from the data.
 
-## `apdt.imaging`
+## `achird_radio.imaging`
 
 ### `imaging.casa`
 
-CASA `tclean` as a fallback for WSClean, driven by the same :class:`~apdt.imaging.wsclean.WSCleanConfig`.
+CASA `tclean` as a fallback for WSClean, driven by the same :class:`~achird_radio.imaging.wsclean.WSCleanConfig`.
 
 - `tclean_arguments(ms, name, cfg, specmode='mfs', **override)`: Translate a configuration to `tclean` keywords.
 - `image(ms, out_prefix, cfg, specmode='mfs', **override)`: Run `tclean` and export the restored image to `<prefix>-image.fits`.
@@ -456,7 +456,7 @@ Typed interface to WSClean (Offringa et al. 2014, MNRAS 444, 606).
 - `predict(ms, model_prefix, cfg, runner=None)`: Fill MODEL_DATA from `<prefix>-model.fits` images.
 - `stack_channels(paths, out)`: Combine per-channel WSClean images into one cube at the common beam. Empty channels become NaN planes.
 
-## `apdt.source_finding`
+## `achird_radio.source_finding`
 
 ### `source_finding.background`
 
@@ -513,7 +513,7 @@ PyBDSF (Mohan & Rafferty 2015), the source finder behind LoTSS, returning the st
 - `to_standard(raw, freq_hz, beam, flux_name='Source_id')`: Convert a PyBDSF catalogue. RA errors in PyBDSF are in degrees on the sky, so they are RA·cos(Dec) already.
 - `run(image, out_dir, config=None, detection_image=None)`: Run PyBDSF on an image and collect its catalogues and maps.
 
-## `apdt.spectral`
+## `achird_radio.spectral`
 
 ### `spectral.cube`
 
@@ -577,7 +577,7 @@ Stacking of spectra and images to detect a population below the noise of a singl
 - `stack_spectra(velocity, flux, rms, v_sys, half_width=1000.0, dv=None, weights=None, n_boot=500, seed=0)`: Weighted mean of spectra after shifting each by its systemic velocity (km/s).
 - `stack_images(img, ra, dec, half_size=15, method='median', rms=None, n_boot=200, seed=0)`: Stack cutouts at given positions, with bootstrap errors and a control stack at positions shifted by a few cutout widths.
 
-## `apdt.polarimetry`
+## `achird_radio.polarimetry`
 
 ### `polarimetry.leakage`
 
@@ -588,7 +588,7 @@ On-axis and residual polarisation leakage, and corrections of Q and U.
   - `.smooth(self, freq_hz, order=2)`: Polynomial in frequency through the leakage per channel.
 - `measure(i, q, u, sigma, min_sources=5)`: Leakage from sources that should be unpolarised. Arrays have shape (source, channel); `sigma` is the noise per channel in Q and U.
 - `correct(i, q, u, leak, axis=0)`: Subtract `leakage × I` from Q and U. `axis` is the channel axis.
-- `derotate(q, u, freq_hz, rm, axis=0)`: Remove a known Faraday rotation, for example the ionospheric one from :func:`apdt.calibration.ionosphere.ionospheric_rm`.
+- `derotate(q, u, freq_hz, rm, axis=0)`: Remove a known Faraday rotation, for example the ionospheric one from :func:`achird_radio.calibration.ionosphere.ionospheric_rm`.
 - `leakage_window(rm_ionosphere, fwhm)`: Faraday depths where instrumental leakage ends up. Leakage is constant in the frame of the telescope, so after an ionospheric correction it moves from 0 to minus the ionospheric RM.
 
 ### `polarimetry.qufit`
@@ -621,7 +621,7 @@ RM synthesis (Burn 1966; Brentjens & de Bruyn 2005) and RM-CLEAN (Heald 2009).
 - `fdf_noise(sigma_chan, weights)`: Noise in the real or imaginary part of the Faraday spectrum from the noise per channel in Q and U.
 - `synthesize_cubes(q, u, prefix, *, phi=None, phi_max=None, weights='variance', clean_sigma=5.0, min_snr=8.0, save_fdf=False, max_bytes=None, backend='numpy')`: RM synthesis of Stokes Q and U cubes, in blocks of rows, with maps of the peak written as FITS files.
 
-## `apdt.time_domain`
+## `achird_radio.time_domain`
 
 ### `time_domain.filterbank`
 
@@ -640,7 +640,7 @@ Search-mode data: SIGPROC filterbank files and PSRFITS, including the 1-bit file
 Variability and transients in a series of radio images of one field.
 
 - class `LightCurves`
-  - `.to_astron(self, i)`: One light curve as a data frame for :mod:`astron.time_domain`.
+  - `.to_achird(self, i)`: One light curve as a data frame for :mod:`achird.time_domain`.
 - `build(images, mjd, ra, dec, rms=None)`: Measure every position in every image, detected or not, so that light curves have no gaps where a source fades below the detection limit.
 - `align_flux_scale(lc, min_snr=20.0, min_sources=5, n_iter=5)`: Remove per-epoch flux-scale differences with the median ratio of bright sources to their own average.
 - `variability(lc)`: Variability measures per source.
@@ -663,7 +663,7 @@ Search for single dispersed pulses: pulsars and fast radio bursts.
 - `simulate(n_chan=384, n_time=16384, tsamp=0.002048, f_low=1220.0, f_high=1520.0, seed=0)`: Gaussian noise with the layout of an Apertif time-domain file (384 channels, 2.048 ms). SYNTHETIC.
 - `dedispersed(fb, dm, ref_mhz=None)`: Dynamic spectrum (channel, time) with the dispersion of `dm` removed, for plots. Samples shifted in from outside are NaN.
 
-## `apdt.multiwavelength`
+## `achird_radio.multiwavelength`
 
 ### `multiwavelength.astrometry`
 
@@ -706,7 +706,7 @@ Radio to infrared spectral energy distributions: models, fits with upper limits,
 - `infrared_luminosity(fit_, z, lam_um=(8.0, 1000.0), cosmology=None)`: Luminosity (L☉) of a fitted dust model between two rest-frame wavelengths. A single modified blackbody lacks the warm dust below about 50 µm, so it underestimates L(8-1000 µm).
 - `q_ir(l_ir_lsun, l_radio_w_hz)`: `q = log10(L_IR / 3.75e12 Hz) − log10(L_1.4GHz)` with L_IR in W; about 2.6 for star-forming galaxies, with a scatter of 0.2-0.3 dex. Much lower values indicate an AGN.
 
-## `apdt.statistics`
+## `achird_radio.statistics`
 
 ### `statistics.bayes`
 
@@ -751,7 +751,7 @@ Bootstrap intervals, permutation tests and multiple-testing control.
 - `permutation_test(a, b, statistic=None, n=9999, seed=0)`: Two-sided p-value that two samples come from the same distribution. Never returns 0: the smallest value is 1/(n+1).
 - `benjamini_hochberg(p, rate=0.05)`: Which tests to accept so that the expected fraction of false ones is at most `rate` (Benjamini & Hochberg 1995). NaN is never accepted.
 
-## `apdt.visualisation`
+## `achird_radio.visualisation`
 
 ### `visualisation.plots`
 
@@ -765,7 +765,7 @@ Static figures for papers and reports.
 - `light_curves(mjd, curves, ylabel='Flux density (Jy/beam)', title='', synthetic=False)`: Up to four light curves with 1σ errors, one panel each on a shared time axis, because their fluxes usually differ too much for one panel.
 - `sed(nu, s, e, limit=None, fits=None, title='', synthetic=False)`: Spectral energy distribution with fitted models. Upper limits are drawn as arrows.
 - `comparison(x, y, ex=None, ey=None, xlabel='', ylabel='', title='', log=True, synthetic=False)`: Two measurements of the same quantity against each other, with the line of equality.
-- `source_counts(tables, title='', synthetic=False)`: Euclidean-normalised counts from :func:`apdt.statistics.populations.source_counts`.
+- `source_counts(tables, title='', synthetic=False)`: Euclidean-normalised counts from :func:`achird_radio.statistics.populations.source_counts`.
 - `completeness(bins, title='', synthetic=False)`: Completeness against flux density with 95 % intervals.
 - `pulse(fb, dm, time_s, window_s=0.2, title='')`: Dedispersed pulse: summed profile above the dynamic spectrum, which is averaged to about 64 channels and at most 200 time bins.
 - `save(fig, path, formats=('png', 'pdf'), dpi=200)`: Save in several formats next to each other and close the figure.
@@ -780,7 +780,7 @@ Hooks to interactive viewers. CARTA is the best choice for large cubes; DS9 and 
 - `launch(command)`: Start a viewer in the background.
 - `samp_send(path, name='')`: Send an image or table to every program connected through SAMP (DS9, Aladin, TOPCAT). Returns the number of programs reached.
 
-## `apdt.workflows`
+## `achird_radio.workflows`
 
 ### `workflows.common`
 

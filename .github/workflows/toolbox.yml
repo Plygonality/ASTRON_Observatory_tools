@@ -58,7 +58,7 @@ jobs:
       - run: pip install "uv==$UV_VERSION"
       - name: Install the locked versions
         run: uv sync --locked --extra all --extra dev
-      - run: uv run --no-sync apdt doctor
+      - run: uv run --no-sync achird-radio doctor
       - name: Tests, including every workflow in synthetic mode (offline)
         run: uv run --no-sync pytest -n auto
       # Notebook 3 needs Measurement Sets, which Windows does not have
@@ -90,18 +90,18 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build
-        run: docker build -f toolbox/containers/Dockerfile -t apdt:ci .
+        run: docker build -f toolbox/containers/Dockerfile -t achird-radio:ci .
         working-directory: .
       - name: LOFAR workflow in the container, as another user and without network
         run: |
           mkdir -p "$RUNNER_TEMP/run" && chmod 777 "$RUNNER_TEMP/run"
-          docker run --rm --network none -u 1234:1234 -v "$RUNNER_TEMP/run:/work" apdt:ci \
-            apdt workflow run lofar_lta_continuum -w /work/lofar -s imaging.engine=wsclean
+          docker run --rm --network none -u 1234:1234 -v "$RUNNER_TEMP/run:/work" achird-radio:ci \
+            achird-radio workflow run lofar_lta_continuum -w /work/lofar -s imaging.engine=wsclean
       - run: pip install "uv==$UV_VERSION" && uv sync --locked --extra all --extra dev --python "$(which python)"
       - name: Comparisons with WSClean
         env:
-          APDT_CONTAINER: docker:apdt:ci
-          APDT_REQUIRE_WSCLEAN: "1"
+          ACHIRD_RADIO_CONTAINER: docker:achird-radio:ci
+          ACHIRD_RADIO_REQUIRE_WSCLEAN: "1"
         run: uv run --no-sync pytest tests/test_wsclean.py
 
   apptainer:
@@ -110,5 +110,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: eWaterCycle/setup-apptainer@v2
       - name: Build and test the image
-        run: apptainer build --fakeroot apdt.sif toolbox/containers/apdt.def && apptainer exec apdt.sif apdt doctor
+        run: apptainer build --fakeroot achird-radio.sif toolbox/containers/achird-radio.def && apptainer exec achird-radio.sif achird-radio doctor
         working-directory: .

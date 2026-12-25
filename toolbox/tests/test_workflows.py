@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from apdt.core.errors import ExternalToolError, InvalidDataError
-from apdt.workflows import common
+from achird_radio.core.errors import ExternalToolError, InvalidDataError
+from achird_radio.workflows import common
 from test_checks import live_report
 
 pytest.importorskip("snakemake")
@@ -85,8 +85,8 @@ def test_paths_are_relative_to_where_the_user_is(tmp_path, monkeypatch):
 
 
 def test_apertif_target_needs_a_velocity(tmp_path):
-    from apdt.core.errors import InvalidDataError
-    from apdt.workflows.spectral_line_cube import steps
+    from achird_radio.core.errors import InvalidDataError
+    from achird_radio.workflows.spectral_line_cube import steps
 
     cfg = yaml.safe_load(common.prepare("spectral_line_cube", tmp_path, settings={"mode": "live", "data": {"apertif_target": [35.0, 42.3]}}).read_text(encoding="utf-8"))
     with pytest.raises(InvalidDataError, match="apertif_velocity_km_s"):

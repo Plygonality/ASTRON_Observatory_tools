@@ -7,7 +7,7 @@ A complete, tested example is in
 ## Steps
 
 1. **Read the mission's data handbook.** Note extension names, units (`BUNIT`), uncertainty type (σ, variance, inverse variance), DQ bit definitions, WCS type and which products are calibrated.
-2. **Create `src/astron/adapters/<name>.py`** with a subclass of `ObservatoryAdapter`:
+2. **Create `src/achird/adapters/<name>.py`** with a subclass of `ObservatoryAdapter`:
    * `name`, `observatory`, `status` (start with `EXPERIMENTAL`), `supported_products`, `limitations`, `requires_extra`.
    * `identify(path) -> float` — confidence 0–1 from filename and header. **Must never raise.**
    * `open(path, **options)` — use `fits_common.open_fits` (computes the checksum and verifies the file did not change) and `generic_fits.build_image_observation` for images; for spectra or light curves, build `Spectrum1D`/`LightCurve`.

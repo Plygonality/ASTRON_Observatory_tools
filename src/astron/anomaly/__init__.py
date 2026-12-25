@@ -1,1 +1,0 @@
-"""ASTRON anomaly package."""

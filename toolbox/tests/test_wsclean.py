@@ -7,12 +7,12 @@ import pytest
 from astropy.io import fits
 from scipy.ndimage import label
 
-from apdt.calibration.skymodel import Component, SkyModel
-from apdt.core import ms as msio
-from apdt.core.errors import ExternalToolError
-from apdt.core.image import make_wcs, read_image
-from apdt.imaging import quicklook, wsclean
-from apdt.imaging.selfcal import Cycle, selfcal
+from achird_radio.calibration.skymodel import Component, SkyModel
+from achird_radio.core import ms as msio
+from achird_radio.core.errors import ExternalToolError
+from achird_radio.core.image import make_wcs, read_image
+from achird_radio.imaging import quicklook, wsclean
+from achird_radio.imaging.selfcal import Cycle, selfcal
 
 pytest.importorskip("casacore.tables")
 pytestmark = pytest.mark.wsclean

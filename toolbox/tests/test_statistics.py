@@ -3,9 +3,9 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from apdt.core.errors import ConvergenceError, InvalidDataError
-from apdt.multiwavelength.sed import radio_luminosity
-from apdt.statistics import bayes, ml, populations, resample
+from achird_radio.core.errors import ConvergenceError, InvalidDataError
+from achird_radio.multiwavelength.sed import radio_luminosity
+from achird_radio.statistics import bayes, ml, populations, resample
 
 
 def test_bootstrap_coverage_and_permutation():

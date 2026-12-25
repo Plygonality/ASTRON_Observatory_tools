@@ -5,11 +5,11 @@ import pytest
 from astropy.table import Table
 from scipy.signal import fftconvolve
 
-from apdt.core.errors import InvalidDataError
-from apdt.core.image import Beam, RadioImage, gaussian_kernel, make_wcs
-from apdt.source_finding import catalog, completeness, gaussfit, pybdsf
-from apdt.source_finding.background import rms_map
-from apdt.source_finding.catalog import QualityFlag
+from achird_radio.core.errors import InvalidDataError
+from achird_radio.core.image import Beam, RadioImage, gaussian_kernel, make_wcs
+from achird_radio.source_finding import catalog, completeness, gaussfit, pybdsf
+from achird_radio.source_finding.background import rms_map
+from achird_radio.source_finding.catalog import QualityFlag
 
 BEAM = Beam(18.0, 12.0, 30.0)
 

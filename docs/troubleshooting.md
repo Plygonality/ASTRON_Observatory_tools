@@ -13,8 +13,8 @@ The beginner-oriented table is in the [click-by-click guide, part H](click_by_cl
 | Many `QUERY_FAILED` | catalogue service down or rate-limited | retry later; results are cached; use `--refresh` to bypass the cache |
 | `exceed max_candidates=200` | too many candidates for online cross-matching | select candidates first |
 | Roman file: `OptionalDependencyError` | `roman_datamodels` missing | `pip install -e ".[roman]"` (Python ≥ 3.11) |
-| JWST coordinates differ slightly from the MAST viewer | ASTRON uses the FITS-WCS approximation, not GWCS | sub-pixel near the centre; larger near edges; see observatories.md |
+| JWST coordinates differ slightly from the MAST viewer | ACHIRD uses the FITS-WCS approximation, not GWCS | sub-pixel near the centre; larger near edges; see observatories.md |
 | Rubin FITS warnings about HIERARCH keywords | long Rubin header keywords | harmless (shown only with `-v`) |
 | PDF missing characters | font lacks a glyph | use the HTML report |
 
-Collect for a bug report: the command, output with `-v --log-file astron.log`, `astron doctor`.
+Collect for a bug report: the command, output with `-v --log-file achird.log`, `achird doctor`.

@@ -1,4 +1,4 @@
-# ASTRON documentation
+# ACHIRD documentation
 
 | Start here | |
 |---|---|
@@ -16,7 +16,7 @@
 | [Scientific methodology](scientific_methodology.md) | integrity principles, references |
 | [Python API](api.md) | functions and classes with examples |
 | [Adding an observatory](adding_an_observatory.md) | writing an adapter |
-| [Transient Hunter](../src/astron/transient_hunter/README.md) | optional unattended search in public Roman catalogues: setup, commands, limitations |
+| [Transient Hunter](../src/achird/transient_hunter/README.md) | optional unattended search in public Roman catalogues: setup, commands, limitations |
 | [Testing](testing.md) | how the software is tested |
 | [Troubleshooting](troubleshooting.md) · [FAQ](faq.md) · [Glossary](glossary.md) | |
 | [Repository audit](REPOSITORY_AUDIT.md) | the three predecessor projects |

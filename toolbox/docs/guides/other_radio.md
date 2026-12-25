@@ -16,14 +16,14 @@
 ALMA data are grouped by *member observing unit set* (MOUS): all executions of one setup. The archive delivers products per MOUS.
 
 ```python
-from apdt.data_access import radio
+from achird_radio.data_access import radio
 t = radio.alma_search("NGC 3351", radius_deg=0.02, band=6)
 print(radio.alma_mous(t))                         # one row per MOUS
 files = radio.alma_files("uid://A001/X124a/X1cc") # single FITS files of one MOUS
 ```
 
 ```bash
-apdt workflow run spectral_line_cube -w runs/ngc3351 -s mode=live -s data.alma_mous=uid://A001/X124a/X1cc \
+achird-radio workflow run spectral_line_cube -w runs/ngc3351 -s mode=live -s data.alma_mous=uid://A001/X124a/X1cc \
   -s 'data.alma_pattern=NGC3351_sci.spw16.cube.*pbcor.fits$' \
   -s line.name=CO -s line.rest_freq_hz=230.538e9 -s line.r_j1=0.65 -s line.distance_mpc=10
 ```

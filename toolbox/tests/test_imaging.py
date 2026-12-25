@@ -6,11 +6,11 @@ import numpy as np
 import pytest
 from astropy.io import fits
 
-from apdt.calibration.skymodel import Component, SkyModel
-from apdt.core import ms as msio
-from apdt.core.errors import InvalidDataError
-from apdt.core.image import Beam, RadioImage, gaussian_kernel, make_wcs
-from apdt.imaging import casa, mosaic, primary_beam, quicklook, wsclean
+from achird_radio.calibration.skymodel import Component, SkyModel
+from achird_radio.core import ms as msio
+from achird_radio.core.errors import InvalidDataError
+from achird_radio.core.image import Beam, RadioImage, gaussian_kernel, make_wcs
+from achird_radio.imaging import casa, mosaic, primary_beam, quicklook, wsclean
 
 CFG = msio.SimConfig(n_ant=20, n_time=30, interval_s=400, max_radius_m=3000, freq_hz=(144e6, 148e6), sefd_noise_jy=0.05)
 SKY = SkyModel([Component(180.35, 52.25, 3.0, 146e6, (0.0,)), Component(179.8, 51.8, 1.0, 146e6, (0.0,))])

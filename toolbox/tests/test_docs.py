@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from apdt import cli
-from apdt.core.errors import InvalidDataError
-from apdt.workflows import common
+from achird_radio import cli
+from achird_radio.core.errors import InvalidDataError
+from achird_radio.workflows import common
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = [ROOT / "README.md", ROOT / "CHANGELOG.md", *sorted(ROOT.glob("*/**/*.md"))]
@@ -35,7 +35,7 @@ def _commands() -> list[tuple[str, str]]:
     for p in PAGES:
         for block in re.findall(r"```(?:bash|sh)\n(.*?)```", p.read_text(encoding="utf-8"), re.S):
             for line in block.replace("\\\n", " ").splitlines():
-                if line.strip().startswith("apdt "):
+                if line.strip().startswith("achird-radio "):
                     out.append((p.name, line.strip()))
     return out
 

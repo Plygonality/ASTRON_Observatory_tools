@@ -1,6 +1,6 @@
-# ASTRON time-series analysis: SYNTHETIC-LC-1
+# ACHIRD time-series analysis: SYNTHETIC-LC-1
 
-> ASTRON outputs are preliminary computational results. An anomaly score is a ranking, not a probability of discovery. A missing catalogue counterpart is not proof of novelty. No candidate in this report is a confirmed discovery unless its classification says CONFIRMED_DISCOVERY and cites independent verification.
+> ACHIRD outputs are preliminary computational results. An anomaly score is a ranking, not a probability of discovery. A missing catalogue counterpart is not proof of novelty. No candidate in this report is a confirmed discovery unless its classification says CONFIRMED_DISCOVERY and cites independent verification.
 
 > **Note:** Data kind SYNTHETIC.
 
@@ -8,7 +8,7 @@
 
 | Field | Value |
 |---|---|
-| observatory | SYNTHETIC-ASTRON-TIMESERIES |
+| observatory | SYNTHETIC-ACHIRD-TIMESERIES |
 | target | SYNTHETIC-LC-1 |
 | sector |  |
 | band |  |
@@ -102,4 +102,4 @@
 Periodicity, dips and brightenings are light-curve features. They require vetting (pixel-level centroid tests, contamination, systematics) before any astrophysical claim.
 
 ---
-ASTRON 0.1.0. ASTRON is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.
+ACHIRD 0.2.0. ACHIRD is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.

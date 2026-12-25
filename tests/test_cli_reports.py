@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from astron.cli import main
+from achird.cli import main
 
 
 def run(capsys, *args):
@@ -50,7 +50,7 @@ def test_validate_reports_each_issue_once_and_info_is_not_a_warning(capsys, smal
 
 @pytest.mark.parametrize("argv", [["-q", "doctor"], ["doctor", "-q"], ["-v", "doctor"], ["doctor", "-vv"]])
 def test_global_flags_before_or_after_command(argv):
-    from astron.cli import build_parser
+    from achird.cli import build_parser
 
     args = build_parser().parse_args(argv)
     if "-q" in argv:
@@ -114,7 +114,7 @@ def test_full_demo(tmp_path, capsys):
 
 
 def test_network_error_is_a_clean_message(capsys, monkeypatch):
-    import astron.cli as cli
+    import achird.cli as cli
 
     def boom(args):
         raise ConnectionError("archive unreachable")

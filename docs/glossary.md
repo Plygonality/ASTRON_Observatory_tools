@@ -2,7 +2,7 @@
 
 | Term | Meaning |
 |---|---|
-| Adapter | ASTRON module that reads one observatory's files into the common data model |
+| Adapter | ACHIRD module that reads one observatory's files into the common data model |
 | Anomaly rank | 0–100 within-image percentile of how unusual a source's measurements are; not a probability |
 | Aperture photometry | flux summed inside a circle |
 | ASDF | Advanced Scientific Data Format, used by Roman |
@@ -26,8 +26,8 @@
 | ObsCore / TAP | IVOA standards for querying observation archives |
 | Provenance | where data came from and what was done to it |
 | PSF | point spread function |
-| Sidecar | the `.astron.json` file written next to a downloaded file |
+| Sidecar | the `.achird.json` file written next to a downloaded file |
 | SNR | signal-to-noise ratio |
 | Upper limit | the brightest flux a non-detected source could have |
-| UNVERIFIED | a file whose origin ASTRON cannot prove (no matching sidecar) |
+| UNVERIFIED | a file whose origin ACHIRD cannot prove (no matching sidecar) |
 | WCS | world coordinate system: pixel ↔ sky mapping |

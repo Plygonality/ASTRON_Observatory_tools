@@ -173,7 +173,7 @@ def test_projection_roundtrip():
 
 def test_never_submits_to_tns():
     """The only TNS addresses are the public catalogue download and the search page a person opens."""
-    src = "\n".join(p.read_text("utf-8") for p in Path(cycle.__file__).parent.glob("*.py"))
+    src = "\n".join(p.read_text("utf-8") for p in sorted(Path(cycle.__file__).parent.glob("*.py")))
     assert set(re.findall(r"https?://[^\s\"']*wis-tns[^\s\"']*", src)) == {
         known.TNS_URL, "https://www.wis-tns.org/search?"}
     assert re.findall(r"requests\.\w+\([^,]*", src) == [

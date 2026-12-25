@@ -1,0 +1,127 @@
+# ASTRON public data toolbox (`apdt`)
+
+Tools and complete workflows for public radio-telescope data, with the focus on LOFAR and Apertif/WSRT, and with NASA and ESA archives for other wavelengths.
+
+| Part | What it does |
+|---|---|
+| `data_access` | Search and download from 25 archives: ASTRON VO, LOFAR LTA and surveys, Apertif, NRAO, ALMA, CASDA, ATCA, MeerKAT, MAST, ESO, HEASARC, Gaia, VizieR and more |
+| `calibration` | Flagging, averaging, bandpass, gains per direction, flux scales, clock and TEC, H5parm, DP3 |
+| `imaging` | WSClean and `tclean`, self-calibration, primary beams, mosaics, a built-in imager for checks |
+| `source_finding` | PyBDSF and a built-in finder with one catalogue format, completeness, spectral indices |
+| `spectral` | Continuum subtraction, masks, moments, position-velocity slices, line fits, stacking, HI and CO masses |
+| `polarimetry` | RM synthesis, RM-CLEAN, QU fitting, leakage |
+| `time_domain` | Variability, transients, single-pulse search in Apertif and other beam-formed data |
+| `multiwavelength` | Astrometric registration, likelihood-ratio identification, forced photometry, spectra |
+| `statistics` | Source counts, luminosity functions, upper limits, MCMC, bootstrap, classifiers with validation |
+| `visualisation` | Publication figures, links to CARTA and DS9 |
+| `workflows` | Six restartable Snakemake workflows, from archive to report |
+
+Existing programs do the heavy work where good ones exist: WSClean, DP3, AOFlagger, PyBDSF, Astropy, ducc0. C++ fills the gaps.
+
+## Install
+
+### Windows
+
+You need 64-bit Python 3.11, 3.12 or 3.13 (`winget install Python.Python.3.12`). Get the repository with Git or as a ZIP file, open PowerShell in its folder, and run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File toolbox\install_windows.ps1
+.venv\Scripts\apdt.exe workflow run lotss_catalogue -w runs\first
+```
+
+The script needs Microsoft's C++ compiler, and tells you how to install it. To do without, first download the package for your Python version: on GitHub, open *Actions*, then *Toolbox*, then the newest successful run, and take `apdt-windows-py3.12` from *Artifacts* at the bottom. Put the `.whl` file from it in `toolbox\dist`.
+
+Five of the six workflows and all notebooks except the third run on Windows itself. LOFAR visibilities, PyBDSF and WSClean have no Windows version and run in a Linux container. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), start it, and build the container once:
+
+```powershell
+docker build -f toolbox/containers/Dockerfile -t apdt:0.1.0 .
+$env:APDT_CONTAINER = "docker:apdt:0.1.0"
+.venv\Scripts\apdt.exe container workflow run lofar_lta_continuum -w runs\lofar
+```
+
+`apdt container` takes any `apdt` command. The container sees the current folder, and files given with their full path. If PowerShell says that running scripts is disabled when you activate `.venv`, use `.venv\Scripts\apdt.exe` as above; it needs no activation.
+
+### Linux and macOS
+
+You need Python 3.11 or later. Clone the repository, then run from its root:
+
+```bash
+pip install -e . -e "./toolbox[all]"
+apdt doctor        # shows what works on this machine
+```
+
+On macOS and on Linux with an ARM processor this leaves out `python-casacore`, which has no ready-made package there. Everything works except reading and writing Measurement Sets. For those, use the container: `apdt container workflow run lofar_lta_continuum`.
+
+For exactly the tested versions: `cd toolbox && uv sync --extra all`. For conda, see `environment.yml` and `conda-linux-64.lock`.
+
+WSClean and AOFlagger are not Python packages. Use your system's version, or the container:
+
+```bash
+docker build -f toolbox/containers/Dockerfile -t apdt:0.1.0 .
+export APDT_CONTAINER=docker:apdt:0.1.0        # apdt then runs WSClean in the container
+```
+
+On a cluster, build `toolbox/containers/apdt.def` with Apptainer and set `APDT_CONTAINER=apptainer:/path/apdt_0.1.0.sif`.
+
+## First steps
+
+Every workflow starts in synthetic mode: it simulates data with known properties and checks its own results against them. This needs no account and no download.
+
+```bash
+apdt workflow list
+apdt workflow run lotss_catalogue -w runs/first      # about 10 seconds
+```
+
+Open `runs/first/report.md`. Then use real data, for example LOFAR and Apertif in the Boötes field:
+
+```bash
+apdt workflow run lotss_catalogue -w runs/bootes -s mode=live -s 'field.target=[218.0,34.5]' -s field.radius_deg=1.5 \
+  -s field.comparison=apertif_bootes -s field.comparison_limit_mjy=0.4 -s analysis.alpha_min_flux_mjy=3
+```
+
+| Workflow | From | To |
+|---|---|---|
+| `lofar_lta_continuum` | LOFAR visibilities in the LTA | Calibrated image, PyBDSF catalogue, completeness |
+| `lotss_catalogue` | LoTSS catalogue and a 1.4 GHz survey | Source counts, spectral indices with upper limits |
+| `spectral_line_cube` | Apertif, VLA, MeerKAT or ALMA cube | Moments, rotation, profile, mass |
+| `faraday_tomography` | Stokes I, Q and U cubes | Rotation measures of polarised sources |
+| `radio_multiwavelength` | Radio catalogue, optical catalogue, JWST or HST image | Counterparts, photometry, radio spectra, luminosities |
+| `transient_timedomain` | Image series, beam-formed data | Variables, transient and burst candidates |
+
+## What it can and cannot find
+
+The toolbox detects, measures and compares. It does not decide that something is new: every unusual result is a *candidate*.
+
+| Data | Possible candidates |
+|---|---|
+| Radio images and catalogues | Sources missing from other surveys, very steep or rising spectra |
+| Spectral cubes | Gas clouds, rotation, unexpected lines |
+| Q and U cubes | Polarised sources, structure in the magnetic field |
+| Image series, beam-formed data | Variables, transients, pulses |
+| Radio with optical, infrared or X-ray data | Radio sources without a counterpart or with unusual colours |
+
+It has no methods for gravitational waves, neutrinos, cosmic rays, or raw X-ray and gamma-ray events, and it reduces no raw optical data: for space telescopes it uses the calibrated products. A signal of a kind that no method looks for stays unnoticed.
+
+Most candidates have an ordinary explanation. [Notebook 8](notebooks/08_real_data.ipynb) shows this on a real LOFAR image: of 21 detections that are missing from the published catalogue, 13 are parts of known galaxies, and the other 8 are about as many as noise and artefacts produce.
+
+## Documentation
+
+- [Architecture](docs/architecture.md): how the parts fit together, and the data formats between them
+- [Data sources](docs/data_sources.md): every archive, its access method and its login
+- [Workflows](docs/workflows.md): settings, restarts, clusters
+- Guides: [LOFAR visibilities](docs/guides/lofar_visibilities.md), [LoTSS](docs/guides/lotss.md), [Apertif](docs/guides/apertif.md), [VLA, ALMA, MeerKAT and ASKAP](docs/guides/other_radio.md), [JWST and HST with radio data](docs/guides/multiwavelength.md)
+- [Notebooks](notebooks/): eight worked examples with output; the last one uses real LOFAR, Apertif and ALMA data
+- [Validation](docs/validation.md): what was compared with what, and the measured differences
+- [Performance](docs/performance.md): speed, memory and numerical precision
+- [API](docs/api.md)
+
+## Limits of version 0.1.0
+
+- Five archives were tested with real queries and downloads: ASTRON VO, Apertif tables, LOFAR Surveys, ALMA and MAST. The clients for the others are tested against simulated responses only. [Data sources](docs/data_sources.md) shows the state of each. Check them with `apdt archives --check`.
+- The built-in calibration has no model of the LOFAR station beam. Images at full LoTSS depth and 6″ resolution need direction-dependent pipelines; the LOFAR guide names them.
+- The DP3, CASA and GPU routes were not run during development, because those programs were not available.
+- Results labelled *candidate* are not detections until someone has checked them.
+
+## Licence and citation
+
+MIT. See [CITATION.cff](CITATION.cff), and also cite the archives and programs that you used: each step's `*.run.json` lists them. The toolbox was developed with AI assistance under the direction of its author.

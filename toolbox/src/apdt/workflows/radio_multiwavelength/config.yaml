@@ -1,0 +1,29 @@
+# Radio sources matched to optical and infrared data (JWST, HST, Pan-STARRS): registration, identification, forced photometry and spectra.
+#
+# mode synthetic: simulates a radio catalogue, a deep near-infrared catalogue and image, and catalogues at three more radio frequencies.
+# mode live:      queries the archives; the optical image and catalogue can also be local files.
+mode: synthetic
+seed: 1
+
+field:
+  target: [150.12, 2.21]    # RA, Dec in degrees, or a name
+  radius_arcmin: 6.0
+  radio: lotss_dr3          # ASTRON VO collection; not all fields are covered
+  radio_catalog: null       # or a local catalogue (ECSV, FITS) in the standard format
+  radio_surveys: [nvss, first]   # more radio frequencies for the spectra
+
+optical:
+  catalog: null             # local catalogue with ra, dec and a magnitude; by default Pan-STARRS from VizieR
+  survey: panstarrs
+  mag_column: null          # by default the i band of the survey
+  image: null               # FITS image for forced photometry; or:
+  mast_missions: []         # [JWST, HST] downloads one drizzled image that covers the field from MAST
+  mast_filter: null         # for example F444W
+  aperture_arcsec: 0.6
+  aperture_correction: 1.0
+
+matching:
+  sigma_extra_arcsec: 0.2   # astrometric error on top of the fit errors
+  register_arcsec: 2.0      # radius used to measure the offset between the two catalogues
+  redshift_column: null     # column with redshifts in the optical catalogue, for luminosities
+  radio_match_arcsec: 10.0

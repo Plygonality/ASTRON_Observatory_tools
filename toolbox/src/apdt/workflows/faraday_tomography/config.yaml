@@ -1,0 +1,22 @@
+# Faraday tomography of Stokes Q and U cubes: leakage, RM synthesis, RM-CLEAN and a catalogue of polarised sources.
+#
+# mode synthetic: makes LOFAR-like cubes with known rotation measures and instrumental leakage.
+# mode live:      reads Stokes I, Q and U cubes, such as the LoTSS QU cubes, from disk.
+mode: synthetic
+seed: 1
+
+data:
+  i_image: null            # Stokes I image or cube; needed for leakage and polarised fractions
+  q_cube: null
+  u_cube: null
+  catalog: null            # source catalogue (ECSV or FITS); by default sources are found in the Stokes I image
+
+polarisation:
+  correct_leakage: true    # from the median Q/I and U/I of the brightest sources
+  leakage_order: 2         # order of the leakage's variation with frequency; null uses every channel by itself
+  leakage_min_snr: 50.0    # Stokes I signal-to-noise ratio of sources used for the leakage
+  leakage_exclude_rad_m2: 3.0  # ignore peaks this close to Faraday depth 0
+  phi_max: 120.0           # rad/m2; null: the largest depth that the channel width allows
+  min_snr: 8.0             # signal-to-noise ratio of a detection in the Faraday spectrum
+  clean_sigma: 5.0
+  qu_fit: true

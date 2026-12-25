@@ -1,0 +1,48 @@
+# Conda environment for the toolbox. From the repository root:
+#   conda env create -f toolbox/environment.yml && conda activate apdt
+#   pip install --no-deps -e . -e ./toolbox
+# conda-forge has no WSClean, AOFlagger or PyBDSF. PyBDSF comes from PyPI here; for the first two use the container
+# (export APDT_CONTAINER=docker:apdt:0.1.0) or a system package. conda-linux-64.lock fixes every version.
+name: apdt
+channels: [conda-forge, nodefaults]
+dependencies:
+  - python=3.12
+  - pip
+  # build
+  - cxx-compiler
+  - cmake>=3.20
+  - ninja
+  - pybind11>=2.13
+  - scikit-build-core>=0.10
+  - setuptools
+  # core
+  - numpy>=1.26,<2.5       # PyBDSF 1.14.1 fails on complex sources with NumPy 2.5
+  - scipy>=1.11
+  - pandas>=2.1
+  - astropy>=6.0
+  - matplotlib-base>=3.8
+  - pyyaml>=6
+  - joblib>=1.3
+  - h5py>=3.10
+  - ducc0>=0.34
+  - radio-beam>=0.3.7
+  - requests>=2.31
+  - pyvo>=1.5
+  - astroquery>=0.4.7
+  - defusedxml>=0.7
+  - photutils>=3.0
+  - scikit-image>=0.21
+  # optional parts
+  - python-casacore>=3.5
+  - spectral-cube>=0.6.5
+  - dask>=2024.1
+  - reproject>=0.13
+  - emcee>=3.1
+  - scikit-learn>=1.4
+  - nbclient>=0.10
+  - ipykernel>=6
+  - pytest>=8
+  - pytest-xdist>=3.5
+  - pip:
+      - bdsf>=1.11
+      - snakemake>=8.20

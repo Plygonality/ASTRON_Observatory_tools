@@ -1,0 +1,150 @@
+name: Toolbox
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["toolbox/**", "src/**", "pyproject.toml", ".github/workflows/toolbox.yml"]
+  pull_request:
+    paths: ["toolbox/**", "src/**", "pyproject.toml", ".github/workflows/toolbox.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: toolbox-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.11.32"
+  MPLBACKEND: Agg
+
+defaults:
+  run:
+    shell: bash
+    working-directory: toolbox
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "ruff>=0.6"
+      - run: ruff check src tests docs benchmarks
+
+  test:
+    name: test (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.11", "3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.12"
+          - os: windows-latest
+            python: "3.12"
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install "uv==$UV_VERSION"
+      - name: Install the locked versions
+        run: uv sync --locked --extra all --extra dev
+      - run: uv run --no-sync apdt doctor
+      - name: Tests, including every workflow in synthetic mode (offline)
+        run: uv run --no-sync pytest -n auto
+      # Notebook 3 needs Measurement Sets, which Windows does not have
+      - name: Notebooks on Windows
+        if: runner.os == 'Windows'
+        run: uv run --no-sync jupyter execute notebooks/0[124567]*.ipynb
+
+  notebooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "uv==$UV_VERSION"
+      - run: uv sync --locked --extra all --python "$(which python)"
+      # Notebook 8 downloads from archives, whose downtime must not fail the build
+      - name: Execute the offline notebooks
+        run: uv run --no-sync jupyter execute notebooks/0[1-7]*.ipynb
+
+  # Ready-made packages, so that Windows users need no compiler. Each one is installed as a user would do it, in a folder with a space in its name.
+  windows-package:
+    name: windows package (py${{ matrix.python }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build
+        run: |
+          pip install build delvewheel
+          python -m build --wheel --outdir raw .
+          delvewheel repair --wheel-dir dist raw/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apdt-windows-py${{ matrix.python }}
+          path: toolbox/dist/*.whl
+      - name: Install with the script and run a workflow
+        shell: powershell
+        working-directory: .
+        env:
+          PYTHON_EXE: ${{ steps.python.outputs.python-path }}
+        run: |
+          $Copy = "$env:RUNNER_TEMP\my telescope\ASTRON"
+          git clone --quiet . "$Copy"
+          Copy-Item -Recurse toolbox\dist "$Copy\toolbox\dist"
+          cd $Copy
+          powershell -ExecutionPolicy Bypass -File toolbox\install_windows.ps1 -Python "$env:PYTHON_EXE"
+          if ($LASTEXITCODE) { exit 1 }
+          & ".venv\Scripts\apdt.exe" workflow run lotss_catalogue -w "runs\first run"
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Content "runs\first run\report.md" -Encoding UTF8
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: docker build -f toolbox/containers/Dockerfile -t apdt:ci .
+        working-directory: .
+      - name: LOFAR workflow in the container, as another user and without network
+        run: |
+          mkdir -p "$RUNNER_TEMP/run" && chmod 777 "$RUNNER_TEMP/run"
+          docker run --rm --network none -u 1234:1234 -v "$RUNNER_TEMP/run:/work" apdt:ci \
+            apdt workflow run lofar_lta_continuum -w /work/lofar -s imaging.engine=wsclean
+      - run: pip install "uv==$UV_VERSION" && uv sync --locked --extra all --extra dev --python "$(which python)"
+      - name: Comparisons with WSClean
+        env:
+          APDT_CONTAINER: docker:apdt:ci
+          APDT_REQUIRE_WSCLEAN: "1"
+        run: uv run --no-sync pytest tests/test_wsclean.py
+
+  apptainer:
+    runs-on: ubuntu-24.04  # later versions lack libfuse3-3, which the Apptainer package needs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: eWaterCycle/setup-apptainer@v2
+      - name: Build and test the image
+        run: apptainer build --fakeroot apdt.sif toolbox/containers/apdt.def && apptainer exec apdt.sif apdt doctor
+        working-directory: .

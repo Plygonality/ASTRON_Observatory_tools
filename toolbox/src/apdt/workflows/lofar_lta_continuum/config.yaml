@@ -1,0 +1,66 @@
+# LOFAR Long Term Archive to a calibrated continuum image and a PyBDSF source catalogue.
+#
+# mode synthetic: simulates an array with known sources, gain errors and interference, and compares the result with the truth.
+# mode live:      stages and downloads data from the LTA, or uses Measurement Sets that are already on disk.
+mode: synthetic
+seed: 1
+
+data:
+  # live: either local Measurement Sets ...
+  target_ms: []            # one per frequency band
+  calibrator_ms: null      # set it when the calibrator was observed separately
+  # ... or files in the LTA
+  target_surls: null       # text file with one srm:// address per line
+  calibrator_surls: null
+  webdav_list: null        # list of download addresses that the LTA sends when staging is complete
+  macaroon_file: null      # file with the download token from the same message
+  calibrator: null         # name such as 3C196; by default it follows from the pointing
+
+preprocess:
+  engine: builtin          # builtin, aoflagger (flags only) or dp3 (flag and average; faster for many subbands)
+  flag_threshold: 6.0      # builtin: detection threshold in units of the local noise
+  edge_channels: 0
+  time_average: 2
+  chan_average: 2
+
+skymodel:
+  file: null               # makesourcedb format; by default a model is made from a catalogue
+  collection: lotss_dr3    # live: ASTRON VO collection for the model
+  radius_deg: 2.0
+  min_flux_jy: 0.3
+  alpha: -0.7
+
+calibration:
+  flux_scale: SH12         # Scaife & Heald 2012, or PB17
+  target_solint: 1         # time steps per phase solution
+  target_solchan: 2        # channels per phase solution; 0 solves for all channels together
+  min_uv_lambda: 50
+
+selfcal:
+  enabled: true
+  phase_solint: [2, 1]
+  complex_solint: [10]
+
+imaging:
+  engine: wsclean          # wsclean, or builtin (no self-calibration, one spectral shape for all bands)
+  size: 1024
+  scale_arcsec: 12.0
+  weight: briggs -0.5
+  niter: 20000
+  multiscale: false
+  channels_out: 1
+  primary_beam: false      # true for LOFAR data: WSClean then writes a beam-corrected image as well
+  taper_arcsec: null
+  threads: null
+
+finding:
+  engine: pybdsf           # pybdsf or builtin
+  peak_sigma: 5.0
+  island_sigma: 4.0
+  atrous: false
+
+validation:
+  collection: lotss_dr3    # live: catalogue for the flux and position comparison
+  match_arcsec: 20.0
+  completeness: true
+  n_per_bin: 60

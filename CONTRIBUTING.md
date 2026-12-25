@@ -20,6 +20,18 @@ python -m pytest
 ruff check src tests
 ```
 
+The radio toolbox in `toolbox/` is a second package with its own tests:
+
+```bash
+python -m pip install -e . -e "./toolbox[all,dev]"
+cd toolbox
+python -m pytest -n auto
+ruff check src tests docs benchmarks
+python docs/generate.py     # after changing a public function or an archive
+```
+
+The rules below hold for both packages.
+
 ## Rules for every change
 
 1. **Tests run offline.** Mock archive and catalogue services (see

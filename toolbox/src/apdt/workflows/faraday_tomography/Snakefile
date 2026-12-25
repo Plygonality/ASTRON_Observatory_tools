@@ -1,0 +1,73 @@
+include: "../common.smk"
+
+
+rule all:
+    input:
+        "report.md",
+
+
+rule acquire:
+    output:
+        "data/acquire.run.json",
+    params:
+        cfg=sections("data"),
+    log:
+        "logs/acquire.log",
+    shell:
+        "{STEP} acquire {params.cfg:q} {output} > {log} 2>&1"
+
+
+rule leakage:
+    input:
+        rules.acquire.output,
+    output:
+        "corrected/leakage.run.json",
+    params:
+        cfg=sections("polarisation"),
+    log:
+        "logs/leakage.log",
+    shell:
+        "{STEP} leakage {params.cfg:q} {input} {output} > {log} 2>&1"
+
+
+rule synthesis:
+    input:
+        rules.leakage.output,
+    output:
+        "faraday/synthesis.run.json",
+    params:
+        cfg=sections("polarisation"),
+    threads: 4
+    log:
+        "logs/synthesis.log",
+    shell:
+        "{STEP} synthesis {params.cfg:q} --threads {threads} {input} {output} > {log} 2>&1"
+
+
+rule catalogue:
+    input:
+        rules.synthesis.output,
+        rules.leakage.output,
+    output:
+        "catalogue/catalogue.run.json",
+        cat="catalogue/polarised.ecsv",
+    params:
+        cfg=sections("polarisation"),
+    log:
+        "logs/catalogue.log",
+    shell:
+        "{STEP} catalogue {params.cfg:q} {input} {output[0]} > {log} 2>&1"
+
+
+rule report:
+    input:
+        rules.catalogue.output,
+    output:
+        "report.md",
+        "summary.json",
+    params:
+        cfg=sections("polarisation"),
+    log:
+        "logs/report.log",
+    shell:
+        "{STEP} report {params.cfg:q} . > {log} 2>&1"

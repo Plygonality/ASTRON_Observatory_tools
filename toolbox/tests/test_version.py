@@ -1,0 +1,37 @@
+"""One release, one version number, everywhere it is written."""
+
+from __future__ import annotations
+
+import re
+from importlib.metadata import version
+from pathlib import Path
+
+import pytest
+import yaml
+
+import apdt
+
+ROOT = Path(__file__).parents[1]
+
+
+def _found(path: str, pattern: str) -> str:
+    m = re.search(pattern, (ROOT / path).read_text(encoding="utf-8"), re.M)
+    assert m, f"{path} has no version"
+    return m[1]
+
+
+def test_versions_agree():
+    v = apdt.__version__
+    assert version("astron-public-data-toolbox") == v
+    assert _found("pyproject.toml", r'^version = "([^"]+)"') == v
+    assert _found("CHANGELOG.md", r"^## \[?(\d+\.\d+\.\d+)") == v
+    assert str(yaml.safe_load((ROOT / "CITATION.cff").read_text(encoding="utf-8"))["version"]) == v
+    assert _found("containers/Dockerfile", r'image\.version="([^"]+)"') == v
+    assert _found("containers/apdt.def", r"^\s*org\.opencontainers\.image\.version (\S+)") == v
+
+
+def test_release_is_0_1_0():
+    if apdt.__version__.startswith("0.1."):
+        assert apdt.__version__ == "0.1.0"
+    else:
+        pytest.skip("later release")

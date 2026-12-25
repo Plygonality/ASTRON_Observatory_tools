@@ -1,0 +1,107 @@
+include: "../common.smk"
+
+
+rule all:
+    input:
+        "report.md",
+
+
+rule acquire:
+    output:
+        "data/acquire.run.json",
+    params:
+        cfg=sections("data"),
+    log:
+        "logs/acquire.log",
+    shell:
+        "{STEP} acquire {params.cfg:q} {output} > {log} 2>&1"
+
+
+rule preprocess:
+    input:
+        rules.acquire.output,
+    output:
+        "preprocess/preprocess.run.json",
+    params:
+        cfg=sections("preprocess"),
+    threads: 4
+    log:
+        "logs/preprocess.log",
+    shell:
+        "{STEP} preprocess {params.cfg:q} --threads {threads} {input} {output} > {log} 2>&1"
+
+
+rule calibrate:
+    input:
+        rules.preprocess.output,
+    output:
+        "calibrate/calibrate.run.json",
+    params:
+        cfg=sections("data", "skymodel", "calibration"),
+    threads: 4
+    log:
+        "logs/calibrate.log",
+    shell:
+        "{STEP} calibrate {params.cfg:q} --threads {threads} {input} {output} > {log} 2>&1"
+
+
+rule image:
+    input:
+        rules.calibrate.output,
+    output:
+        "image/image.run.json",
+        image="image/target.fits",
+    params:
+        cfg=sections("selfcal", "imaging"),
+    threads: 8
+    log:
+        "logs/image.log",
+    shell:
+        "{STEP} image {params.cfg:q} --threads {threads} {input} {output[0]} > {log} 2>&1"
+
+
+rule find_sources:
+    input:
+        rules.image.output.image,
+    output:
+        "catalogue/find.run.json",
+        cat="catalogue/sources.ecsv",
+    params:
+        cfg=sections("finding"),
+    threads: 4
+    log:
+        "logs/find.log",
+    shell:
+        "{STEP} find {params.cfg:q} --threads {threads} {input} {output[0]} > {log} 2>&1"
+
+
+rule validate:
+    input:
+        image=rules.image.output.image,
+        cat=rules.find_sources.output.cat,
+        acquired=rules.acquire.output,
+    output:
+        "validate/validate.run.json",
+    params:
+        cfg=sections("finding", "validation"),
+    threads: 4
+    log:
+        "logs/validate.log",
+    shell:
+        "{STEP} validate {params.cfg:q} --threads {threads} {input.image} {input.cat} {input.acquired} {output} > {log} 2>&1"
+
+
+rule report:
+    input:
+        rules.validate.output,
+        rules.find_sources.output[0],
+        rules.image.output[0],
+    output:
+        "report.md",
+        "summary.json",
+    params:
+        cfg=sections("imaging"),
+    log:
+        "logs/report.log",
+    shell:
+        "{STEP} report {params.cfg:q} . > {log} 2>&1"

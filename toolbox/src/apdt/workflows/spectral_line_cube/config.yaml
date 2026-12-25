@@ -1,0 +1,33 @@
+# Spectral-line cube (Apertif, VLA, MeerKAT, ALMA): continuum subtraction, moments, kinematics, line profile and mass.
+#
+# mode synthetic: makes an HI cube of a rotating galaxy with continuum sources and noise.
+# mode live:      reads a FITS cube from disk, or downloads one from Apertif DR1 or the ALMA archive.
+mode: synthetic
+seed: 1
+
+data:
+  cube: null               # live: path of a FITS cube
+  apertif_target: null     # live: position or name; takes the HI cube of the nearest beam (2 GB)
+  apertif_velocity_km_s: null  # needed with apertif_target: velocity cz of the object, to select one of the beam's four cubes
+  apertif_release: dr1     # dr1 or dr2
+  apertif_radius_deg: 0.5  # largest distance to the centre of the beam
+  alma_mous: null          # live: for example uid://A001/X124a/X1cc (NGC 3351)
+  alma_pattern: "(cube|line).*pbcor.*fits$"   # regular expression that picks one file of the MOUS, for example "NGC3351_sci.spw16.cube.*pbcor.fits$"
+
+line:
+  name: HI                 # HI gives an HI mass; CO gives a molecular mass
+  rest_freq_hz: 1420405751.768
+  velocity_range_kms: null # [low, high] of the line; by default it is found from the data
+  distance_mpc: 20.0       # null: no mass
+  redshift: 0.0
+  alpha_co: 4.3            # Msun / (K km/s pc2), includes helium
+  r_j1: 1.0                # brightness ratio of the observed CO line to CO(1-0)
+
+processing:
+  continuum_order: 1       # null: the cube has no continuum
+  mask_sigma: 4.0
+  mask_reliability: 1.5    # keep regions whose peak exceeds the strongest negative one by this factor
+  noise_correlation: 1.0   # channels that share noise; about 2 after Hanning smoothing
+  pv_pa_deg: null          # position angle of the PV slice; by default the velocity gradient
+  pv_width_arcsec: null    # default: one beam
+  fit_components: 2

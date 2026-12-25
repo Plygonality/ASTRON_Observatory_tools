@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The toolbox has its 
 
 First release. The files were replaced later on the same day, with the changes under *Fixed*. **Fluxes of spectral-line cubes changed**; other measured values did not.
 
+The toolbox is now called **Radio Sky Toolbox**. Its first name was ASTRON public data toolbox. The package, the files and the command `apdt` keep their names in this version.
+
 ### Added
 - Clients for 25 archives with one search table, checked downloads, LOFAR staging and a metadata cache.
 - Calibration: SumThreshold flagging, averaging, gain solver per direction, flux scales, clock/TEC separation, H5parm, DP3 parsets.

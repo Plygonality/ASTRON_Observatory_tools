@@ -39,7 +39,7 @@ Stage: final
     /opt/apdt /opt/apdt
 
 %labels
-    org.opencontainers.image.title ASTRON public data toolbox
+    org.opencontainers.image.title Radio Sky Toolbox
     org.opencontainers.image.version 0.1.0
     org.opencontainers.image.licenses MIT
 

@@ -1,6 +1,8 @@
-# ASTRON public data toolbox (`apdt`)
+# Radio Sky Toolbox (`apdt`)
 
 Tools and complete workflows for public radio-telescope data, with the focus on LOFAR and Apertif/WSRT, and with NASA and ESA archives for other wavelengths.
+
+It was first called *ASTRON public data toolbox*. The package `astron-public-data-toolbox`, its files and the command `apdt` keep their names in 0.1.0. It is not a product of ASTRON, the Netherlands Institute for Radio Astronomy.
 
 | Part | What it does |
 |---|---|

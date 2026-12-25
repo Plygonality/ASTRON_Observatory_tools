@@ -94,4 +94,4 @@ jobs:
             gh release delete "toolbox-v$VERSION" --cleanup-tag --yes
           fi
           gh release create "toolbox-v$VERSION" files/* --target "$GITHUB_SHA" \
-            --title "ASTRON public data toolbox $VERSION" --notes-file toolbox/RELEASE_NOTES.md
+            --title "Radio Sky Toolbox $VERSION" --notes-file toolbox/RELEASE_NOTES.md

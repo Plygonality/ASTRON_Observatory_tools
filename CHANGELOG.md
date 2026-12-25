@@ -5,7 +5,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 ## [Unreleased]
 
 ### Added
-- `toolbox/`: a separate package, `astron-public-data-toolbox` 0.1.0 (`apdt`),
+- `toolbox/`: the Radio Sky Toolbox, a separate package
+  (`astron-public-data-toolbox` 0.1.0, command `apdt`),
   for radio interferometry and multi-wavelength archive data. It has its own
   README, changelog and lockfiles. The `astron` package does not depend on it.
 - `download()` accepts `bearer_token` for archives that issue a credential per

@@ -1,4 +1,4 @@
-"""ASTRON Public Data Toolbox (``apdt``).
+"""Radio Sky Toolbox (``apdt``).
 
 Tools for public radio-interferometer data, first of all from ASTRON's LOFAR and Apertif/WSRT, and for
 joint analysis with NASA, ESA and other multi-wavelength archives.

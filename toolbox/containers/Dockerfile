@@ -23,7 +23,7 @@ COPY toolbox toolbox
 RUN --mount=type=secret,id=ca cd toolbox && with-ca /opt/uv/bin/uv sync --frozen --no-dev --extra all --no-editable --no-cache
 
 FROM ubuntu:26.04
-LABEL org.opencontainers.image.title="ASTRON public data toolbox" \
+LABEL org.opencontainers.image.title="Radio Sky Toolbox" \
       org.opencontainers.image.version="0.1.0" \
       org.opencontainers.image.licenses="MIT"
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

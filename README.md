@@ -45,7 +45,7 @@ New to the command line or GitHub? Start with the
 **[click-by-click guide](docs/click_by_click_guide.md)** (Windows first, with macOS/Linux notes).
 
 Working with radio interferometers or survey archives? The separate
-**[ASTRON public data toolbox](toolbox/README.md)** in `toolbox/` calibrates,
+**[Radio Sky Toolbox](toolbox/README.md)** in `toolbox/` calibrates,
 images and analyses public LOFAR, Apertif/WSRT, VLA, ALMA and other radio data,
 together with NASA/ESA archives. It runs on Windows, Linux and macOS.
 

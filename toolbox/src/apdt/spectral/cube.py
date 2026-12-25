@@ -7,9 +7,11 @@ those packages.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from astropy.io import fits
@@ -100,7 +102,7 @@ def noise_model(cube: RadioImage, smooth_beams: float | None = None, min_channel
     with np.errstate(divide="ignore", invalid="ignore"):
         # The logarithm, because the noise after correction for a Gaussian primary beam is exp(r^2): smoothing the noise itself would raise it most at the edge
         logs, weight = np.log(np.where(ok, raw, 1.0)), gaussian_filter(ok.astype(float), width)
-        fit = np.zeros((ny, nx))
+        fit = _trend(logs, ok, 4 if ok.sum() > 30 * c.pixels_per_beam else 2)  # without it the smoothing flattens the steep rise at the edge, by 7 to 11 % in a small ALMA field
         for _ in range(3):  # smoothing the residuals again removes the bias at the edge, where the kernel sees only the quieter side
             fit += np.where(ok, gaussian_filter(np.where(ok, logs - fit, 0.0), width) / weight, 0.0)
         pattern = np.where(ok, np.exp(fit), np.nan)
@@ -111,6 +113,46 @@ def noise_model(cube: RadioImage, smooth_beams: float | None = None, min_channel
         return robust_rms(d) if np.isfinite(d).sum() > 10 else np.nan
 
     return NoiseModel(np.array(pmap(level, range(nc))), pattern)
+
+
+def _trend(z: np.ndarray, ok: np.ndarray, degree: int) -> np.ndarray:
+    """Polynomial surface through the valid pixels."""
+    yy, xx = np.indices(z.shape)
+    x, y = (2 * a / max(1, a.max()) - 1 for a in (xx.astype(float), yy.astype(float)))
+    terms = [(i, j) for i in range(degree + 1) for j in range(degree + 1 - i)]
+    k = np.nonzero(ok.ravel())[0]
+    k = k[:: max(1, len(k) // 200_000)]
+    A = np.stack([x.ravel()[k] ** i * y.ravel()[k] ** j for i, j in terms], 1)
+    g = np.linalg.lstsq(A, z.ravel()[k], rcond=None)[0]
+    out = np.zeros(z.shape)
+    for (i, j), v in zip(terms, g):
+        out += v * x**i * y**j
+    return np.where(ok, out, 0.0)
+
+
+def noise_balance(cube: RadioImage, noise: NoiseModel, channels: np.ndarray | None = None) -> float:
+    """Noise in the outer third of the field over that in the inner third, both in units of ``noise``. It is 1 when the noise model is right.
+
+    Only negative values are used. Emission is positive, so this also works when a mask is wrong. ``channels`` selects channels without emission: artefacts around strong emission are negative as well.
+    """
+    c = _cube(cube)
+    seen = np.zeros(c.data.shape[1:], bool)
+    square, count = np.zeros(seen.shape), np.zeros(seen.shape)
+    for k in range(c.data.shape[0]) if channels is None else np.nonzero(channels)[0]:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            z = np.asarray(c.data[k], float) / noise.at(slice(k, k + 1))[0]
+        seen |= np.isfinite(z)
+        neg = np.isfinite(z) & (z < 0)
+        square[neg] += z[neg] ** 2
+        count += neg
+    if not seen.any():
+        raise InvalidDataError("The cube has no valid values.")
+    yy, xx = np.nonzero(seen)
+    r = np.full(seen.shape, np.nan)
+    r[seen] = np.hypot(yy - yy.mean(), xx - xx.mean())
+    lo, hi = np.nanpercentile(r, [100 / 3, 200 / 3])
+    inner, outer = (np.sqrt(square[k].sum() / max(1, count[k].sum())) for k in (r <= lo, r >= hi))
+    return float(outer / inner) if inner > 0 else float("nan")
 
 
 def _noise(cube: RadioImage, rms: np.ndarray | NoiseModel | None, max_bytes: float | None = None) -> NoiseModel:
@@ -198,7 +240,7 @@ def contsub(cube: RadioImage, line_channels: np.ndarray | slice | None = None, o
     return c.replace(data=out) if path is None else read_image(path), c.replace(data=cont, freq=np.array([np.mean(c.freq)]) if c.freq is not None else None, beams=None)
 
 
-def contsub_auto(cube: RadioImage, order: int = 1, threshold: float = 5.0, n_iter: int = 4) -> tuple[RadioImage, RadioImage, np.ndarray]:
+def contsub_auto(cube: RadioImage, order: int = 1, threshold: float = 5.0, n_iter: int = 4, sample: int = 2_000_000) -> tuple[RadioImage, RadioImage, np.ndarray]:
     """Continuum subtraction that finds the line itself. Returns the line cube, the continuum and the voxels that were left out of the fit.
 
     Starts from the median of every spectrum, which a line in less than half of the channels hardly moves, then alternates between :func:`source_mask` and a fit without the masked voxels, until the mask changes by less
@@ -222,23 +264,29 @@ def contsub_auto(cube: RadioImage, order: int = 1, threshold: float = 5.0, n_ite
     disc = (np.hypot(yy, xx) <= r)[None]
     old, cont = None, None
     for _ in range(n_iter):
-        m = source_mask(line, threshold, reliability=1.5, grow=0.8 * threshold)[1]
+        m = source_mask(line, threshold, reliability=1.5, grow=0.8 * threshold, sample=sample)[1]
         m = binary_dilation(binary_dilation(m, disc), np.ones((5, 1, 1), bool)) if m.any() else m
         line, cont = contsub(c, None, order, line_mask=m)
         if old is not None and np.logical_xor(m, old).sum() <= 0.01 * max(1, m.sum()):
             break
         old = m
+    # Bright emission has negative artefacts around it that no mask catches. In the fit they shift the continuum, so leave out whole channels when enough others remain on both sides
+    line_channels = m.any((1, 2))
+    k = np.nonzero(~line_channels)[0]
+    if line_channels.any() and len(k) >= 0.5 * len(m) and min((k < np.argmax(line_channels)).sum(), (k > len(m) - 1 - np.argmax(line_channels[::-1])).sum()) >= 0.1 * len(m):
+        m = np.broadcast_to(line_channels[:, None, None], m.shape).copy()
+        line, cont = contsub(c, None, order, line_mask=m)
     return line, cont, m
 
 
 def source_mask(cube: RadioImage, threshold: float = 4.0, spatial: tuple[float, ...] = (0.0, 1.0, 2.0), spectral: tuple[int, ...] = (1, 3, 7), rms: np.ndarray | NoiseModel | None = None,
-                min_voxels: int | None = None, grow: float = 2.5, reliability: float = 0.0) -> tuple[np.ndarray, np.ndarray]:
+                min_voxels: int | None = None, grow: float = 2.5, reliability: float = 0.0, sample: int = 2_000_000) -> tuple[np.ndarray, np.ndarray]:
     """Mask emission by smoothing at several scales and clipping, the approach of SoFiA (Serra et al. 2015).
 
     ``spatial`` holds Gaussian kernels in units of the beam and ``spectral`` boxcar widths in channels. Regions above ``threshold`` σ at any scale are kept, grown down to
     ``grow`` σ, and dropped when smaller than ``min_voxels`` (default: one beam area times two channels). With ``reliability`` above zero, regions whose peak S/N does not exceed that
     of the strongest region found in the negative cube, scaled by this factor, are dropped as well. Returns the labels (0 = no source) and a
-    mask that can be used for moments. ``rms`` is a :class:`NoiseModel` or one value per channel; by default :func:`noise_model` measures it. Works in memory; cut out sub-cubes first when the cube is large.
+    mask that can be used for moments. ``rms`` is a :class:`NoiseModel` or one value per channel; by default :func:`noise_model` measures it. ``sample`` is the number of voxels that set the noise at each scale. Works in memory; cut out sub-cubes first when the cube is large.
     """
     from scipy.ndimage import gaussian_filter, label, uniform_filter1d
 
@@ -256,8 +304,8 @@ def source_mask(cube: RadioImage, threshold: float = 4.0, spatial: tuple[float, 
 
     pmap(partial(scale, z), channels, workers=4)
     sig = beam.maj * U.FWHM_TO_SIGMA / np.sqrt(c.pixel_area)
-    # The noise at each scale comes from about two million voxels, which is accurate to 0.1 %
-    step = max(1, int(np.sqrt(z.size / 2e6)))
+    # The noise at each scale comes from about ``sample`` voxels: two million give 0.1 %, 300 000 give 0.2 %
+    step = max(1, int(np.sqrt(z.size / sample)))
     sub = (slice(None), slice(step // 2, None, step), slice(step // 2, None, step))
     valid = z[sub] != 0  # blank voxels are zero here; counting them would make the noise level too low
     best = np.full(z.shape, -np.inf, np.float32)
@@ -384,6 +432,77 @@ def spectrum(cube: RadioImage, region: np.ndarray, rms: np.ndarray | NoiseModel 
     # A region smaller than the beam still has the noise of one beam
     beams = np.where(n > 0, np.maximum(n / ppb, 1.0) * w / np.maximum(n, 1), 0.0)
     return f, noise.channel * np.sqrt(beams)
+
+
+def injection_test(line: RadioImage, noise: NoiseModel, mask: np.ndarray, free: np.ndarray, flux: float, measure: Callable[[RadioImage], float | None], n: int = 20, seed: int = 0) -> np.ndarray:
+    """Error of a flux measurement, from repeating it on copies of the emission in the cube's own noise.
+
+    The area to sum is chosen from the same data as the flux, so it contains more positive than negative noise, and formulas give no value for this bias. Each copy has the masked emission, scaled to ``flux`` (Jy km/s), and noise from the ``free``
+    channels: runs of neighbouring channels in random order and with random sign, so that noise which neighbouring channels share stays shared. ``measure`` must do everything that was done to the data, and returns the flux or None when it
+    finds nothing. Returns measured minus injected flux for each copy that was measured: the mean is the bias, the scatter the error. When a continuum was fitted with few free channels, the noise in them has lost its slow part, and the
+    scatter is about 20 % too small; use the larger of this and the formal error. Emission that is too faint for the mask is not in the copies either, so its loss stays unknown.
+    """
+    c = _cube(line)
+    seen = np.nonzero(mask.any(0))
+    if not len(seen[0]):
+        raise InvalidDataError("The mask is empty.")
+    pad = int(np.ceil(4 * c.require_beam().maj / np.sqrt(c.pixel_area)))
+    y, x = (slice(max(0, int(a.min()) - pad), min(m, int(a.max()) + pad + 1)) for a, m in zip(seen, c.data.shape[1:]))
+    runs = [r for r in np.split(np.nonzero(free)[0], np.nonzero(np.diff(np.nonzero(free)[0]) > 1)[0] + 1) if len(r)]
+    longest = max(map(len, runs), default=0)
+    if longest < 5:
+        raise InvalidDataError(f"The longest range without emission has {longest} channels; at least 5 are needed.")
+    d = np.asarray(c.data[:, y, x], np.float32)
+    level = noise.channel[:, None, None]  # the pattern stays with the pixels
+    size = int(np.clip(longest // 2, 5, max(5, len(d) - int(np.sum(free)))))
+    starts = np.concatenate([r[: len(r) - size + 1] for r in runs if len(r) >= size])
+    dv = np.abs(channel_widths(velocity(c, float(c.header.get("RESTFRQ") or np.mean(c.freq)))))
+    emission = np.where(mask[:, y, x], np.nan_to_num(d), 0.0)
+    total = float(np.sum(emission.sum((1, 2)) * dv) / c.pixels_per_beam)
+    if not np.isfinite(total) or total <= 0:
+        raise InvalidDataError("The masked emission has no positive flux.")
+    emission *= flux / total
+    rng, out = np.random.default_rng(seed), []
+    small = c.replace(wcs=c.wcs[y, x])
+    for _ in range(n):
+        k = rng.choice(starts, int(np.ceil(len(d) / size)))
+        k, sign = (k[:, None] + np.arange(size)).ravel()[: len(d)], np.repeat(rng.choice([-1.0, 1.0], len(k)), size)[: len(d)]
+        got = measure(small.replace(data=(d[k] * (sign[:, None, None] * level / level[k]) + emission).astype(np.float32)))
+        if got is not None:
+            out.append(got - flux)
+    return np.array(out)
+
+
+def single_dish_ratio(total: RadioImage, single_dish: RadioImage, rest_hz: float, velocity_range: tuple[float, float], position: Any) -> tuple[float, float, float]:
+    """Compare an integrated map (Jy/beam km/s) with a single-dish cube, which also sees smooth emission that an interferometer misses.
+
+    The map is convolved to the single-dish beam, and both are read at ``position``. Returns the ratio map / single dish, the single-dish value (Jy/beam km/s) and its noise. The single-dish baseline is a line through the channels
+    next to ``velocity_range`` (km/s), on each side as wide as half that range.
+    """
+    from scipy.ndimage import map_coordinates
+
+    s = _cube(single_dish)
+    if "jy" not in s.unit.lower():
+        raise InvalidDataError(f"The single-dish cube is in {s.unit!r}; Jy/beam is needed.")
+    v = velocity(s, rest_hz)
+    lo, hi = sorted(velocity_range)
+    half, on = (hi - lo) / 2, (v >= lo) & (v <= hi)
+    off = ((v >= lo - 1.1 * half) & (v < lo - 0.1 * half)) | ((v > hi + 0.1 * half) & (v <= hi + 1.1 * half))
+    if v.min() > lo or v.max() < hi or off.sum() < 10:
+        raise InvalidDataError(f"The single-dish cube covers {v.min():.0f} to {v.max():.0f} km/s, too little for a line from {lo:.0f} to {hi:.0f} km/s and a baseline.")
+    px, py = (float(a) for a in s.wcs.world_to_pixel(position))
+    if not (0 <= px <= s.data.shape[2] - 1 and 0 <= py <= s.data.shape[1] - 1):
+        raise InvalidDataError("The single-dish cube does not contain the source.")
+    k = np.nonzero(on | off)[0]
+    y = np.array([map_coordinates(np.nan_to_num(np.asarray(s.data[i], float)), [[py], [px]], order=1)[0] for i in k])
+    x = (v[k] - (lo + hi) / 2) / half
+    fit = np.polyfit(x[off[k]], y[off[k]], 1)
+    r, dv = y - np.polyval(fit, x), np.abs(channel_widths(v))[k]
+    value, noise = float(np.sum((r * dv)[on[k]])), float(np.std(r[off[k]]) * np.median(dv) * np.sqrt(on.sum()))
+    m = convolve_to_beam(total.replace(data=np.nan_to_num(np.asarray(total.data, float))), s.require_beam())
+    qx, qy = (float(a) for a in m.wcs.world_to_pixel(position))
+    mine = float(map_coordinates(np.asarray(m.data, float), [[qy], [qx]], order=1)[0])
+    return mine / value, value, noise
 
 
 def to_dask(path: str | Path, chunks: tuple[int, int, int] | str = "auto"):

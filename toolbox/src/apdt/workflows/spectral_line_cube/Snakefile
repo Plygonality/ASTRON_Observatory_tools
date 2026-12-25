@@ -52,7 +52,7 @@ rule measure:
     output:
         "measure/measure.run.json",
     params:
-        cfg=sections("line", "processing"),
+        cfg=sections("line", "processing", "flux"),
     log:
         "logs/measure.log",
     shell:

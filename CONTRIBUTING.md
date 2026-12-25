@@ -57,3 +57,5 @@ code was generated with an AI tool.
 ## Releasing the toolbox
 
 Change the version of the toolbox (a test lists all the places), `toolbox/CHANGELOG.md` and `toolbox/RELEASE_NOTES.md` in one pull request. Merging it into `main` publishes the release: `.github/workflows/release.yml` builds and tests the Windows packages, creates the tag `toolbox-vX.Y.Z` and attaches the files. The pull request runs the same steps, except for publishing.
+
+To publish a version again under the same number, merge the change first. Then open *Actions*, *Release toolbox*, *Run workflow*, and tick *replace*. The old files are gone after that, so say in `toolbox/RELEASE_NOTES.md` what changed.

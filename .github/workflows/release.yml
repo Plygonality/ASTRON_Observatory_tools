@@ -1,4 +1,5 @@
-# Publishes a GitHub release of the toolbox when a new version number reaches main. A version that has a tag already is left alone.
+# Publishes a GitHub release of the toolbox when a new version number reaches main. A version that has a tag already is left alone,
+# unless you start the workflow by hand and tick "replace": then the release is made again, with the same version number, from main.
 # In a pull request everything runs except the last job, which publishes.
 name: Release toolbox
 
@@ -9,6 +10,11 @@ on:
   pull_request:
     paths: ["toolbox/pyproject.toml", "toolbox/RELEASE_NOTES.md", ".github/workflows/release.yml", ".github/workflows/windows-package.yml"]
   workflow_dispatch:
+    inputs:
+      replace:
+        description: Replace the release if this version exists already
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,11 +31,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: v
+        env:
+          REPLACE: ${{ inputs.replace || false }}
         run: |
           version=$(python3 -c "import tomllib; print(tomllib.load(open('toolbox/pyproject.toml', 'rb'))['project']['version'])")
           tags=$(git ls-remote --tags origin "refs/tags/toolbox-v$version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "new=$([ -z "$tags" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "new=$([ -z "$tags" ] || [ "$REPLACE" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
   windows-package:
     needs: version
@@ -80,6 +88,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
+          REPLACE: ${{ inputs.replace || false }}
         run: |
+          if [ "$REPLACE" = true ] && gh release view "toolbox-v$VERSION" > /dev/null 2>&1; then
+            gh release delete "toolbox-v$VERSION" --cleanup-tag --yes
+          fi
           gh release create "toolbox-v$VERSION" files/* --target "$GITHUB_SHA" \
             --title "ASTRON public data toolbox $VERSION" --notes-file toolbox/RELEASE_NOTES.md

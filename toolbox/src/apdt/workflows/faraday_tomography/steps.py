@@ -79,13 +79,33 @@ def simulate(dest: Path, seed: int) -> dict[str, Any]:
 
 def _at(img: RadioImage, t: Table) -> np.ndarray:
     """Values at the source positions, shape (source, channel), read one channel at a time."""
-    x, y = (np.rint(a).astype(int) for a in img.wcs.world_to_pixel_values(np.asarray(t["ra"], float), np.asarray(t["dec"], float)))
+    return _pixels(img, *(np.rint(a).astype(int) for a in img.wcs.world_to_pixel_values(np.asarray(t["ra"], float), np.asarray(t["dec"], float))))
+
+
+def _pixels(img: RadioImage, x: np.ndarray, y: np.ndarray) -> np.ndarray:
     ny, nx = img.data.shape[-2:]
     ok = (x >= 0) & (x < nx) & (y >= 0) & (y < ny)
-    out = np.full((len(t), len(img.data) if img.is_cube else 1), np.nan)
+    out = np.full((len(x), len(img.data) if img.is_cube else 1), np.nan)
     for k in range(out.shape[1]):
         out[ok, k] = (img.data[k] if img.is_cube else img.data)[y[ok], x[ok]]
     return out
+
+
+def empty_positions(img: RadioImage, t: Table, n: int, seed: int) -> tuple[np.ndarray, np.ndarray]:
+    """Up to ``n`` random valid pixels that are more than three beams from every source in ``t``."""
+    from scipy.ndimage import distance_transform_edt
+
+    free = np.isfinite(np.asarray(img.data[len(img.data) // 2]))
+    valid = free.copy()
+    x, y = (np.rint(a).astype(int) for a in img.wcs.world_to_pixel_values(np.asarray(t["ra"], float), np.asarray(t["dec"], float)))
+    ok = (x >= 0) & (x < free.shape[1]) & (y >= 0) & (y < free.shape[0])
+    if ok.any():
+        source = np.ones(free.shape, bool)
+        source[y[ok], x[ok]] = False
+        free &= distance_transform_edt(source) > 3 * img.require_beam().maj / np.sqrt(img.pixel_area)
+    yy, xx = np.nonzero(free & valid)
+    k = np.random.default_rng(seed).permutation(len(xx))[:n]
+    return xx[k], yy[k]
 
 
 def leakage(cfg: dict[str, Any], acquired: str | Path, out: str | Path) -> None:
@@ -177,6 +197,16 @@ def catalogue(cfg: dict[str, Any], synth: str | Path, corrected: str | Path, out
         cat.meta.update(data_kind="SYNTHETIC" if syn else "OBSERVATION", rmsf_fwhm=s.fwhm, leakage_exclude_rad_m2=p["leakage_exclude_rad_m2"], ionosphere="Not corrected here; the RMs contain the ionospheric rotation unless the cubes were corrected.")
         cat.write(out.parent / "polarised.ecsv", overwrite=True)
         rec.metric(n_sources=len(t), n_polarised=len(cat), fdf_noise_jy=float(noise), rmsf_fwhm=s.fwhm)
+        # The same search at empty positions: the catalogue uses one noise value for the whole field, and this measures whether that holds
+        ex, ey = empty_positions(q, t, 600, cfg["seed"])
+        rec.metric(empty_positions=len(ex))
+        if len(ex) >= 100:
+            f = rmsynth.synthesize(np.nan_to_num(_pixels(q, ex, ey)).T, np.nan_to_num(_pixels(uu, ex, ey)).T, s, phi)
+            level = np.sqrt(np.mean(np.abs(f[window]) ** 2, 0) / 2)
+            r = np.hypot(ex - np.nanmean(ex), ey - np.nanmean(ey))
+            lo, hi = np.percentile(r, [100 / 3, 200 / 3])
+            rms = lambda k: float(np.sqrt(np.mean(level[k] ** 2)))  # noqa: E731
+            rec.metric(empty_noise_ratio=rms(slice(None)) / float(noise), empty_outer_over_inner=rms(r >= hi) / rms(r <= lo), empty_detections=int((np.abs(f[window]).max(0) >= p["min_snr"] * noise).sum()))
         if examples:
             plots.save(plots.faraday(phi, examples, p["min_snr"] * noise, title="Faraday spectra of polarised sources", synthetic=syn), out.parent / "faraday", ("png",))
         if paths.get("truth"):
@@ -207,6 +237,12 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
         r.check("RM pull, median", c["rm_pull_median"], 0.1, 1.5, "Size of the RM difference divided by its error; 0.67 when the errors are right. At a signal-to-noise ratio above about 500 leftover leakage exceeds the noise.")
         r.check("polarised fraction against truth", c["fraction_ratio"], 0.9, 1.1)
         r.check("leakage in Q", lk["leakage_q"], 0.006, 0.010, "True value 0.008.")
+    if "empty_noise_ratio" in c:
+        r.check("noise at empty positions against the predicted noise", c["empty_noise_ratio"], 0.85, 1.15, f"From {c['empty_positions']} positions without a source. The errors of the rotation measures and fractions scale with this noise, so this range keeps them right to 15 %.")
+        r.check("noise at empty positions, outer third of the field over inner third", c["empty_outer_over_inner"], 0.85, 1.15, "The same tolerance of 15 %. The catalogue uses one noise value for the whole field. Cut out the centre, or use cubes that are not corrected for the primary beam, when this fails.")
+        r.check("false detections expected in the catalogue, over the polarised sources", c["empty_detections"] / c["empty_positions"] * c["n_sources"] / max(1, c["n_polarised"]), 0, 0.05, f"{c['empty_detections']} of {c['empty_positions']} empty positions pass the detection limit.")
+    else:
+        r.not_run("noise and false detections at empty positions", f"Only {c['empty_positions']} positions are far enough from a source; at least 100 are needed.")
     if c["n_polarised"]:
         r.figures.append(("catalogue/faraday.png", "Cleaned Faraday spectra and the detection threshold"))
     r.limits += ["RMs include the ionosphere, usually 0.5 to 3 rad/m² at LOFAR's latitude, unless the cubes were corrected for it.", f"Sources with a true RM within {cfg['polarisation']['leakage_exclude_rad_m2']} rad/m² of zero are not in the catalogue, because leakage ends up there.",

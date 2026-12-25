@@ -7,6 +7,7 @@ import yaml
 
 from apdt.core.errors import ExternalToolError, InvalidDataError
 from apdt.workflows import common
+from test_checks import live_report
 
 pytest.importorskip("snakemake")
 
@@ -19,6 +20,8 @@ def _run(name, path, **settings):
     assert report.exists() and s["data_kind"] == "SYNTHETIC" and len(s["checks"]) >= 5
     assert s["passed"], [c for c in s["checks"] if not c["passed"]]
     assert "SYNTHETIC" in report.read_text(encoding="utf-8").upper()
+    live = live_report(name, path)  # real data have no truth to compare with, but may never go unchecked
+    assert live["data_kind"] == "OBSERVATION" and live["checks"]
     return s
 
 

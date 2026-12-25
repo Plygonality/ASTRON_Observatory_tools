@@ -23,11 +23,13 @@ Run the same command again. Finished steps are skipped. When you change a settin
 | File | Contents |
 |---|---|
 | `report.md` | Results, checks with their accepted ranges, figures, limits |
-| `summary.json` | The same for programs, with `"passed": true` or `false` |
+| `summary.json` | The same for programs, with `"status"`: `passed`, `failed` or `incomplete` |
 | `*/*.run.json` | Record of each step: settings, checksums, commands, versions |
 | `logs/` | Output of each step |
 
-`apdt workflow run` ends with status 0 when all checks pass, 2 when a check fails and 1 when a step stops with an error. A failed check is a reason to look; the products are still there.
+`apdt workflow run` ends with status 0 when all checks ran and passed, 2 when a check failed, 3 when a check could not run, and 1 when a step stops with an error. The products are there in every case but the last.
+
+A check that could not run is listed with the reason, and the result then counts as incomplete. The checks look for known problems. On real data they cannot show that a result is right, so compare it with a published value where there is one.
 
 ## Clusters
 
@@ -47,10 +49,34 @@ Times are for the synthetic mode on 4 processors.
 |---|---|---|
 | `lofar_lta_continuum` | acquire → preprocess → calibrate → image → find → validate → report | 1 min |
 | `lotss_catalogue` | acquire → counts, spectra → report | 10 s |
-| `spectral_line_cube` | acquire → contsub → moments → measure → report | 25 s |
+| `spectral_line_cube` | acquire → contsub → moments → measure → report | 1 min |
 | `faraday_tomography` | acquire → leakage → synthesis → catalogue → report | 15 s |
 | `radio_multiwavelength` | acquire → identify → photometry, spectra → report | 10 s |
 | `transient_timedomain` | acquire → image series, single pulses → report | 15 s |
+
+## What each result depends on
+
+Every measurement needs some conditions to hold. This table lists them, with the check that tests each one on your own data.
+
+| Workflow | Condition | Tested by |
+|---|---|---|
+| `spectral_line_cube` | The noise model describes the whole field | Noise in the outer against the inner third, from negative values in line-free channels |
+| | Noise and continuum are not taken for emission | Mean of the profile outside the line |
+| | There are no artefacts around the emission | Noise outside the emission, in line channels against other channels |
+| | Choosing the area from the same data does not change the flux | Copies of the emission in the cube's own noise, measured again in the same way; the flux is corrected for it |
+| | The interferometer sees all emission | Sum outside the emission, which finds strong cases only. With a cube from a single dish in `flux.single_dish`: the ratio of both fluxes |
+| | The emission is bright enough for the mask | Not tested; the report says so |
+| | The gas moves on circles (position angle) | Not tested; compare with the velocity field |
+| `faraday_tomography` | One noise value holds for the whole field | Noise at empty positions, against the prediction and from outer to inner field |
+| | The detection limit is high enough | Detections at empty positions, scaled to the size of the catalogue |
+| | The ionosphere is corrected in the cubes | Not tested; the report says so |
+| `lotss_catalogue` | Few matches are by chance | Expected fraction of chance matches |
+| | The two surveys share one coordinate frame and flux scale | Position offset; median spectral index against published values |
+| `lofar_lta_continuum` | The flux scale and positions are right | Fluxes and positions against a published catalogue |
+| | Averaging does not smear sources | Computed peak loss at the edge of the image |
+| `radio_multiwavelength` | The identifications are reliable | The same search at random positions, and the reliability from the likelihood ratios |
+| `transient_timedomain` | Flux errors are right, and most sources are constant | Median reduced chi-squared of the other sources |
+| | Interference does not look like a pulse | The same search on time-reversed data |
 
 ## Synthetic mode
 

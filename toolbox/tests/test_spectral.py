@@ -219,3 +219,83 @@ def test_continuum_subtraction_to_disk(tmp_path):
     assert b.beam == c.beam and np.allclose(b.freq, c.freq)
     with pytest.raises(InvalidDataError, match="overwrite"):
         C.contsub(read_image(p), line, path=p)
+
+
+def test_noise_model_follows_a_steep_edge():
+    """A small field whose noise rises steeply, like a single ALMA pointing after correction for the primary beam."""
+    c = cube(nchan=400, n=64, seed=4)
+    yy, xx = np.indices((64, 64)) - 31.5
+    r = np.hypot(yy, xx)
+    gain = np.where(r < 30, np.exp(r**2 / (2 * 17.5**2)), np.nan)
+    c.data = c.data * gain
+    n = C.noise_model(c)
+    left = n.pattern / gain
+    left /= np.nanmedian(left)
+    assert np.nanmax(np.abs(left[r < 30] - 1)) < 0.12 and np.nanmedian(np.abs(left[r > 25][np.isfinite(left[r > 25])] - 1)) < 0.03
+    assert C.noise_balance(c, n) == pytest.approx(1, abs=0.03)
+    assert C.noise_balance(c, C.NoiseModel(C.channel_rms(c))) > 2
+
+
+def _source(c, flux, v0=0.0, width=40.0, size=6.0):
+    """Gaussian source with a Gaussian line; returns the cube without noise."""
+    yy, xx = np.indices(c.data.shape[1:]) - np.array(c.data.shape[1:])[:, None, None] / 2
+    shape = np.exp(-(yy**2 + xx**2) / (2 * size**2))
+    v = C.velocity(c)
+    line = np.exp(-0.5 * ((v - v0) / width) ** 2)
+    s = line[:, None, None] * shape
+    return s * flux / (s.sum() / c.pixels_per_beam * np.median(np.abs(np.diff(v))))
+
+
+def test_artefacts_around_the_line_do_not_shift_the_continuum():
+    """Negative bowls around bright emission, as in images of an interferometer without short spacings. Before the fix they entered the fit."""
+    c = cube(nchan=200, n=80, seed=6)
+    s = _source(c, 150.0)
+    line = s.max((1, 2)) / s.max()
+    yy, xx = np.indices((80, 80)) - 40
+    bowl = -3e-3 * line[:, None, None] * np.exp(-((np.hypot(yy, xx) - 25) ** 2) / (2 * 6.0**2))
+    c.data = (c.data + s + bowl).astype(np.float32)
+    sub = C.contsub_auto(c, 1)[0]
+    free = line < 1e-4
+    offset = np.asarray(sub.data)[free].mean(0) / 1e-3  # in units of the noise of one voxel
+    assert np.sqrt(np.mean(offset**2)) < 0.03
+
+
+def test_injection_finds_the_bias_of_a_flux():
+    """Voxels that were chosen because they are bright contain more positive than negative noise. The copies must show the same excess as the known noise of the simulation."""
+    c0, flat = cube(nchan=100, n=80, seed=0), C.NoiseModel(np.full(100, 1e-3))
+    source, noise, found = _source(c0, 8.0, width=25.0, size=8.0), [], []
+
+    def find(x):
+        return C.source_mask(x, 4.0, rms=flat, reliability=1.5, sample=300_000)[1]
+
+    def flux(x):
+        m = find(x)
+        return float(np.where(m, x.data, 0).sum() / x.pixels_per_beam * 5.0) if m.any() else None
+
+    for seed in range(6):
+        c = cube(nchan=100, n=80, seed=100 + seed)
+        only = np.asarray(c.data)
+        c.data = (only + source).astype(np.float32)
+        m = find(c)
+        noise.append(only[m].sum() / c.pixels_per_beam * 5.0)
+        found.append(C.injection_test(c, flat, m, ~m.any((1, 2)), flux(c), flux, 8, seed).mean())
+    assert np.mean(noise) > 0.3  # there is something to find: 4 % of the flux
+    assert np.mean(found) == pytest.approx(np.mean(noise), rel=0.35)
+    with pytest.raises(InvalidDataError, match="without emission"):
+        C.injection_test(c, flat, m, np.zeros(100, bool), 1.0, flux)
+
+
+@pytest.mark.parametrize("missing,low,high", [(0.0, 0.95, 1.05), (0.4, 0.55, 0.65)])
+def test_single_dish_shows_missing_flux(missing, low, high):
+    from apdt.core.image import convolve_to_beam
+
+    c = cube(nchan=100, n=96, sigma=1e-6)
+    c.data = _source(c, 50.0)
+    planes = [convolve_to_beam(c.replace(data=p, freq=c.freq[:1]), Beam(120.0, 120.0, 0.0)).data for p in c.data]
+    v = C.velocity(c)
+    dish = c.replace(data=np.array(planes) + (0.3 + 1e-4 * v)[:, None, None], beam=Beam(120.0, 120.0, 0.0))  # with a baseline that must be removed
+    total = c.replace(data=(1 - missing) * c.data.sum(0) * 5.0, freq=c.freq[:1], unit="Jy/beam km/s")
+    ratio, value, noise = C.single_dish_ratio(total, dish, U.HI_REST_HZ, (-120, 120), c.wcs.pixel_to_world(48, 48))
+    assert low < ratio < high and value > 0 and noise < 0.01 * value
+    with pytest.raises(InvalidDataError, match="too little"):
+        C.single_dish_ratio(total, dish, U.HI_REST_HZ, (-300, 300), c.wcs.pixel_to_world(48, 48))

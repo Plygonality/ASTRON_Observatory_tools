@@ -14,6 +14,7 @@ from apdt.core.errors import InvalidDataError
 from apdt.core.image import Beam, read_image
 from apdt.core.provenance import RunRecord
 from apdt.core.simulate import convolve, noise_image, rotating_disc
+from apdt.imaging.mosaic import robust_rms
 from apdt.spectral import cube as C
 from apdt.spectral import linefit, physical, pv
 from apdt.visualisation import plots
@@ -81,6 +82,12 @@ def simulate(path: Path, seed: int, rest: float) -> Path:
     return img.write(path, "rotating disc, three continuum sources, noise")
 
 
+def _with_rest(header, rest_hz: float):
+    h = header.copy()
+    h["RESTFRQ"] = rest_hz
+    return h
+
+
 def _expand(ch: np.ndarray, n: int) -> np.ndarray:
     return np.convolve(ch.astype(int), np.ones(2 * n + 1, int), "same") > 0
 
@@ -128,13 +135,17 @@ def moments(cfg: dict[str, Any], cube: str | Path, out: str | Path) -> None:
     out, p, rest = Path(out), cfg["processing"], cfg["line"]["rest_freq_hz"]
     with RunRecord("moments", out.parent, p, cfg["mode"] == "synthetic") as rec:
         c = read_image(cube)
-        lab, m = C.source_mask(c, p["mask_sigma"], reliability=p["mask_reliability"])
+        noise = C.noise_model(c)
+        lab, m = C.source_mask(c, p["mask_sigma"], reliability=p["mask_reliability"], rms=noise)
         if not m.any():
             raise InvalidDataError("No emission is more significant than the strongest negative peak.")
         c.replace(data=m.astype(np.float32), unit="").write(out.parent / "mask.fits")
-        mo = C.moments(c, rest, m, noise_correlation=p["noise_correlation"])
+        mo = C.moments(c, rest, m, noise, noise_correlation=p["noise_correlation"])
         mo.write(out.parent / "map")
         rec.metric(n_regions=int(lab.max()), voxels=int(m.sum()), channels=int(m.any((1, 2)).sum()))
+        free = ~_expand(m.any((1, 2)), 2)
+        if free.sum() >= 5:
+            rec.metric(noise_outer_over_inner=C.noise_balance(c, noise, free))
         plots.save(plots.image(mo.m0, title="Integrated intensity", stretch="linear", label=mo.m0.unit), out.parent / "moment0", ("png",))
         good = np.asarray(mo.m1.data)[np.isfinite(mo.m1.data)]
         plots.save(plots.image(mo.m1, title="Velocity field", diverging=True, center_value=float(np.median(good)), label="Velocity (km/s)"), out.parent / "moment1", ("png",))
@@ -164,6 +175,30 @@ def kinematic_axis(m1, m0: np.ndarray, e0: np.ndarray, min_snr: float = 5.0) -> 
     return cen, float(np.degrees(np.arctan2(g[0], g[1])) % 360)
 
 
+def flux_again(cfg: dict[str, Any], channels: np.ndarray | None, order: int | None):
+    """The flux measurement of this workflow as one function: continuum, noise, mask, sum."""
+    p, rest = cfg["processing"], cfg["line"]["rest_freq_hz"]
+
+    def run(c) -> float | None:
+        if order is not None:
+            c = C.contsub(c, channels, order)[0] if channels is not None else C.contsub_auto(c, order, max(5.0, p["mask_sigma"]), n_iter=2, sample=300_000)[0]
+        noise = C.noise_model(c)
+        m = C.source_mask(c, p["mask_sigma"], reliability=p["mask_reliability"], rms=noise, sample=300_000)[1]
+        if not m.any():
+            return None
+        ch = _expand(m.any((1, 2)), 2)
+        return float(np.sum((C.spectrum(c, m.any(0), noise)[0] * np.abs(C.channel_widths(C.velocity(c, rest))))[ch]))
+
+    return run
+
+
+def _outside(c, region: np.ndarray) -> np.ndarray:
+    """Valid pixels more than half a beam away from the emission."""
+    from scipy.ndimage import distance_transform_edt
+
+    return (np.isfinite(np.asarray(c.data)).mean(0) > 0.5) & (distance_transform_edt(~region) > 0.5 * c.beam.maj / np.sqrt(c.pixel_area))
+
+
 def measure(cfg: dict[str, Any], cube: str | Path, mask: str | Path, out: str | Path) -> None:
     """Global profile, line width, mass, and a position-velocity slice.
 
@@ -175,13 +210,39 @@ def measure(cfg: dict[str, Any], cube: str | Path, mask: str | Path, out: str | 
         c = read_image(cube)
         m = np.asarray(read_image(mask).data) > 0
         v, reg, ch = C.velocity(c, ln["rest_freq_hz"]), m.any(0), _expand(m.any((1, 2)), 2)
-        s, e = C.spectrum(c, reg)
+        noise = C.noise_model(c)
+        s, e = C.spectrum(c, reg, noise)
         dv, df = np.abs(C.channel_widths(v)), np.abs(C.channel_widths(c.freq))
         nc = p["noise_correlation"]
         flux, e_flux = float(np.sum((s * dv)[ch])), float(np.sqrt(nc * np.sum(((e * dv)[ch]) ** 2)))
-        if (~ch).sum() >= 10:
-            rec.metric(baseline_over_error=float(np.mean(s[~ch]) / np.median(e[~ch])))
-        rec.metric(flux_jy_kms=flux, e_flux_jy_kms=e_flux, area_beams=float(reg.sum() / c.pixels_per_beam))
+        rec.metric(free_channels=int((~ch).sum()))
+        rec.metric(flux_uncorrected_jy_kms=flux, e_flux_formal_jy_kms=e_flux, area_beams=float(reg.sum() / c.pixels_per_beam))
+        raw, formal = flux, e_flux
+        if cfg["flux"]["injections"]:
+            fixed = (v >= min(ln["velocity_range_kms"])) & (v <= max(ln["velocity_range_kms"])) if ln["velocity_range_kms"] else None
+            try:
+                miss = C.injection_test(c.replace(header=_with_rest(c.header, ln["rest_freq_hz"])), noise, m, ~ch, flux, flux_again(cfg, fixed, p["continuum_order"]), cfg["flux"]["injections"], cfg["seed"])
+                if len(miss) < max(5, 0.8 * cfg["flux"]["injections"]):
+                    raise InvalidDataError(f"Only {len(miss)} of {cfg['flux']['injections']} copies of the emission were found again.")
+                # The larger error: the formula misses that the area was chosen from the same data, and the copies miss noise that the continuum fit has removed when few channels are free
+                scatter = float(np.std(miss, ddof=1) * np.sqrt(1 + 1 / len(miss)))
+                flux, e_flux = flux - float(miss.mean()), max(formal, scatter)
+                rec.metric(flux_bias_jy_kms=float(miss.mean()), flux_scatter_jy_kms=scatter, injections=len(miss))
+            except InvalidDataError as exc:
+                rec.metric(injection_note=str(exc))
+        else:
+            rec.metric(injection_note="flux.injections is 0.")
+        rec.metric(flux_jy_kms=flux, e_flux_jy_kms=e_flux)
+        if (~ch).sum() >= 10:  # flux that the mean of the other channels would add if it went on under the line
+            rec.metric(baseline_sigma=float(np.mean(s[~ch]) * np.sum(dv[ch]) / formal), baseline_chance=float(np.sqrt(ch.sum() / (~ch).sum())))
+        out_px = _outside(c, reg)
+        rec.metric(outside_beams=float(out_px.sum() / c.pixels_per_beam))
+        if out_px.sum() >= 10 * c.pixels_per_beam:
+            so, eo = C.spectrum(c, out_px, noise)
+            rec.metric(flux_outside_jy_kms=float(np.sum((so * dv)[ch])), e_flux_outside_jy_kms=float(np.sqrt(nc * np.sum(((eo * dv)[ch]) ** 2))))
+            if (~ch).sum() >= 10:
+                level = np.array([robust_rms(np.asarray(c.data[k], float)[out_px] / (1 if noise.pattern is None else noise.pattern[out_px])) for k in range(len(v))])
+                rec.metric(noise_line_over_free=float(np.nanmedian(level[ch]) / np.nanmedian(level[~ch])))
         try:
             w50, vsys = physical.line_width(v[ch], s[ch], 0.5)
             w20, _ = physical.line_width(v[ch], s[ch], 0.2)
@@ -200,8 +261,8 @@ def measure(cfg: dict[str, Any], cube: str | Path, mask: str | Path, out: str | 
         rec.metric(gaussians=int(f["n"]))
         if ln["distance_mpc"]:
             if ln["name"].upper() == "HI":
-                k = physical.hi_mass(1.0, ln["distance_mpc"])
-                rec.metric(hi_mass_msun=float(k * np.sum((s * df)[ch])), e_hi_mass_msun=float(k * np.sqrt(nc * np.sum(((e * df)[ch]) ** 2))))
+                k = physical.hi_mass(1.0, ln["distance_mpc"]) * np.sum((s * df)[ch]) / raw
+                rec.metric(hi_mass_msun=float(k * flux), e_hi_mass_msun=float(abs(k) * e_flux))
             elif ln["name"].upper().startswith("CO"):
                 lum = physical.line_luminosity(flux, float(c.freq.mean()) / 1e9, ln["distance_mpc"], ln["redshift"])
                 rec.metric(l_co_prime=float(lum), molecular_mass_msun=float(physical.molecular_mass(lum, ln["alpha_co"], ln["r_j1"])))
@@ -216,24 +277,31 @@ def measure(cfg: dict[str, Any], cube: str | Path, mask: str | Path, out: str | 
         sl = pv.pv_slice(c, pv.path_from_center(cen, pa, min(length, 0.95 * min(c.data.shape[1:]) * c.pixel_scale[0])), p["pv_width_arcsec"] or c.beam.maj, ln["rest_freq_hz"])
         sl.write(out.parent / "pv.fits")
         rec.metric(center=[cen.ra.deg, cen.dec.deg], kinematic_pa_deg=pa)
+        if cfg["flux"]["single_dish"]:
+            total = c.replace(data=np.nansum(np.where(reg, np.asarray(c.data, float), 0.0)[ch] * dv[ch][:, None, None], 0), freq=c.freq[:1], unit="Jy/beam km/s")
+            ratio, value, noise_sd = C.single_dish_ratio(total, read_image(cfg["flux"]["single_dish"]), ln["rest_freq_hz"], (float(v[ch].min()), float(v[ch].max())), cen)
+            rec.metric(single_dish_ratio=ratio, single_dish_jy_beam_kms=value, e_single_dish_jy_beam_kms=noise_sd)
         plots.save(plots.spectrum(v, s, e, {f"{f['n']} Gaussian{'s' if f['n'] != 1 else ''}": linefit.gaussians(v, np.asarray(f["p"]))} if f["n"] else None, title=f"{ln['name']} profile", synthetic=syn), out.parent / "profile", ("png",))
         plots.save(plots.pv(sl, f"Position-velocity slice, position angle {pa:.0f}°"), out.parent / "pv", ("png",))
 
 
 def report(cfg: dict[str, Any], work: str | Path) -> None:
     work, syn, ln = Path(work), cfg["mode"] == "synthetic", cfg["line"]
-    c, m = (read_json(work / p)["metrics"] for p in ("line/contsub.run.json", "measure/measure.run.json"))
+    c, mo, m = (read_json(work / p)["metrics"] for p in ("line/contsub.run.json", "moments/moments.run.json", "measure/measure.run.json"))
     r = Report(f"{ln['name']} cube analysis", syn)
     r.add("Channel noise", f"{c['median_channel_rms_jy'] * 1e3:.2f} mJy/beam in {c['channel_width_kms']:.2f} km/s" + (f"; {c['noise_edge_to_center']:.1f} times more in the noisiest part of the field than in the quietest" if c["noise_edge_to_center"] > 1.3 else ""))
     r.add("Line channels", f"{c['line_channels']} ({c['line_velocity_kms'][0]:.0f} to {c['line_velocity_kms'][1]:.0f} km/s)")
-    r.add("Integrated flux", f"{m['flux_jy_kms']:.2f} ± {m['e_flux_jy_kms']:.2f} Jy km/s", flux_jy_kms=m["flux_jy_kms"], e_flux_jy_kms=m["e_flux_jy_kms"])
+    how = f" (noise; corrected by {-m['flux_bias_jy_kms']:+.2g} after measuring {m['injections']} copies again)" if "flux_bias_jy_kms" in m else " (noise only, formal)"
+    wrong = m.get("noise_line_over_free", 1) > 1.15 or not 0.85 <= m.get("single_dish_ratio", 1) <= 1.15
+    warn = ". **Not reliable: the error is larger than the ±, see the failed checks.**" if wrong else ""
+    r.add("Integrated flux", f"{m['flux_jy_kms']:.2f} ± {m['e_flux_jy_kms']:.2f} Jy km/s{how}{warn}", flux_jy_kms=m["flux_jy_kms"], e_flux_jy_kms=m["e_flux_jy_kms"])
     if "w50_kms" in m:
         r.add("Width at 50 % and 20 %", f"{m['w50_kms']:.0f} ± {m['e_w50_kms']:.0f} and {m['w20_kms']:.0f} ± {m['e_w20_kms']:.0f} km/s", w50_kms=m["w50_kms"], w20_kms=m["w20_kms"])
         r.add("Systemic velocity", f"{m['v_sys_kms']:.1f} ± {m['e_v_sys_kms']:.1f} km/s (radio convention, frame of the cube)", v_sys_kms=m["v_sys_kms"])
     if "hi_mass_msun" in m:
-        r.add("HI mass", f"({m['hi_mass_msun'] / 1e9:.2f} ± {m['e_hi_mass_msun'] / 1e9:.2f}) × 10⁹ solar masses at {ln['distance_mpc']} Mpc", hi_mass_msun=m["hi_mass_msun"])
+        r.add("HI mass", f"({m['hi_mass_msun'] / 1e9:.2f} ± {m['e_hi_mass_msun'] / 1e9:.2f}) × 10⁹ solar masses at {ln['distance_mpc']} Mpc{warn}", hi_mass_msun=m["hi_mass_msun"])
     if "molecular_mass_msun" in m:
-        r.add("Molecular gas mass", f"{m['molecular_mass_msun']:.3g} solar masses with α_CO = {ln['alpha_co']}", molecular_mass_msun=m["molecular_mass_msun"])
+        r.add("Molecular gas mass", f"{m['molecular_mass_msun']:.3g} solar masses with α_CO = {ln['alpha_co']}{warn}", molecular_mass_msun=m["molecular_mass_msun"])
     if "peak_column_density_cm2" in m:
         r.add("Peak column density", f"{m['peak_column_density_cm2']:.2e} cm⁻² (averaged over the beam)", peak_column_density_cm2=m["peak_column_density_cm2"])
     r.add("Kinematic position angle", f"{m['kinematic_pa_deg']:.0f}° (receding side)", kinematic_pa_deg=m["kinematic_pa_deg"])
@@ -242,10 +310,42 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
         r.check("HI mass against truth", m["hi_mass_msun"] / physical.hi_mass_velocity(TRUTH["flux_jy_kms"], ln["distance_mpc"]), 0.9, 1.1)
         r.check("systemic velocity error (sigma)", abs(m["v_sys_kms"] - TRUTH["v_sys"]) / m["e_v_sys_kms"], 0, 3)
         r.check("position angle error (degrees)", abs((m["kinematic_pa_deg"] - TRUTH["pa_deg"] + 180) % 360 - 180), 0, 5)
-    r.check("noise in line channels against line-free channels", c["median_channel_rms_jy"] / c["rms_line_free"], 0.9, 1.15, "A larger value points to continuum residuals or a bad fit.")
-    if "baseline_over_error" in m:
-        r.check("mean of the profile outside the line, over the error of one channel", m["baseline_over_error"], -0.5, 0.5, "A profile that is not zero outside the line means that noise or continuum was taken for emission.")
+    few = "Fewer than 10 channels are free of emission. Look at the mask: noise may have been taken for emission."
+    if "single_dish_ratio" in m:
+        r.add("Flux in the beam of the single dish", f"{100 * m['single_dish_ratio']:.0f} % of the {m['single_dish_jy_beam_kms']:.0f} Jy km/s that the single dish measures", single_dish_ratio=m["single_dish_ratio"])
+    name = "noise in the outer third of the field over the inner third, in units of the noise model"
+    if "noise_outer_over_inner" in mo:
+        r.check(name, mo["noise_outer_over_inner"], 0.87, 1.3, "From the negative values in line-free channels. In simulations, an error of the noise model within this range changes the flux by 1 % or less; at 2 and above, noise at the edge is taken for emission.")
+    else:
+        r.not_run(name, few)
+    name = "noise in line channels over line-free channels, outside the emission"
+    if "noise_line_over_free" in m:
+        r.check(name, m["noise_line_over_free"], 0.9, 1.15, "A larger value means artefacts around the emission: sidelobes, or structure too large for the interferometer. The flux then has an error that is not in the ±.")
+    else:
+        r.not_run(name, few if m["outside_beams"] >= 10 else f"Only {m['outside_beams']:.0f} beams of the field have no emission; at least 10 are needed.")
+    name = "flux that the baseline outside the line would add, over the flux error"
+    if "baseline_sigma" in m:
+        x = max(1.0, 3 * m["baseline_chance"])
+        r.check(name, m["baseline_sigma"], -x, x, f"Within the flux error, or three times what chance gives ({m['baseline_chance']:.2f}). Outside this range, noise or continuum was taken for emission.")
+    else:
+        r.not_run(name, few)
+    name = "sum of the line channels outside the emission, over the flux"
+    if "flux_outside_jy_kms" in m:
+        x = max(0.1, 3 * m["e_flux_outside_jy_kms"] / abs(m["flux_jy_kms"]))
+        r.check(name, m["flux_outside_jy_kms"] / m["flux_jy_kms"], -x, x, "Within 10 %, about the accuracy of flux scales, or three times the noise. A negative value is a bowl: the interferometer misses smooth emission, and the flux is too low by an unknown amount.")
+    else:
+        r.not_run(name, f"Only {m['outside_beams']:.0f} beams of the field have no emission; at least 10 are needed.")
+    name = "bias of the flux measurement, over the flux"
+    if "flux_bias_jy_kms" in m:
+        r.check(name, m["flux_bias_jy_kms"] / m["flux_jy_kms"], -0.1, 0.1, "From copies of the emission in the noise of this cube, measured in the same way. The flux is corrected for it.")
+    else:
+        r.not_run(name, m["injection_note"])
+    if "single_dish_ratio" in m:
+        r.check("flux over single-dish flux, in the single-dish beam", m["single_dish_ratio"], 0.85, 1.15, "Two flux scales that are each right to 5-10 %. A lower value means that the interferometer misses smooth emission.")
+    if "width_note" in m:
+        r.not_run("line width and systemic velocity", m["width_note"])
     r.figures += [("moments/moment0.png", "Integrated intensity"), ("moments/moment1.png", "Intensity-weighted velocity"), ("measure/profile.png", "Global profile with its 1σ band"), ("measure/pv.png", "Slice along the kinematic major axis")]
     r.limits += ["Flux errors contain noise only. Add the flux-scale error, usually 5 to 10 %.", "The cube must be corrected for the primary beam before fluxes and masses are used.",
-                 "Emission below the mask's sensitivity and structure larger than the shortest baselines can see are missing from the flux.", "HI masses assume optically thin gas."]
+                 "Emission below the mask's sensitivity is missing from the flux." + ("" if "single_dish_ratio" in m else " So is structure larger than the shortest baselines can see. The checks find only strong cases of that; a single-dish cube in flux.single_dish measures it."), "HI masses assume optically thin gas.",
+                 "The kinematic position angle has no error estimate. Beam smearing and motion along a bar can turn it by about ten degrees."]
     r.write(work)

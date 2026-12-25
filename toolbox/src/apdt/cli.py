@@ -124,9 +124,18 @@ def workflow(a) -> int:
         print((work / "logs" / "snakemake.log").read_text(encoding="utf-8"))
         return 0
     print(report)
-    ok = common.read_json(report.parent / "summary.json")["passed"]
-    print("All checks passed." if ok else "Some checks failed; see the report.")
-    return 0 if ok else 2
+    s = common.read_json(report.parent / "summary.json")
+    checks, status = s["checks"], s["status"]
+    if status == "passed":
+        print(f"All {len(checks)} checks passed." + ("" if s["data_kind"] == "SYNTHETIC" else " They look for known problems, and cannot show that a result is right."))
+    failed, skipped = [c for c in checks if c["ran"] and not c["passed"]], [c for c in checks if not c["ran"]]
+    if failed:
+        print(f"{len(failed)} of {len(checks)} checks FAILED:", *(f"  {c['name']}" for c in failed), sep="\n")
+    if skipped:
+        print(f"{len(skipped)} of {len(checks)} checks could NOT RUN, so the results are not fully checked:", *(f"  {c['name']}: {c['note']}" for c in skipped), sep="\n")
+    if not checks:
+        print("NO CHECK RAN, so the results are not checked.")
+    return {"passed": 0, "failed": 2, "incomplete": 3}[status]
 
 
 def image(a) -> int:

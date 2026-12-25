@@ -525,14 +525,17 @@ Operations on spectral cubes that may be larger than memory.
 - class `NoiseModel`: Noise of a cube as the product of a level per channel and a pattern on the sky.
   - `.at(self, channels=slice(None), rows=slice(None))`: Noise for a block of the cube, in a shape that broadcasts to (channels, rows, x).
 - `noise_model(cube, smooth_beams=None, min_channels=20, max_bytes=None)`: Measure the noise of a cube.
+- `noise_balance(cube, noise, channels=None)`: Noise in the outer third of the field over that in the inner third, both in units of `noise`. It is 1 when the noise model is right.
 - `to_common_beam(cube, target=None, workers=None)`: Convolve all channels to one beam. Fluxes and moments of a cube whose beam changes with frequency are wrong without this.
 - `contsub(cube, line_channels=None, order=1, max_bytes=None, line_mask=None, path=None)`: Fit a polynomial to the line-free channels of every spectrum and subtract it. Returns the line cube and the continuum at the band centre.
-- `contsub_auto(cube, order=1, threshold=5.0, n_iter=4)`: Continuum subtraction that finds the line itself. Returns the line cube, the continuum and the voxels that were left out of the fit.
-- `source_mask(cube, threshold=4.0, spatial=(0.0, 1.0, 2.0), spectral=(1, 3, 7), rms=None, min_voxels=None, grow=2.5, reliability=0.0)`: Mask emission by smoothing at several scales and clipping, the approach of SoFiA (Serra et al. 2015).
+- `contsub_auto(cube, order=1, threshold=5.0, n_iter=4, sample=2000000)`: Continuum subtraction that finds the line itself. Returns the line cube, the continuum and the voxels that were left out of the fit.
+- `source_mask(cube, threshold=4.0, spatial=(0.0, 1.0, 2.0), spectral=(1, 3, 7), rms=None, min_voxels=None, grow=2.5, reliability=0.0, sample=2000000)`: Mask emission by smoothing at several scales and clipping, the approach of SoFiA (Serra et al. 2015).
 - class `Moments`
   - `.write(self, prefix)`
 - `moments(cube, rest_hz=U.HI_REST_HZ, mask=None, rms=None, convention='radio', min_snr=3.0, noise_correlation=1.0, max_bytes=None)`: Moments 0, 1 and 2 with 1σ errors, from the channels selected by `mask`.
 - `spectrum(cube, region, rms=None)`: Flux density (Jy) per channel in a 2-D or 3-D mask, and its error. The error uses the number of beams in the region.
+- `injection_test(line, noise, mask, free, flux, measure, n=20, seed=0)`: Error of a flux measurement, from repeating it on copies of the emission in the cube's own noise.
+- `single_dish_ratio(total, single_dish, rest_hz, velocity_range, position)`: Compare an integrated map (Jy/beam km/s) with a single-dish cube, which also sees smooth emission that an interferometer misses.
 - `to_dask(path, chunks='auto')`: The cube's data as a dask array, read lazily from the file. Degenerate axes are kept.
 - `to_spectral_cube(path, use_dask=True)`: Open the file with the `spectral-cube` package.
 
@@ -789,12 +792,15 @@ Shared parts of the workflows: configuration, run records, the report, and start
 - `assignments(items)`: Turn `["imaging.niter=5000", "mode=live"]` into a nested dictionary. Values are read as YAML.
 - `prepare(name, workdir, config=None, settings=None)`: Write the complete configuration of a run to `workdir/config.yaml` and return its path. A configuration that is already there is the starting point.
 - `run(name, workdir, config=None, settings=None, cores=None, dry_run=False, extra=None)`: Run a workflow, or continue one that stopped. Steps that are complete are skipped. Returns the path of the report.
-- class `Check`: One number with the range in which it is acceptable.
+- class `Check`: One number with the range in which it is acceptable. `value` is None when the check could not run; `note` then gives the reason.
+  - `.ran(self)`
   - `.passed(self)`
   - `.to_dict(self)`
 - class `Report`: Collects results and writes `summary.json` and `report.md`.
   - `.add(self, name, text, **data)`
   - `.check(self, name, value, low, high, note='')`
+  - `.not_run(self, name, reason)`: Record a check that these data do not allow. The report is then incomplete, never passed.
+  - `.status(self)`: `failed` when a check failed, `incomplete` when one could not run or there are none, otherwise `passed`.
   - `.write(self, work)`
 - `read_json(path)`
 - `write_json(path, data)`

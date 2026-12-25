@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). The toolbox has its own version number, separate from the `astron-research` package in the repository root.
 
-## [0.1.0] — 2026-12-24
+## [0.1.0] — 2026-12-25
 
 First release.
 

@@ -35,3 +35,10 @@ def test_release_is_0_1_0():
         assert apdt.__version__ == "0.1.0"
     else:
         pytest.skip("later release")
+
+
+def test_release_notes_name_the_files_of_this_version():
+    notes = (ROOT / "RELEASE_NOTES.md").read_text(encoding="utf-8")
+    core = re.search(r'^version = "([^"]+)"', (ROOT.parent / "pyproject.toml").read_text(encoding="utf-8"), re.M)[1]
+    assert f"astron_public_data_toolbox-{apdt.__version__}-cp312-cp312-win_amd64.whl" in notes and f"astron_research-{core}-py3-none-any.whl" in notes
+    assert set(re.findall(r"toolbox-v(\d+\.\d+\.\d+)", notes)) == {apdt.__version__}

@@ -1,0 +1,85 @@
+# Publishes a GitHub release of the toolbox when a new version number reaches main. A version that has a tag already is left alone.
+# In a pull request everything runs except the last job, which publishes.
+name: Release toolbox
+
+on:
+  push:
+    branches: [main]
+    paths: ["toolbox/pyproject.toml", ".github/workflows/release.yml"]
+  pull_request:
+    paths: ["toolbox/pyproject.toml", "toolbox/RELEASE_NOTES.md", ".github/workflows/release.yml", ".github/workflows/windows-package.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      new: ${{ steps.v.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          version=$(python3 -c "import tomllib; print(tomllib.load(open('toolbox/pyproject.toml', 'rb'))['project']['version'])")
+          tags=$(git ls-remote --tags origin "refs/tags/toolbox-v$version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "new=$([ -z "$tags" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  windows-package:
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    uses: ./.github/workflows/windows-package.yml
+
+  files:
+    needs: [version, windows-package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: apdt-windows-*
+          path: files
+          merge-multiple: true
+      - name: Build the astron-research package, which the toolbox needs and PyPI does not have
+        run: pip install build && python -m build --wheel --outdir files .
+      - name: Check that all files are there, and write their checksums
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cd files
+          for py in cp311 cp312 cp313; do test -f "astron_public_data_toolbox-$VERSION-$py-$py-win_amd64.whl"; done
+          test "$(ls ./*.whl | wc -l)" = 4
+          sha256sum ./*.whl | sed 's# \./# #' | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: files
+
+  publish:
+    needs: [version, files]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # creates the tag and the release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: files
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release create "toolbox-v$VERSION" files/* --target "$GITHUB_SHA" \
+            --title "ASTRON public data toolbox $VERSION" --notes-file toolbox/RELEASE_NOTES.md

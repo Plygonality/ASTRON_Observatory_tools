@@ -1,0 +1,63 @@
+# Ready-made packages of the toolbox, so that Windows users need no compiler. Each one is installed in the two ways that the documentation gives, in a folder with a space in its name.
+name: Windows package
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: windows package (py${{ matrix.python }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build
+        shell: bash
+        working-directory: toolbox
+        run: |
+          pip install build delvewheel
+          python -m build --wheel --outdir raw .
+          delvewheel repair --wheel-dir dist raw/*.whl
+          python -m build --wheel --outdir ../dist ..
+      - name: Install with the script and run a workflow
+        shell: powershell
+        env:
+          PYTHON_EXE: ${{ steps.python.outputs.python-path }}
+        run: |
+          $Copy = "$env:RUNNER_TEMP\my telescope\ASTRON"
+          git clone --quiet . "$Copy"
+          Copy-Item -Recurse toolbox\dist "$Copy\toolbox\dist"
+          cd $Copy
+          powershell -ExecutionPolicy Bypass -File toolbox\install_windows.ps1 -Python "$env:PYTHON_EXE"
+          if ($LASTEXITCODE) { exit 1 }
+          & ".venv\Scripts\apdt.exe" workflow run lotss_catalogue -w "runs\first run"
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Content "runs\first run\report.md" -Encoding UTF8
+      - name: Install from the two package files, as in the release notes
+        shell: powershell
+        run: |
+          $Folder = "$env:RUNNER_TEMP\my downloads"
+          New-Item -ItemType Directory $Folder | Out-Null
+          Copy-Item toolbox\dist\*.whl, dist\*.whl $Folder
+          cd $Folder
+          $Core = (Get-ChildItem astron_research-*.whl).Name
+          $Toolbox = (Get-ChildItem astron_public_data_toolbox-*.whl).Name
+          python -m venv apdt-env
+          apdt-env\Scripts\python.exe -m pip install --quiet ".\$Core" ".\${Toolbox}[all]"
+          if ($LASTEXITCODE) { exit 1 }
+          apdt-env\Scripts\apdt.exe workflow run lotss_catalogue -w first
+          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apdt-windows-py${{ matrix.python }}
+          path: toolbox/dist/*.whl

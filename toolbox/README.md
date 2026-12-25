@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File toolbox\install_windows.ps1
 .venv\Scripts\apdt.exe workflow run lotss_catalogue -w runs\first
 ```
 
-The script needs Microsoft's C++ compiler, and tells you how to install it. To do without, first download the package for your Python version: on GitHub, open *Actions*, then *Toolbox*, then the newest successful run, and take `apdt-windows-py3.12` from *Artifacts* at the bottom. Put the `.whl` file from it in `toolbox\dist`.
+The script needs Microsoft's C++ compiler, and tells you how to install it. To do without, download the `astron_public_data_toolbox` file for your Python version from [Releases](https://github.com/Plygonality/ASTRON_Observatory_tools/releases) (`cp312` means Python 3.12) and put it in `toolbox\dist` before you run the script. The release page also explains how to install without the repository.
 
 Five of the six workflows and all notebooks except the third run on Windows itself. LOFAR visibilities, PyBDSF and WSClean have no Windows version and run in a Linux container. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), start it, and build the container once:
 

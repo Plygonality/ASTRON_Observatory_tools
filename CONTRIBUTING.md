@@ -53,3 +53,7 @@ The rules below hold for both packages.
 
 Short imperative summary line, then what and why. Mention AI assistance if
 code was generated with an AI tool.
+
+## Releasing the toolbox
+
+Change the version of the toolbox (a test lists all the places), `toolbox/CHANGELOG.md` and `toolbox/RELEASE_NOTES.md` in one pull request. Merging it into `main` publishes the release: `.github/workflows/release.yml` builds and tests the Windows packages, creates the tag `toolbox-vX.Y.Z` and attaches the files. The pull request runs the same steps, except for publishing.

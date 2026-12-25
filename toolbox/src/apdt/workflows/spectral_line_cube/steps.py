@@ -128,13 +128,14 @@ def moments(cfg: dict[str, Any], cube: str | Path, out: str | Path) -> None:
     out, p, rest = Path(out), cfg["processing"], cfg["line"]["rest_freq_hz"]
     with RunRecord("moments", out.parent, p, cfg["mode"] == "synthetic") as rec:
         c = read_image(cube)
-        lab, m = C.source_mask(c, p["mask_sigma"], reliability=p["mask_reliability"])
+        noise = C.noise_model(c)
+        lab, m = C.source_mask(c, p["mask_sigma"], reliability=p["mask_reliability"], rms=noise)
         if not m.any():
             raise InvalidDataError("No emission is more significant than the strongest negative peak.")
         c.replace(data=m.astype(np.float32), unit="").write(out.parent / "mask.fits")
-        mo = C.moments(c, rest, m, noise_correlation=p["noise_correlation"])
+        mo = C.moments(c, rest, m, noise, noise_correlation=p["noise_correlation"])
         mo.write(out.parent / "map")
-        rec.metric(n_regions=int(lab.max()), voxels=int(m.sum()), channels=int(m.any((1, 2)).sum()))
+        rec.metric(n_regions=int(lab.max()), voxels=int(m.sum()), channels=int(m.any((1, 2)).sum()), noise_outer_over_inner=C.noise_balance(c, noise))
         plots.save(plots.image(mo.m0, title="Integrated intensity", stretch="linear", label=mo.m0.unit), out.parent / "moment0", ("png",))
         good = np.asarray(mo.m1.data)[np.isfinite(mo.m1.data)]
         plots.save(plots.image(mo.m1, title="Velocity field", diverging=True, center_value=float(np.median(good)), label="Velocity (km/s)"), out.parent / "moment1", ("png",))
@@ -179,6 +180,7 @@ def measure(cfg: dict[str, Any], cube: str | Path, mask: str | Path, out: str | 
         dv, df = np.abs(C.channel_widths(v)), np.abs(C.channel_widths(c.freq))
         nc = p["noise_correlation"]
         flux, e_flux = float(np.sum((s * dv)[ch])), float(np.sqrt(nc * np.sum(((e * dv)[ch]) ** 2)))
+        rec.metric(free_channels=int((~ch).sum()))
         if (~ch).sum() >= 10:
             rec.metric(baseline_over_error=float(np.mean(s[~ch]) / np.median(e[~ch])))
         rec.metric(flux_jy_kms=flux, e_flux_jy_kms=e_flux, area_beams=float(reg.sum() / c.pixels_per_beam))
@@ -222,7 +224,7 @@ def measure(cfg: dict[str, Any], cube: str | Path, mask: str | Path, out: str | 
 
 def report(cfg: dict[str, Any], work: str | Path) -> None:
     work, syn, ln = Path(work), cfg["mode"] == "synthetic", cfg["line"]
-    c, m = (read_json(work / p)["metrics"] for p in ("line/contsub.run.json", "measure/measure.run.json"))
+    c, mo, m = (read_json(work / p)["metrics"] for p in ("line/contsub.run.json", "moments/moments.run.json", "measure/measure.run.json"))
     r = Report(f"{ln['name']} cube analysis", syn)
     r.add("Channel noise", f"{c['median_channel_rms_jy'] * 1e3:.2f} mJy/beam in {c['channel_width_kms']:.2f} km/s" + (f"; {c['noise_edge_to_center']:.1f} times more in the noisiest part of the field than in the quietest" if c["noise_edge_to_center"] > 1.3 else ""))
     r.add("Line channels", f"{c['line_channels']} ({c['line_velocity_kms'][0]:.0f} to {c['line_velocity_kms'][1]:.0f} km/s)")
@@ -243,9 +245,16 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
         r.check("systemic velocity error (sigma)", abs(m["v_sys_kms"] - TRUTH["v_sys"]) / m["e_v_sys_kms"], 0, 3)
         r.check("position angle error (degrees)", abs((m["kinematic_pa_deg"] - TRUTH["pa_deg"] + 180) % 360 - 180), 0, 5)
     r.check("noise in line channels against line-free channels", c["median_channel_rms_jy"] / c["rms_line_free"], 0.9, 1.15, "A larger value points to continuum residuals or a bad fit.")
-    if "baseline_over_error" in m:
-        r.check("mean of the profile outside the line, over the error of one channel", m["baseline_over_error"], -0.5, 0.5, "A profile that is not zero outside the line means that noise or continuum was taken for emission.")
+    r.check("noise in the outer third of the field over the inner third, in units of the noise model", mo["noise_outer_over_inner"], 0.85, 1.15, "Measured from the negative values, which contain no emission. A larger value means that noise at the edge can be taken for emission.")
+    if "width_note" in m:
+        r.not_run("line width and systemic velocity", m["width_note"])
+    name = "mean of the profile outside the line, over the error of one channel"
+    if "baseline_over_error" not in m:
+        r.not_run(name, f"Only {m['free_channels']} channels are free of emission; at least 10 are needed. Look at the mask: noise may have been taken for emission.")
+    else:
+        r.check(name, m["baseline_over_error"], -0.5, 0.5, "A profile that is not zero outside the line means that noise or continuum was taken for emission.")
     r.figures += [("moments/moment0.png", "Integrated intensity"), ("moments/moment1.png", "Intensity-weighted velocity"), ("measure/profile.png", "Global profile with its 1σ band"), ("measure/pv.png", "Slice along the kinematic major axis")]
     r.limits += ["Flux errors contain noise only. Add the flux-scale error, usually 5 to 10 %.", "The cube must be corrected for the primary beam before fluxes and masses are used.",
-                 "Emission below the mask's sensitivity and structure larger than the shortest baselines can see are missing from the flux.", "HI masses assume optically thin gas."]
+                 "Emission below the mask's sensitivity and structure larger than the shortest baselines can see are missing from the flux.", "HI masses assume optically thin gas.",
+                 "The kinematic position angle has no error estimate. Beam smearing and motion along a bar can turn it by about ten degrees."]
     r.write(work)

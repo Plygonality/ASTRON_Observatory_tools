@@ -4,7 +4,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The toolbox has its 
 
 ## [0.1.0] — 2026-12-25
 
-First release.
+First release. The files were replaced later on the same day, with the changes under *Fixed*. Measured values did not change.
 
 ### Added
 - Clients for 25 archives with one search table, checked downloads, LOFAR staging and a metadata cache.
@@ -16,3 +16,10 @@ First release.
 - Windows: ready-made packages, an install script, and `apdt container` for the parts that need Linux.
 - `apdt` command, eight notebooks, Docker and Apptainer recipes, uv and conda lockfiles.
 - C++ kernels for flagging, solving, prediction, averaging, CLEAN, RM-CLEAN and dedispersion.
+
+### Fixed
+In the files that replaced the first upload:
+- A check that could not run was left out of the report without a word, and the workflow then said "All checks passed". Such a check is now listed as *not run* with the reason, the result counts as incomplete, and the command ends with status 3.
+- A workflow without any check counted as passed. This was the case for polarisation data and beam-formed data from a real telescope.
+- New checks on real data: how well the noise model holds from the centre to the edge of a line cube; noise and false detections at empty positions in polarisation cubes; and a burst search on time-reversed data, where everything found is false.
+- The report of a line cube says that its position angle has no error estimate.

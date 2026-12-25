@@ -113,6 +113,31 @@ def noise_model(cube: RadioImage, smooth_beams: float | None = None, min_channel
     return NoiseModel(np.array(pmap(level, range(nc))), pattern)
 
 
+def noise_balance(cube: RadioImage, noise: NoiseModel) -> float:
+    """Noise in the outer third of the field over that in the inner third, both in units of ``noise``. It is 1 when the noise model is right.
+
+    Only negative values are used. Emission is positive, so this needs no mask, and also works when a mask is wrong.
+    """
+    c = _cube(cube)
+    seen = np.zeros(c.data.shape[1:], bool)
+    square, count = np.zeros(seen.shape), np.zeros(seen.shape)
+    for k in range(c.data.shape[0]):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            z = np.asarray(c.data[k], float) / noise.at(slice(k, k + 1))[0]
+        seen |= np.isfinite(z)
+        neg = np.isfinite(z) & (z < 0)
+        square[neg] += z[neg] ** 2
+        count += neg
+    if not seen.any():
+        raise InvalidDataError("The cube has no valid values.")
+    yy, xx = np.nonzero(seen)
+    r = np.full(seen.shape, np.nan)
+    r[seen] = np.hypot(yy - yy.mean(), xx - xx.mean())
+    lo, hi = np.nanpercentile(r, [100 / 3, 200 / 3])
+    inner, outer = (np.sqrt(square[k].sum() / max(1, count[k].sum())) for k in (r <= lo, r >= hi))
+    return float(outer / inner) if inner > 0 else float("nan")
+
+
 def _noise(cube: RadioImage, rms: np.ndarray | NoiseModel | None, max_bytes: float | None = None) -> NoiseModel:
     if rms is None:
         return noise_model(cube, max_bytes=max_bytes)

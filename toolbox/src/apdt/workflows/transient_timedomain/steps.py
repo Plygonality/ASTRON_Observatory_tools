@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -153,6 +154,7 @@ def single_pulses(cfg: dict[str, Any], acquired: str | Path, out: str | Path) ->
             return
         sc = S.SearchConfig(threshold=c["threshold"], max_width_s=c["max_width_s"], zero_dm=c["zero_dm"])
         found, best, total, expected = [], None, 0.0, 0.0
+        null, null_expected = 0, 0.0
         for path in d["beamformed"]:
             start = 0.0
             while (fb := _open(path, start, c["chunk_s"])) is not None:
@@ -164,6 +166,9 @@ def single_pulses(cfg: dict[str, Any], acquired: str | Path, out: str | Path) ->
                     break
                 t = S.search(fb, S.dm_plan(fb, c["dm_max"]), sc)
                 expected += t.meta["expected_false"]
+                if start == 0:  # reversed in time, a dispersed pulse no longer fits any DM, while noise and interference stay as they are
+                    back = S.search(replace(fb, data=np.asarray(fb.data)[:, ::-1]), S.dm_plan(fb, c["dm_max"]), sc)
+                    null, null_expected = null + len(back), null_expected + back.meta["expected_false"]
                 if len(t):
                     j = int(np.argmax(t["snr"]))
                     if best is None or t["snr"][j] > best[1]["snr"]:
@@ -187,7 +192,7 @@ def single_pulses(cfg: dict[str, Any], acquired: str | Path, out: str | Path) ->
             t = t[keep]
         t.meta.update(status="candidates, not confirmed", data_kind="SYNTHETIC" if syn else "OBSERVATION")
         t.write(out.parent / "pulses.ecsv", overwrite=True)
-        rec.metric(n_candidates=len(t), searched_s=total, expected_false=expected)
+        rec.metric(n_candidates=len(t), searched_s=total, expected_false=expected, reversed_candidates=null, reversed_expected=null_expected)
         if best:
             plots.save(plots.pulse(best[0], float(best[1]["dm"]), float(best[1]["time_s"]), title=f"Strongest candidate: DM {best[1]['dm']:.0f}, S/N {best[1]['snr']:.1f}"), out.parent / "pulse", ("png",))
             rec.metric(best={k: float(best[1][k]) for k in ("dm", "time_s", "width_s", "snr")})
@@ -207,6 +212,7 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
     if "n_candidates" in p:
         b = p.get("best")
         r.add("Single pulses", f"{p['n_candidates']} candidate(s) in {p['searched_s']:.0f} s; {p['expected_false']:.2g} expected from noise", n_candidates=p["n_candidates"])
+        r.check("candidates in time-reversed data", p["reversed_candidates"], 0, max(1.0, p["reversed_expected"] + 3 * p["reversed_expected"] ** 0.5), "From the first piece of every file. A dispersed pulse does not fit there, so all of these are false. When this fails, interference makes candidates.")
         if b:
             r.add("Strongest candidate", f"DM {b['dm']:.0f} pc/cm³, width {b['width_s'] * 1e3:.1f} ms, S/N {b['snr']:.1f}", best=b)
             r.figures.append(("pulses/pulse.png", "Dedispersed pulse of the strongest candidate"))

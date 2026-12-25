@@ -391,6 +391,8 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
     r.check("peak loss from averaging", im["smearing_loss"], 0, 0.1, "Lower preprocess.time_average or chan_average when this fails.")
     if "bandpass_converged" in ca:
         r.check("bandpass solutions converged", ca["bandpass_converged"], 0.95, 1.0)
+    else:
+        r.not_run("bandpass solutions converged", "There is no calibrator observation, so the flux scale rests on the sky model alone.")
     r.figures += [("validate/image.png", "The image with the catalogued sources"), ("validate/flux.png", "Integrated flux densities against the reference")]
     if (work / "validate/completeness.png").exists():
         r.figures.append(("validate/completeness.png", "Fraction of injected sources that is found, with 95 % intervals"))

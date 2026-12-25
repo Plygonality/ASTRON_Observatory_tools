@@ -32,6 +32,8 @@ The error of the position angle is not estimated. This compact-array image has a
 
 Real data also showed errors that the simulations had missed, and each now has a test: noise that rises towards the edge of an ALMA field was taken for gas, blurred LoTSS point sources were called resolved, and four Apertif HI cubes of one beam were not told apart.
 
+The first of these passed the only check there was, with a flux of 1300 instead of 565 Jy km/s. The report now compares the noise in the outer and the inner third of the field, in units of the noise model. For this cube the ratio is 1.10 with the noise model of version 0.1.0, and 3.3 with one noise value per channel, which was the error. The accepted range is 0.85 to 1.15.
+
 ## Against established programs
 
 | Quantity | Compared with | Difference |

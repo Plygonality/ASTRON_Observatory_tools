@@ -148,20 +148,24 @@ def run(name: str, workdir: str | Path, config: str | Path | dict[str, Any] | No
 
 @dataclass
 class Check:
-    """One number with the range in which it is acceptable."""
+    """One number with the range in which it is acceptable. ``value`` is None when the check could not run; ``note`` then gives the reason."""
 
     name: str
-    value: float
+    value: float | None
     low: float
     high: float
     note: str = ""
 
     @property
+    def ran(self) -> bool:
+        return self.value is not None
+
+    @property
     def passed(self) -> bool:
-        return bool(np.isfinite(self.value) and self.low <= self.value <= self.high)
+        return bool(self.value is not None and np.isfinite(self.value) and self.low <= self.value <= self.high)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"name": self.name, "value": float(self.value), "low": self.low, "high": self.high, "passed": self.passed, "note": self.note}
+        return {"name": self.name, "value": self.value, "low": self.low, "high": self.high, "ran": self.ran, "passed": self.passed, "note": self.note}
 
 
 @dataclass
@@ -183,15 +187,31 @@ class Report:
     def check(self, name: str, value: float, low: float, high: float, note: str = "") -> None:
         self.checks.append(Check(name, float(value), low, high, note))
 
+    def not_run(self, name: str, reason: str) -> None:
+        """Record a check that these data do not allow. The report is then incomplete, never passed."""
+        self.checks.append(Check(name, None, float("nan"), float("nan"), reason))
+
+    @property
+    def status(self) -> str:
+        """``failed`` when a check failed, ``incomplete`` when one could not run or there are none, otherwise ``passed``."""
+        if any(c.ran and not c.passed for c in self.checks):
+            return "failed"
+        return "passed" if self.checks and all(c.ran for c in self.checks) else "incomplete"
+
     def write(self, work: str | Path) -> Path:
         work = Path(work)
         L = [f"# {self.title}", ""]
         if self.synthetic:
             L += ["**SYNTHETIC DATA. Nothing in this report describes a real object.** The input was simulated, so the results can be compared with the truth.", ""]
         L += ["| Result | Value |", "|---|---|", *[f"| {a} | {b} |" for a, b in self.results], ""]
+        L += ["## Checks", ""]
+        if self.status == "incomplete":
+            L += ["**These results are not fully checked.** " + ("A check that could not run is marked below, with the reason." if self.checks else "No check ran."), ""]
+        if not self.synthetic:
+            L += ["The true values are unknown for real data. The checks look for known problems, and cannot show that a result is right.", ""]
         if self.checks:
-            L += ["## Checks", "", "| Check | Value | Accepted range | Result |", "|---|---|---|---|"]
-            L += [f"| {c.name} | {c.value:.4g} | {c.low:g} to {c.high:g} | {'pass' if c.passed else '**FAIL**'} |" for c in self.checks]
+            L += ["| Check | Value | Accepted range | Result |", "|---|---|---|---|"]
+            L += [f"| {c.name} | {c.value:.4g} | {c.low:g} to {c.high:g} | {'pass' if c.passed else '**FAIL**'} |" if c.value is not None else f"| {c.name} | | | **NOT RUN** |" for c in self.checks]
             L += [""] + [f"- {c.name}: {c.note}" for c in self.checks if c.note] + [""]
         for f, cap in self.figures:
             L += [f"![{cap}]({f})", "", f"*{cap}*", ""]
@@ -203,7 +223,7 @@ class Report:
             steps.append(f"| {d['step']} | {d['seconds']:.1f} | [{p.name}]({p.relative_to(work).as_posix()}) |")
         L += ["## Steps", "", "Each record lists parameters, input and output checksums, tool commands and software versions.", "", "| Step | Seconds | Record |", "|---|---|---|", *steps, ""]
         (work / "summary.json").write_text(json.dumps(json_safe({"title": self.title, "data_kind": "SYNTHETIC" if self.synthetic else "OBSERVATION", "results": self.data, "checks": [c.to_dict() for c in self.checks],
-                                                                  "passed": all(c.passed for c in self.checks)}), indent=2) + "\n", encoding="utf-8")
+                                                                  "status": self.status, "passed": self.status == "passed"}), indent=2) + "\n", encoding="utf-8")
         out = work / "report.md"
         out.write_text("\n".join(L), encoding="utf-8")
         return out

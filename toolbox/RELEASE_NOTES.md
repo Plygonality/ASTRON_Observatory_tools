@@ -5,6 +5,8 @@ First release of the ASTRON public data toolbox (command `apdt`): tools and comp
 - Six restartable workflows from archive to report, each with a synthetic mode that checks its results against known values
 - Eight notebooks, the last one on real LOFAR, Apertif and ALMA data
 
+**These files replace the first upload of 0.1.0 from earlier on 25 December 2026.** In that upload, `apdt workflow run` could print "All checks passed" when a check had been skipped, and for polarisation data from a real telescope when there was no check at all. If you installed it before, download the files again and add `--force-reinstall --no-deps` to the `pip install` command. Measured values did not change. The [changelog](https://github.com/Plygonality/ASTRON_Observatory_tools/blob/toolbox-v0.1.0/toolbox/CHANGELOG.md) has the details.
+
 ## Install on Windows
 
 You need 64-bit Python 3.11, 3.12 or 3.13 (`winget install Python.Python.3.12`), but no compiler. Download two files from *Assets* below: `astron_research-0.2.0-py3-none-any.whl`, and the toolbox file for your Python version (`cp312` means Python 3.12). Open PowerShell in the download folder and run:

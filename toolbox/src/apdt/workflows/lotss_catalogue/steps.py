@@ -205,11 +205,15 @@ def report(cfg: dict[str, Any], work: str | Path) -> None:
         r.check("RA offset (sigma from truth)", abs(s["offset_ra_arcsec"] - TRUE_OFFSET) / s["e_offset_ra_arcsec"], 0, 4, f"True value {TRUE_OFFSET}″.")
         r.check("source counts, total against truth", c["count_ratio"], 0.93, 1.07)
         r.check("source counts, rms pull", c["count_pull_rms"], 0, 1.7)
-        if c["point_ratio"] is not None:
+        if c["point_ratio"] is None:
+            r.not_run("total over peak flux of unresolved sources", "Too few bright sources to measure it.")
+        else:
             r.check("total over peak flux of unresolved sources", c["point_ratio"], TRUE_PSF**2 / 36 - 0.02, TRUE_PSF**2 / 36 + 0.02, f"True value {TRUE_PSF**2 / 36:.2f}.")
     else:
         r.check("median spectral index", s["median_alpha"], -1.0, -0.5, "Published medians between 150 MHz and 1.4 GHz lie near -0.7 to -0.8.")
         r.check("astrometric offset (arcsec)", float(np.hypot(s["offset_ra_arcsec"], s["offset_dec_arcsec"])), 0, 1.5)
+        if c["point_ratio"] is None:
+            r.not_run("blurring of unresolved sources", "It takes 50 bright sources to measure. The source counts and the resolved fraction are not corrected for it.")
     r.check("chance matches (fraction)", s["expected_false_matches"] / max(1, s["n_detected"]), 0, 0.05)
     r.figures += [("counts/counts.png", "Euclidean-normalised source counts"), ("spectra/alpha.png", "Cumulative distribution of the spectral index")]
     r.limits += ["The counts are not corrected for Eddington bias, for resolved sources below the peak-flux limit, or for sources that the catalogue splits into components.",

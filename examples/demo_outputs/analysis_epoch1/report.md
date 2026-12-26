@@ -93,4 +93,4 @@ Anomaly rank is a percentile among the sources in this image (100 = most unusual
 • Artefact inspection covers the listed checks only; 'no flagged concerns' is not validation.
 
 ---
-ACHIRD 0.2.0. ACHIRD is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.
+ACHIRD 0.1.1. ACHIRD is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.

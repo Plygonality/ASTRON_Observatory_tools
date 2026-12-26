@@ -167,7 +167,7 @@
       "notes": [
         "File declares itself synthetic. It is not a telescope observation."
       ],
-      "opened_utc": "2026-12-25T23:02:47Z",
+      "opened_utc": "2026-12-26T00:02:09Z",
       "path": "<demo_output>/data/synthetic_lightcurve.fits",
       "reader": "astropy.io.fits",
       "sha256": "65377b8a6325d3c8742ca69cad72bee82ff50fa2e7937cd17b892b6aaf59425f",
@@ -221,7 +221,7 @@
     "unit": "e-/s"
   },
   "schema": "achird.timeseries/1",
-  "utc": "2026-12-25T23:02:50Z",
+  "utc": "2026-12-26T00:02:12Z",
   "variability": {
     "amplitude_p95_p5": 0.004756642484485041,
     "excess_rms": 0.00139517631882278,

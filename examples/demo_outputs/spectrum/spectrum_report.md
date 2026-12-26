@@ -37,4 +37,4 @@ Identifications are wavelength coincidences with a rest-frame list at the assume
 Equivalent width convention: positive for absorption, negative for emission (spectral-axis units)
 
 ---
-ACHIRD 0.2.0. ACHIRD is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.
+ACHIRD 0.1.1. ACHIRD is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.

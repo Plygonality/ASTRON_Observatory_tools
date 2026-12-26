@@ -120,13 +120,40 @@ See [adding_an_observatory.md](adding_an_observatory.md). In short: subclass
 `ObservatoryAdapter`, implement `identify`/`open`, add a DQ dictionary if the
 mission has one, register in `adapters/__init__.py`, add a layout fixture and tests.
 
-## 10. Transient Hunter (optional)
+## 10. Sub tools and the shared candidate database
 
-`achird.transient_hunter` is self-contained: `achird` never imports it, and it
-uses only `core.errors` from the rest of the package. It does not use the
-safe downloader or the candidate catalogue described above; it keeps its own
-settings, SQLite database, dashboard and drafts in `~/transient-hunter-data`.
-See [its README](../src/achird/transient_hunter/README.md).
+`achird radio` and `achird hunter` are sub tools: larger tools with commands of
+their own. `achird.tools` lists them and starts them. `achird` imports a sub tool
+only when someone runs it, so its packages can be missing.
+
+```mermaid
+flowchart LR
+    U[achird COMMAND] --> C[own commands<br/>analyze, discover, timeseries ...]
+    U --> T{achird.tools}
+    T -->|radio| R[Achird Radio<br/>achird_radio, in toolbox/]
+    T -->|hunter| H[Achird Transient Hunter<br/>achird.transient_hunter]
+    C -->|add_from_analysis| D[(candidates.db)]
+    R -->|add| D
+    H -->|add| D
+```
+
+* **One version.** ACHIRD and its sub tools have the same version number. A sub
+  tool of another version is refused, because it could write to the database in
+  another way. `tests/test_version.py` checks every place where the number is written.
+* **One database.** `candidates.default_db()` gives the shared file. Finds in
+  simulated data go in a database in the folder of the run (`candidates.run_db()`),
+  because nothing can be deleted from the shared one.
+* **One way in.** `CandidateStore.add()` takes `Find` objects. Every find has the
+  checksum of its source, a data kind and the reason why it was selected, and
+  starts as `DETECTED`. The checks of a radio workflow and of Achird Transient Hunter are stored
+  as evidence, but not as an `inspection`: they concern the run or the position,
+  so they validate no candidate by themselves.
+* **What stays separate.** Achird Transient Hunter keeps its settings, dashboard, drafts
+  and working database in `~/transient-hunter-data`. It keeps no checksums, so its
+  finds are `UNVERIFIED`. Achird Radio keeps each run in its own folder.
+
+To add a sub tool: write `main(argv, prog)`, put it in `achird.tools.TOOLS`, and
+use `CandidateStore.add()` for what it selects.
 
 ## 11. Extending
 

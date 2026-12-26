@@ -1,7 +1,7 @@
 # How to combine radio data with JWST, HST and other surveys
 
 ```bash
-achird-radio workflow run radio_multiwavelength -w runs/field -s mode=live -s 'field.target=[150.12,2.21]' -s field.radius_arcmin=6 \
+achird radio workflow run radio_multiwavelength -w runs/field -s mode=live -s 'field.target=[150.12,2.21]' -s field.radius_arcmin=6 \
   -s 'optical.mast_missions=[JWST]' -s optical.mast_filter=F444W
 ```
 

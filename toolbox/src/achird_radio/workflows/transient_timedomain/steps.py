@@ -110,9 +110,11 @@ def image_series(cfg: dict[str, Any], acquired: str | Path, out: str | Path) -> 
         sel = I.select_variables(t, c["false_discovery_rate"], c["min_modulation"])
         t.add_column(ref["source_id"], 0, "source_id")
         t["variable"] = sel
+        t.meta["data_kind"] = "SYNTHETIC" if syn else "OBSERVATION"
         t.write(out.parent / "variability.ecsv", overwrite=True)
         Table({"source_id": np.repeat(np.asarray(ref["source_id"]), len(mjd)), "mjd": np.tile(mjd, len(ref)), "flux_jy": lc.flux.ravel(), "e_flux_jy": lc.err.ravel()}, meta={"data_kind": "SYNTHETIC" if syn else "OBSERVATION"}).write(out.parent / "light_curves.ecsv", overwrite=True)
         tr = I.find_transients(imgs, mjd, ref, c["transient_sigma"])
+        tr.meta["data_kind"] = "SYNTHETIC" if syn else "OBSERVATION"
         tr.write(out.parent / "transient_candidates.ecsv", overwrite=True)
         im = imgs[0]
         area = float(np.isfinite(im.data).sum() * im.pixel_area / 3600**2)

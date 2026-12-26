@@ -2,7 +2,60 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.1] — 2026-12-26
+
+ACHIRD and its sub tools now have one version number. Before, ACHIRD was 0.2.0
+and Achird Radio 0.1.0, so this version is newer than 0.2.0 although its number
+is lower. Later versions count up from here.
+
+### Added
+- Sub tools: Achird Radio runs as `achird radio` and Achird Transient Hunter as
+  `achird hunter`. `achird --help` shows all commands by purpose, and
+  `achird doctor` shows which sub tools are ready. The commands `achird-radio`,
+  `apdt`, `hunter` and `astron` still work.
+- One candidate database for all tools, by default `.achird/candidates.db` in
+  the home folder. The setting `ACHIRD_DB` chooses another file.
+- Achird Radio adds the transients, variables and pulses of the workflow
+  `transient_timedomain`. `achird radio candidates` adds those of a finished run.
+- Achird Transient Hunter adds the candidates that it reports, and what it
+  learns about them later.
+- `achird candidates add` puts selected rows of any catalogue in the database.
+- `CandidateStore.add()`, `Find` and `from_table()` do the same from Python.
+- Achird Transient Hunter measures its best candidates in the images of both
+  dates. Those that did not change, and pieces of diffraction spikes, get the
+  status `artefact`, without an alert.
+- `achird candidates list` shows why each candidate was selected.
+
+### Changed
+- `achird discover` and `achird candidates` use the shared database when `--db`
+  is not given. A database that an earlier version made in the current folder is
+  still used.
+- Candidates in simulated data go in a database in the output folder, unless
+  `--db` is given.
+- The extra `all` includes Achird Transient Hunter.
+- Achird Transient Hunter no longer lowers the score of sources that Roman's
+  catalogues call extended, which two thirds of them are. A source that is
+  measured on both dates scores as high as one that appears or vanishes.
+- `install_windows.ps1` is in the main folder and installs ACHIRD with both sub
+  tools.
+- The repository is now `Plygonality/ACHIRD_Skywatch`. Releases have tags such
+  as `v0.1.1`.
+
+### Fixed
+- After the rename, the name `astron` counted as a person who may classify a
+  candidate. No name of the software does.
+- Achird Transient Hunter took a gap in a catalogue as proof that a source was
+  gone. It now needs the source in every catalogue of the dates on which it is
+  bright, and leaves out new sources that are too wide for a point source.
+- A source that stays in place for weeks is no longer flagged as a possible
+  Solar System object.
+- A known star stays marked as a star in later cycles.
+- The before and after images compare the two dates that the candidate is about.
+
+## [0.2.0, second edition] — 2026-12-25
+
+Released together with Achird Radio 0.1.0, whose changes are in
+[its own changelog](toolbox/CHANGELOG.md).
 
 ### Changed
 - ASTRON is now called ACHIRD: Archive Candidate Hunting, Inspection, Ranking
@@ -16,9 +69,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - Catalogue queries are kept in `~/.achird/cache`, so they are made once more.
 
 ### Added
-- `toolbox/`: Achird Radio, a separate package (`achird-radio` 0.1.0),
-  for radio interferometry and multi-wavelength archive data. It has its own
-  README, changelog and lockfiles. The `achird` package does not depend on it.
+- `toolbox/`: Achird Radio, for radio interferometry and multi-wavelength
+  archive data. It has its own README and lockfiles.
 - `download()` accepts `bearer_token` for archives that issue a credential per
   request. It is sent only to the host of the URL and is not recorded.
 - An `allow_host` entry that starts with a dot allows every host below that

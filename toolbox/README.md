@@ -1,8 +1,8 @@
-# Achird Radio (`achird-radio`)
+# Achird Radio (`achird radio`)
 
-Tools and complete workflows for public radio-telescope data, with the focus on LOFAR and Apertif/WSRT, and with NASA and ESA archives for other wavelengths.
+The sub tool of [ACHIRD](../README.md) for radio telescopes: tools and complete workflows for public data, with the focus on LOFAR and Apertif/WSRT, and with NASA and ESA archives for other wavelengths. What it finds goes in the same list of candidates as the finds of the rest of ACHIRD.
 
-Achird (say *AY-churd*) is a double star in Cassiopeia. The toolbox was first called *ASTRON public data toolbox*, with the command `apdt`, which still works. It has no connection with ASTRON, the Netherlands Institute for Radio Astronomy.
+Achird (say *AY-churd*) is a double star in Cassiopeia. This part was first called *ASTRON public data toolbox*. Its first commands, `achird-radio` and `apdt`, still work. It has no connection with ASTRON, the Netherlands Institute for Radio Astronomy.
 
 | Part | What it does |
 |---|---|
@@ -22,62 +22,64 @@ Existing programs do the heavy work where good ones exist: WSClean, DP3, AOFlagg
 
 ## Install
 
+These steps install all of ACHIRD: `achird` with both sub tools, `achird radio` and `achird hunter`.
+
 ### Windows
 
 You need 64-bit Python 3.11, 3.12 or 3.13 (`winget install Python.Python.3.12`). Get the repository with Git or as a ZIP file, open PowerShell in its folder, and run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File toolbox\install_windows.ps1
-.venv\Scripts\achird-radio.exe workflow run lotss_catalogue -w runs\first
+powershell -ExecutionPolicy Bypass -File install_windows.ps1
+.venv\Scripts\achird.exe radio workflow run lotss_catalogue -w runs\first
 ```
 
-The script needs Microsoft's C++ compiler, and tells you how to install it. To do without, download the `achird_radio` file for your Python version from [Releases](https://github.com/Plygonality/ASTRON_Observatory_tools/releases) (`cp312` means Python 3.12) and put it in `toolbox\dist` before you run the script. The release page also explains how to install without the repository.
+The script needs Microsoft's C++ compiler, and tells you how to install it. To do without, download the `achird_radio` file for your Python version from [Releases](https://github.com/Plygonality/ACHIRD_Skywatch/releases) (`cp312` means Python 3.12) and put it in `toolbox\dist` before you run the script. The release page also explains how to install without the repository.
 
 Five of the six workflows and all notebooks except the third run on Windows itself. LOFAR visibilities, PyBDSF and WSClean have no Windows version and run in a Linux container. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), start it, and build the container once:
 
 ```powershell
-docker build -f toolbox/containers/Dockerfile -t achird-radio:0.1.0 .
-$env:ACHIRD_RADIO_CONTAINER = "docker:achird-radio:0.1.0"
-.venv\Scripts\achird-radio.exe container workflow run lofar_lta_continuum -w runs\lofar
+docker build -f toolbox/containers/Dockerfile -t achird-radio:0.1.1 .
+$env:ACHIRD_RADIO_CONTAINER = "docker:achird-radio:0.1.1"
+.venv\Scripts\achird.exe radio container workflow run lofar_lta_continuum -w runs\lofar
 ```
 
-`achird-radio container` takes any `achird-radio` command. The container sees the current folder, and files given with their full path. If PowerShell says that running scripts is disabled when you activate `.venv`, use `.venv\Scripts\achird-radio.exe` as above; it needs no activation.
+`achird radio container` takes any `achird radio` command, without `achird radio` in front. The container sees the current folder, the folder of the candidate database, and files given with their full path. If PowerShell says that running scripts is disabled when you activate `.venv`, use `.venv\Scripts\achird.exe` as above; it needs no activation.
 
 ### Linux and macOS
 
 You need Python 3.11 or later. Clone the repository, then run from its root:
 
 ```bash
-pip install -e . -e "./toolbox[all]"
-achird-radio doctor        # shows what works on this machine
+pip install -e ".[all]" -e "./toolbox[all]"
+achird radio doctor        # shows what works on this machine
 ```
 
-On macOS and on Linux with an ARM processor this leaves out `python-casacore`, which has no ready-made package there. Everything works except reading and writing Measurement Sets. For those, use the container: `achird-radio container workflow run lofar_lta_continuum`.
+On macOS and on Linux with an ARM processor this leaves out `python-casacore`, which has no ready-made package there. Everything works except reading and writing Measurement Sets. For those, use the container: `achird radio container workflow run lofar_lta_continuum`.
 
 For exactly the tested versions: `cd toolbox && uv sync --extra all`. For conda, see `environment.yml` and `conda-linux-64.lock`.
 
 WSClean and AOFlagger are not Python packages. Use your system's version, or the container:
 
 ```bash
-docker build -f toolbox/containers/Dockerfile -t achird-radio:0.1.0 .
-export ACHIRD_RADIO_CONTAINER=docker:achird-radio:0.1.0        # achird-radio then runs WSClean in the container
+docker build -f toolbox/containers/Dockerfile -t achird-radio:0.1.1 .
+export ACHIRD_RADIO_CONTAINER=docker:achird-radio:0.1.1        # achird radio then runs WSClean in the container
 ```
 
-On a cluster, build `toolbox/containers/achird-radio.def` with Apptainer and set `ACHIRD_RADIO_CONTAINER=apptainer:/path/achird-radio_0.1.0.sif`.
+On a cluster, build `toolbox/containers/achird-radio.def` with Apptainer and set `ACHIRD_RADIO_CONTAINER=apptainer:/path/achird-radio_0.1.1.sif`.
 
 ## First steps
 
 Every workflow starts in synthetic mode: it simulates data with known properties and checks its own results against them. This needs no account and no download.
 
 ```bash
-achird-radio workflow list
-achird-radio workflow run lotss_catalogue -w runs/first      # about 10 seconds
+achird radio workflow list
+achird radio workflow run lotss_catalogue -w runs/first      # about 10 seconds
 ```
 
 Open `runs/first/report.md`. Then use real data, for example LOFAR and Apertif in the Boötes field:
 
 ```bash
-achird-radio workflow run lotss_catalogue -w runs/bootes -s mode=live -s 'field.target=[218.0,34.5]' -s field.radius_deg=1.5 \
+achird radio workflow run lotss_catalogue -w runs/bootes -s mode=live -s 'field.target=[218.0,34.5]' -s field.radius_deg=1.5 \
   -s field.comparison=apertif_bootes -s field.comparison_limit_mjy=0.4 -s analysis.alpha_min_flux_mjy=3
 ```
 
@@ -89,6 +91,27 @@ achird-radio workflow run lotss_catalogue -w runs/bootes -s mode=live -s 'field.
 | `faraday_tomography` | Stokes I, Q and U cubes | Rotation measures of polarised sources |
 | `radio_multiwavelength` | Radio catalogue, optical catalogue, JWST or HST image | Counterparts, photometry, radio spectra, luminosities |
 | `transient_timedomain` | Image series, beam-formed data | Variables, transient and burst candidates |
+
+## Candidates
+
+The workflow `transient_timedomain` searches for unusual things: sources in a single image of a series, sources that vary, and single pulses. After a run they are in ACHIRD's list of candidates:
+
+```bash
+achird radio workflow run transient_timedomain -w runs/bursts
+achird candidates list                     # finds of all ACHIRD tools
+achird radio candidates runs/bursts        # adds the finds of a run that finished earlier
+```
+
+The other workflows measure and make catalogues. Choose the unusual rows yourself, for example sources with a very steep spectrum:
+
+```bash
+achird candidates add runs/bootes/spectra/alpha.ecsv --where "alpha < -1.3" --reason "Very steep spectrum" --observatory LOFAR
+```
+
+- Every candidate starts as `DETECTED`. The checks of the run are stored with it, and a check that failed is shown as a flag. They do not validate a candidate.
+- Finds in simulated data stay out of the list. They go in `achird_candidates.db` in the folder of the run.
+- A pulse has no position in the list, because only the direction of the telescope is known.
+- Nothing can be deleted from the list. A run with more than 200 finds is therefore not added unless you ask for it with `--all`, because so many point to interference or bad images. `--no-db` adds nothing, and `--db FILE` uses another list.
 
 ## What it can and cannot find
 
@@ -117,13 +140,13 @@ Most candidates have an ordinary explanation. [Notebook 8](notebooks/08_real_dat
 - [Performance](docs/performance.md): speed, memory and numerical precision
 - [API](docs/api.md)
 
-## Limits of version 0.1.0
+## Limits
 
-- Five archives were tested with real queries and downloads: ASTRON VO, Apertif tables, LOFAR Surveys, ALMA and MAST. The clients for the others are tested against simulated responses only. [Data sources](docs/data_sources.md) shows the state of each. Check them with `achird-radio archives --check`.
+- Five archives were tested with real queries and downloads: ASTRON VO, Apertif tables, LOFAR Surveys, ALMA and MAST. The clients for the others are tested against simulated responses only. [Data sources](docs/data_sources.md) shows the state of each. Check them with `achird radio archives --check`.
 - The built-in calibration has no model of the LOFAR station beam. Images at full LoTSS depth and 6″ resolution need direction-dependent pipelines; the LOFAR guide names them.
 - The DP3, CASA and GPU routes were not run during development, because those programs were not available.
 - Results labelled *candidate* are not detections until someone has checked them.
 
 ## Licence and citation
 
-MIT. See [CITATION.cff](CITATION.cff), and also cite the archives and programs that you used: each step's `*.run.json` lists them. The toolbox was developed with AI assistance under the direction of its author.
+MIT. See [CITATION.cff](../CITATION.cff), and also cite the archives and programs that you used: each step's `*.run.json` lists them. The toolbox was developed with AI assistance under the direction of its author.

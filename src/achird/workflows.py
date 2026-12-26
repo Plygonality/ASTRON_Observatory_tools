@@ -13,6 +13,7 @@ from typing import Any
 import pandas as pd
 
 from achird.core.provenance import package_version, utc_now, write_json
+from achird.core.vocabulary import DataKind
 from achird.version import __version__
 
 logger = logging.getLogger(__name__)
@@ -43,18 +44,23 @@ def doctor() -> dict[str, Any]:
     except OSError:
         writable = False
         problems.append("Temporary directory is not writable.")
+    from achird import tools
     from achird.adapters.base import list_adapters
 
     return {"achird": __version__, "python": platform.python_version(), "platform": platform.platform(),
             "executable": sys.executable, "core_packages": core, "optional_packages": opt,
-            "adapters": [a.name for a in list_adapters()], "temp_writable": writable,
+            "sub_tools": tools.status(), "adapters": [a.name for a in list_adapters()], "temp_writable": writable,
             "status": "OK" if not problems else "PROBLEMS", "problems": problems, "utc": utc_now()}
 
 
 def discover(path: str | Path, out: str | Path, *, db: str | Path | None = None, config=None,
              crossmatch_catalogs=None, fetcher=None, inject: bool = False) -> dict[str, Any]:
-    """Analyse → inspect → register candidates → (optional) cross-match → reports."""
-    from achird.candidates import CandidateStore, record_crossmatch, record_inspection
+    """Analyse → inspect → register candidates → (optional) cross-match → reports.
+
+    ``db`` is the candidate database, or ``"default"`` for the one that all ACHIRD tools share. With ``"default"``,
+    candidates in simulated data go in a database in ``out`` instead. Without ``db`` nothing is registered.
+    """
+    from achird.candidates import CandidateStore, record_crossmatch, record_inspection, run_db
     from achird.pipeline import analyze
     from achird.validation.inspection import inspect_candidates
 
@@ -64,6 +70,8 @@ def discover(path: str | Path, out: str | Path, *, db: str | Path | None = None,
     summary: dict[str, Any] = {"outputs": {k: str(v) for k, v in paths.items()}, "n_sources": len(result.catalog),
                                "n_candidates": len(result.candidates), "data_kind": result.observation.data_kind.value}
     ids: list[str] = []
+    if db == "default":
+        db = run_db(out, result.observation.data_kind in (DataKind.SYNTHETIC, DataKind.SIMULATION))
     if db:
         store = CandidateStore(db)
         ids = store.add_from_analysis(result)

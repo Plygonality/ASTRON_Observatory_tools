@@ -1,4 +1,4 @@
-"""The ``achird-radio`` command. Every subcommand is a thin layer over a public function, so scripts can do the same things."""
+"""The commands of ``achird radio``, which also run as ``achird-radio``. Every subcommand is a thin layer over a public function, so scripts can do the same things."""
 
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ def workflow(a) -> int:
             print(f"{k:24s} {v}")
         return 0
     if not a.name:
-        raise AchirdError("Give the name of a workflow; achird-radio workflow list shows them.")
+        raise AchirdError("Give the name of a workflow; achird radio workflow list shows them.")
     if a.action == "show":
         print((common.HERE / a.name / "config.yaml").read_text(encoding="utf-8") if a.name in common.available() else common.default_config(a.name))
         return 0
@@ -125,6 +125,8 @@ def workflow(a) -> int:
         return 0
     print(report)
     s = common.read_json(report.parent / "summary.json")
+    if not a.no_db:
+        _candidates(work, a.db)
     checks, status = s["checks"], s["status"]
     if status == "passed":
         print(f"All {len(checks)} checks passed." + ("" if s["data_kind"] == "SYNTHETIC" else " They look for known problems, and cannot show that a result is right."))
@@ -136,6 +138,23 @@ def workflow(a) -> int:
     if not checks:
         print("NO CHECK RAN, so the results are not checked.")
     return {"passed": 0, "failed": 2, "incomplete": 3}[status]
+
+
+def _candidates(work: Path, db: str | None, everything: bool = False) -> int:
+    """Put the finds of a run in the candidate database, and say what happened. Returns how many there were."""
+    from achird_radio.workflows import candidates as C
+
+    done, db = C.register(work, db, everything)
+    if done:
+        print(f"{len(done)} candidates in {db}, {sum(new for _, new in done)} of them new. To see them: achird candidates --db {db} list")
+    return len(done)
+
+
+def candidates(a) -> int:
+    for w in a.workdir:
+        if not _candidates(Path(w), a.db, everything=a.all):
+            print(f"{w}: no candidates. Only the workflow transient_timedomain searches for them. To add rows of another table: achird candidates add TABLE --where CONDITION --reason TEXT")
+    return 0
 
 
 def image(a) -> int:
@@ -188,14 +207,23 @@ def container(a) -> int:
     """Run any other ``achird-radio`` command in the container. It sees the current folder and every file or folder given with a full path."""
     import subprocess
 
-    from achird_radio.core.external import ToolRunner
+    from achird_radio.core.external import ToolRunner, container_path
 
     r = ToolRunner.from_environment()
     if r.backend == "native":
-        raise AchirdError("Set ACHIRD_RADIO_CONTAINER first, for example to docker:achird-radio:0.1.0. The README explains how to build that image.")
+        raise AchirdError(f"Set ACHIRD_RADIO_CONTAINER first, for example to docker:achird-radio:{__version__}. The README explains how to build that image.")
     if not a.args:
-        raise AchirdError("Give the command to run, for example: achird-radio container workflow run lofar_lta_continuum")
+        raise AchirdError("Give the command to run, for example: achird radio container workflow run lofar_lta_continuum")
     mounts = [p for p in map(Path, a.args) if p.is_absolute() and p.exists()]
+    given = [*(y for x, y in zip(a.args, a.args[1:]) if x == "--db"), *(x[5:] for x in a.args if x.startswith("--db="))]
+    if a.args[0] in ("workflow", "candidates"):  # these write to the shared candidate database, which lies in another folder
+        from achird.candidates import default_db
+
+        db = Path(default_db()).resolve()
+        db.parent.mkdir(parents=True, exist_ok=True)
+        r.env = {**r.env, "ACHIRD_DB": container_path(str(db)) if os.name == "nt" else str(db)}
+        given.append(str(db))
+    mounts += [p.parent for p in map(Path, given) if p.is_absolute() and p.parent.is_dir()]
     args = [x.replace("\\", "/") for x in a.args] if os.name == "nt" else a.args
     cmd = r.wrap(["achird-radio", *args], Path.cwd(), mounts, network=True)
     if r.backend == "docker":  # names only, so that no token appears in the list of running programs
@@ -212,7 +240,7 @@ def doctor(a) -> int:
     from achird_radio.core.provenance import versions
 
     v = versions()
-    print(f"achird-radio {__version__}, Python {v.get('python', sys.version.split()[0])}, {os.cpu_count()} processors")
+    print(f"Achird Radio {__version__}, Python {v.get('python', sys.version.split()[0])}, {os.cpu_count()} processors")
     try:
         from achird_radio import _kernels  # noqa: F401
 
@@ -227,7 +255,7 @@ def doctor(a) -> int:
 
     for mod, why in (("casacore", "Measurement Sets (extra: ms)"), ("spectral_cube", "large cubes (extra: cubes)"), ("bdsf", "PyBDSF (extra: finding)"), ("emcee", "Bayesian fits (extra: stats)"), ("sklearn", "machine learning (extra: stats)"), ("snakemake", "workflows (extra: workflows)"), ("casatools", "tclean fallback (extra: casa)"), ("mpi4py", "MPI (extra: mpi)"), ("cupy", "GPU arrays")):
         found = find_spec(mod) is not None
-        print(f"{'ok' if found else 'missing':8s} {mod}: {why}" + ("; not available for this system, use achird-radio container" if not found and container_only(mod) else ""))
+        print(f"{'ok' if found else 'missing':8s} {mod}: {why}" + ("; not available for this system, use achird radio container" if not found and container_only(mod) else ""))
     r = ToolRunner.from_environment()
     print(f"External tools: {r.backend}{' ' + r.image if r.image else ''}")
     for prog, why in (("wsclean", "imaging"), ("aoflagger", "flagging"), ("DP3", "LOFAR calibration")):
@@ -243,8 +271,8 @@ def bench(a) -> int:
     return 0
 
 
-def parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="achird-radio", description="Tools for public radio-telescope data.")
+def parser(prog: str = "achird-radio") -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog=prog, description="Tools for public radio-telescope data.")
     p.add_argument("--version", action="version", version=f"achird-radio {__version__}")
     p.add_argument("--debug", action="store_true", help="show the full error trace")
     sub = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
@@ -269,7 +297,9 @@ def parser() -> argparse.ArgumentParser:
     add("stage", stage, "Ask the LOFAR archive to copy files from tape to disk. Needs a StageIT token.", o("file", help="text file with one SURL per line"), o("--wait", action="store_true"))
     add("fetch", fetch, "Download staged LOFAR files.", o("file", help="webdav list from StageIT"), o("--macaroon", required=True, help="file with the access token"), o("-d", "--dest", default="data"), o("--parallel", type=int, default=4))
     add("workflow", workflow, "List, show, prepare or run a workflow.", o("action", choices=("list", "show", "init", "run")), o("name", nargs="?"), o("-w", "--workdir", help="by default runs/NAME"), o("-c", "--config", help="YAML file"),
-        o("-s", "--set", action="append", metavar="KEY=VALUE", help="for example -s mode=live"), o("-j", "--cores", type=int), o("-n", "--dry-run", action="store_true"), o("--snakemake", nargs=argparse.REMAINDER, help="everything after this goes to Snakemake"))
+        o("-s", "--set", action="append", metavar="KEY=VALUE", help="for example -s mode=live"), o("-j", "--cores", type=int), o("-n", "--dry-run", action="store_true"),
+        o("--db", help="candidate database for what the run finds; by default the one that all ACHIRD tools share, and for simulated data one in the folder of the run"), o("--no-db", action="store_true", help="do not put candidates in a database"), o("--snakemake", nargs=argparse.REMAINDER, help="everything after this goes to Snakemake"))
+    add("candidates", candidates, "Put the finds of finished workflow runs in ACHIRD's candidate database.", o("workdir", nargs="+", help="folder of a run"), o("--db", help="by default the one that all ACHIRD tools share, and for simulated data one in the folder of the run"), o("--all", action="store_true", help="also when there are suspiciously many"))
     add("image", image, "Image a Measurement Set.", o("ms"), o("out"), o("--npix", type=int, default=1024), o("--cell", type=float, default=6.0, help="arcsec"), o("--niter", type=int, default=0), o("--robust", type=float, default=0.0), o("--column", default="DATA"),
         o("--engine", choices=("builtin", "wsclean"), default="builtin", help="the built-in imager is for quick looks"))
     add("find", find, "Make a source catalogue from an image.", o("image"), o("out"), o("--engine", choices=("builtin", "pybdsf"), help="by default PyBDSF, or the built-in finder where PyBDSF is not installed"), o("--peak", type=float, default=5.0, help="sigma"), o("--island", type=float, default=3.0, help="sigma"))
@@ -280,11 +310,11 @@ def parser() -> argparse.ArgumentParser:
     return p
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None, prog: str = "achird-radio") -> int:
     for s in (sys.stdout, sys.stderr):  # the default encoding on Windows lacks characters such as σ; print ? instead of stopping
         if hasattr(s, "reconfigure"):
             s.reconfigure(errors="replace")
-    a = parser().parse_args(argv)
+    a = parser(prog).parse_args(argv)
     try:
         return a.run(a)
     except BrokenPipeError:  # the output goes to a program that stopped reading, such as head
@@ -293,7 +323,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (AchirdError, FileNotFoundError) as exc:
         if a.debug:
             raise
-        print(f"achird-radio: {exc}", file=sys.stderr)
+        print(f"{prog}: {exc}", file=sys.stderr)
         return 1
 
 

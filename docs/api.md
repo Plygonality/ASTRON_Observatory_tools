@@ -66,14 +66,18 @@ mom = cube_moments(achird.open_dataset("cube.fits"))           # moment0/1/2, ve
 
 ## Candidates
 ```python
-from achird.candidates import CandidateStore, record_inspection, record_crossmatch
-store = CandidateStore("candidates.db")
+from achird.candidates import CandidateStore, Find, default_db, from_table, record_crossmatch, record_inspection
+store = CandidateStore(default_db())     # the database that all ACHIRD tools share; or any file name
 ids = store.add_from_analysis(res)
 eid = record_inspection(store, ids[0], inspections[0])
 store.add_evidence(ids[0], "manual_review", "Looked at cutout: stellar", {"by": "me"}, actor="Your Name")
 store.transition(ids[0], "VALIDATED", "reviewed", actor="Your Name", evidence_ids=[eid])
 store.classify(ids[0], "KNOWN_ASTRONOMICAL_OBJECT", "Gaia match", actor="Your Name", evidence_ids=[...])
 store.list(status="VALIDATED"); store.history(ids[0]); store.export("cands.ecsv")
+
+# finds of another tool or script
+store.add(from_table("alpha.ecsv", "Very steep spectrum", "alpha < -1.3", observatory="LOFAR"), "my script", "run 1")
+store.add([Find(key="pulse:9.0", reason="Short pulse", data_kind="UNVERIFIED", source_file="beam.fil", source_sha256=sha, snr=12.0)], "my script", "run 1")
 ```
 
 ## Acquisition (network)

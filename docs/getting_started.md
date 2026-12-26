@@ -25,7 +25,7 @@ Next: run on your own file.
 
 ```bash
 achird validate my_image_cal.fits
-achird discover my_image_cal.fits --out runs/first --db my_candidates.db
+achird discover my_image_cal.fits --out runs/first
 ```
 
 Then follow [click-by-click guide parts D–G](click_by_click_guide.md#d-running-the-first-analysis).

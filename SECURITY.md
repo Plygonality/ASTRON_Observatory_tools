@@ -29,7 +29,7 @@ security problems.
 * **SQL**: the candidate database uses parameterised queries only. TAP
   queries are built from validated numbers and alphanumeric identifiers.
 
-## Transient Hunter (optional component)
+## Achird Transient Hunter
 
 `achird.transient_hunter` has its own network code, so the download rules above
 (host allowlist, checksums, read-only storage) do not apply to it. It fetches

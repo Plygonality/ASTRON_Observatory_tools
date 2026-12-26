@@ -6,8 +6,8 @@ are reviewed for correctness **and** scientific integrity.
 ## Set up
 
 ```bash
-git clone https://github.com/Plygonality/ASTRON_Observatory_tools.git
-cd ASTRON_Observatory_tools
+git clone https://github.com/Plygonality/ACHIRD_Skywatch.git
+cd ACHIRD_Skywatch
 python -m venv .venv
 ```
 
@@ -20,7 +20,7 @@ python -m pytest
 ruff check src tests
 ```
 
-The radio toolbox in `toolbox/` is a second package with its own tests:
+Achird Radio in `toolbox/` is a second package with its own tests. It has the same version number as ACHIRD:
 
 ```bash
 python -m pip install -e . -e "./toolbox[all,dev]"
@@ -54,8 +54,8 @@ The rules below hold for both packages.
 Short imperative summary line, then what and why. Mention AI assistance if
 code was generated with an AI tool.
 
-## Releasing the toolbox
+## Releasing
 
-Change the version of the toolbox (a test lists all the places), `toolbox/CHANGELOG.md` and `toolbox/RELEASE_NOTES.md` in one pull request. Merging it into `main` publishes the release: `.github/workflows/release.yml` builds and tests the Windows packages, creates the tag `toolbox-vX.Y.Z` and attaches the files. The pull request runs the same steps, except for publishing.
+ACHIRD, Achird Radio and Achird Transient Hunter have one version number and one release. Change the number (`tests/test_version.py` checks all the places), `CHANGELOG.md` and `RELEASE_NOTES.md` in one pull request, and run `uv lock` in `toolbox/`. Merging it into `main` publishes the release: `.github/workflows/release.yml` builds and tests the Windows packages, creates the tag `vX.Y.Z` and attaches the files. The pull request runs the same steps, except for publishing.
 
-To publish a version again under the same number, merge the change first. Then open *Actions*, *Release toolbox*, *Run workflow*, and tick *replace*. The old files are gone after that, so say in `toolbox/RELEASE_NOTES.md` what changed.
+To publish a version again under the same number, merge the change first. Then open *Actions*, *Release*, *Run workflow*, and tick *replace*. The old files are gone after that, so say in `RELEASE_NOTES.md` what changed.

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "achird"
-version = "0.2.0"
+version = "0.1.1"  # of ACHIRD and all its sub tools: toolbox/pyproject.toml has the same number
 description = "ACHIRD — Archive Candidate Hunting, Inspection, Ranking and Detection: an extensible, multi-observatory astronomical discovery and research framework for analysing, validating and investigating astronomical observations."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -40,7 +40,7 @@ jwst = ["stdatamodels>=2.0"]
 align = ["reproject>=0.13"]
 transient-hunter = ["astroquery>=0.4.12", "pyarrow>=14", "requests>=2.31"]
 transient-hunter-images = ["achird[transient-hunter,roman]", "lz4", "s3fs"]  # before/after cutouts
-all = ["achird[archives,roman,align]"]
+all = ["achird[archives,align,transient-hunter-images]"]  # everything except jwst
 dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
 
 [project.scripts]

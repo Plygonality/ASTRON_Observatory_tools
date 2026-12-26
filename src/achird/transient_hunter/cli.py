@@ -25,8 +25,8 @@ def lock(home):
         return None
 
 
-def main(argv=None):
-    p = argparse.ArgumentParser(prog="hunter")
+def main(argv=None, prog="hunter"):
+    p = argparse.ArgumentParser(prog=prog, description="Achird Transient Hunter: watch Roman's public source catalogues for anything that appears, vanishes or changes.")
     p.add_argument("--home", default=os.environ.get("HUNTER_HOME", str(Path.home() / "transient-hunter-data")))
     p.add_argument("cmd", choices=["init", "doctor", "run", "open", "test-push"])
     a = p.parse_args(argv)

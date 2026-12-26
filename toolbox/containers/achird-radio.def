@@ -3,9 +3,9 @@ From: ubuntu:26.04
 Stage: build
 
 # The same image as the Dockerfile, for Apptainer/Singularity on computing clusters. Build from the repository root:
-#   apptainer build achird-radio_0.1.0.sif toolbox/containers/achird-radio.def
+#   apptainer build achird-radio_0.1.1.sif toolbox/containers/achird-radio.def
 # With the Docker image at hand, this gives the same result faster:
-#   apptainer build achird-radio_0.1.0.sif docker-daemon://achird-radio:0.1.0
+#   apptainer build achird-radio_0.1.1.sif docker-daemon://achird-radio:0.1.1
 # Behind a proxy that signs TLS connections with its own certificate, put ca-bundle.crt in a folder and add  --bind FOLDER:/mnt
 
 %files
@@ -40,7 +40,7 @@ Stage: final
 
 %labels
     org.opencontainers.image.title Achird Radio
-    org.opencontainers.image.version 0.1.0
+    org.opencontainers.image.version 0.1.1
     org.opencontainers.image.licenses MIT
 
 %post
@@ -53,7 +53,7 @@ Stage: final
     export PATH=/opt/achird-radio/bin:$PATH MPLBACKEND=Agg OPENBLAS_NUM_THREADS=1 LC_ALL=C.UTF-8
 
 %test
-    /opt/achird-radio/bin/achird-radio doctor
+    /opt/achird-radio/bin/achird radio doctor
     wsclean --version
 
 %runscript

@@ -50,10 +50,13 @@ jobs:
       - name: CLI smoke test
         run: |
           hunter --help
+          achird hunter --help
           achird doctor -q
           achird observatories -q
           achird generate-demo demo_data -q
           achird analyze demo_data/synthetic_field_epoch1.fits --out run1 -q
+          achird discover demo_data/synthetic_field_epoch1.fits --out run2 -q
+          achird candidates --db run2/achird_candidates.db list
 
   roman:
     name: test (Roman datamodels)

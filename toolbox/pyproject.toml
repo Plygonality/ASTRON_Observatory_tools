@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "achird-radio"
-version = "0.1.0"
+version = "0.1.1"  # the version of ACHIRD as a whole
 description = "Reusable tools and reproducible workflows for public LOFAR, Apertif/WSRT and other radio-telescope data, with NASA/ESA multi-wavelength archives."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,7 +23,7 @@ classifiers = [
 # achird is the sibling package at the repository root. It is not on PyPI:
 # install both together with  pip install -e . -e ./toolbox  from the repository root.
 dependencies = [
-  "achird>=0.2.0",
+  "achird==0.1.1",
   "numpy>=1.26",
   "scipy>=1.11",
   "pandas>=2.1",

@@ -32,7 +32,7 @@ def draft(cid, bands, cfg, checks):
           "Preliminary calibration. Unclassified candidate.", "", "ALL PHOTOMETRY (MJD, filter, AB mag, error or limit, exposure)"]
     for f, b in sorted(bands.items()):
         L += [f'{p["mjd"]:.5f}  {f}  ' + (f'{p["mag"]:.3f}  {p["err"]:.3f}' if p["mag"] is not None else f'>{p["limit"]:.2f}  limit') + f'  {p["name"]}' for p in b["lc"]]
-    return "\n".join(L + ["", "CHECKS"] + [f"{k}: {v}" for k, v in checks.items()])
+    return "\n".join(L + ["", "CHECKS"] + [f"{k}: {v}" for k, v in checks.items() if k[0] != "_"])
 
 
 def curve(bands):
@@ -82,7 +82,7 @@ def build(store, cfg, home):
                  + (f', extended source {c["host_arcsec"]} arcsec away' if c["host_arcsec"] is not None else "") + "</p>" + curve(B))
         if r["cutout"]:
             o.append(f'<img src="cutouts/{e(r["cutout"])}" alt="Bright and faint epoch cutouts">')
-        o.append("<ul>" + "".join(f"<li>{e(k)}: {e(str(v))}</li>" for k, v in ck.items()) + "".join(f"<li>Caution: {e(f)}</li>" for f in flags) + "</ul>"
+        o.append("<ul>" + "".join(f"<li>{e(k)}: {e(str(v))}</li>" for k, v in ck.items() if k[0] != "_") + "".join(f"<li>Caution: {e(f)}</li>" for f in flags) + "</ul>"
                  f'<p><a href="{e(tns_link(c))}">Live TNS check</a> (do this right before submitting)</p><details><summary>TNS report draft</summary><pre>{e(txt)}</pre></details></article>')
     tmp = home / "dashboard.tmp"
     tmp.write_text("\n".join(o), "utf-8")

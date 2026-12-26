@@ -28,7 +28,7 @@ synthetic demo data; your times, paths and IDs will differ.
 
 ### A1. Open the repository page
 1. **Do:** open a web browser and go to
-   `https://github.com/Plygonality/ASTRON_Observatory_tools`.
+   `https://github.com/Plygonality/ACHIRD_Skywatch`.
 2. **You should see:** a list of folders (`src`, `docs`, `tests`, …) and below it this README.
 3. **Error:** "404 — page not found" means the address is mistyped or the repository is not public yet. Check the address; if it is right, ask the owner for access.
 
@@ -48,7 +48,7 @@ ends in `-main` (or the branch name). Rename it to `ACHIRD` to keep commands sho
 **Clone (recommended):** install Git first (B2), then in PowerShell:
 ```powershell
 cd $HOME\Documents
-git clone https://github.com/Plygonality/ASTRON_Observatory_tools.git ACHIRD
+git clone https://github.com/Plygonality/ACHIRD_Skywatch.git ACHIRD
 ```
 *What it does:* copies the whole repository into `Documents\ACHIRD`.
 *You should see:* `Cloning into 'ACHIRD'...` then `Resolving deltas: 100% ... done.`
@@ -65,6 +65,7 @@ macOS/Linux: `cd ~/Documents`.)
 | Your virtual environment (B5) | `Documents\ACHIRD\.venv\` |
 | Downloaded observations (suggested) | `Documents\ACHIRD\data\raw\` — kept read-only |
 | Analysis results (suggested) | `Documents\ACHIRD\runs\` |
+| Your list of candidates, shared by all ACHIRD tools | `C:\Users\<you>\.achird\candidates.db` (change with `ACHIRD_DB`) |
 | Catalogue query cache | `C:\Users\<you>\.achird\cache\` (change with `ACHIRD_CACHE_DIR`) |
 
 `data/` and `runs/` are listed in `.gitignore`, so your data is never uploaded by Git.
@@ -137,8 +138,11 @@ python -m pip install -e ".[archives]"
 *What it does:* installs ACHIRD and its scientific libraries (a few minutes, ~500 MB).
 `-e` means changes to the source take effect without reinstalling;
 `[archives]` adds the archive-search and catalogue tools.
-Add `,roman` (`".[archives,roman]"`) if you will read Roman ASDF files.
-*You should see:* a long list ending in `Successfully installed ... achird-0.2.0 ...`.
+Add `,roman` (`".[archives,roman]"`) if you will read Roman ASDF files, or use
+`".[all]"` for everything, including `achird hunter`. For radio data
+(`achird radio`), run `powershell -ExecutionPolicy Bypass -File install_windows.ps1`
+instead; [its README](../toolbox/README.md#windows) explains what that needs.
+*You should see:* a long list ending in `Successfully installed ... achird-0.1.1 ...`.
 *Errors:*
 * `ERROR: Package 'achird' requires a different Python` → Python older than 3.11 inside the venv: delete `.venv`, recreate it with `py -3.12 -m venv .venv`.
 * `Microsoft Visual C++ 14.0 is required` → a package has no prebuilt wheel for your Python; use Python 3.12 (wheels exist for all dependencies).
@@ -242,6 +246,9 @@ achird discover data\demo\synthetic_field_epoch1.fits --out runs\epoch1 --db my_
 ```
 *What it does:* detects and measures sources, ranks unusual ones, inspects
 each candidate for artefact evidence, and registers the candidates in `my_candidates.db`.
+Without `--db`, candidates go in the list that all ACHIRD tools share. Candidates in
+simulated data like this go in a database in the output folder instead. This guide
+uses its own file, so you can throw it away afterwards.
 (Use `achird analyze` for the same thing without the database; add `--inject`
 to also measure completeness, or `--crossmatch` to query catalogues online.)
 

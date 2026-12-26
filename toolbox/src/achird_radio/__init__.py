@@ -1,4 +1,4 @@
-"""Achird Radio (``achird-radio``).
+"""Achird Radio, a sub tool of ACHIRD (``achird radio``).
 
 Tools for public radio-interferometer data, first of all from ASTRON's LOFAR and Apertif/WSRT, and for
 joint analysis with NASA, ESA and other multi-wavelength archives.
@@ -14,5 +14,5 @@ This project is not affiliated with or endorsed by ASTRON, the Netherlands Insti
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 __all__ = ["__version__"]

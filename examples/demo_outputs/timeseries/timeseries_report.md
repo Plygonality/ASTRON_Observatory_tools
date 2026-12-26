@@ -102,4 +102,4 @@
 Periodicity, dips and brightenings are light-curve features. They require vetting (pixel-level centroid tests, contamination, systematics) before any astrophysical claim.
 
 ---
-ACHIRD 0.2.0. ACHIRD is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.
+ACHIRD 0.1.1. ACHIRD is developed by Emil van Dam with AI-assisted software development. Generated reports are computational results, not peer-reviewed findings.

@@ -1,13 +1,13 @@
 # Architecture
 
-## Two packages in one repository
+## A sub tool in a package of its own
 
 | Package | Folder | Import name | Purpose |
 |---|---|---|---|
-| `achird` | repository root | `achird` | Calibrated images and light curves from many observatories, candidate ranking and review |
-| `achird-radio` | `toolbox/` | `achird_radio` | Radio interferometry and public archives |
+| `achird` | repository root | `achird` | The main tool: calibrated images and light curves from many observatories, the list of candidates, and Achird Transient Hunter |
+| `achird-radio` | `toolbox/` | `achird_radio` | Achird Radio: radio interferometry and public archives |
 
-The toolbox uses the download, TAP and provenance code of `achird`. The root package does not depend on the toolbox and stays pure Python, so it installs without a compiler.
+`achird radio` starts this package. It uses the download, TAP and provenance code of `achird`, and puts its finds in the same candidate database (`workflows/candidates.py`). It is a separate package because part of it is C++: `achird` stays pure Python and installs without a compiler. Both always have the same version number. ACHIRD's [architecture page](../../docs/architecture.md#10-sub-tools-and-the-shared-candidate-database) describes how sub tools and the database work.
 
 ## Layers
 
@@ -52,7 +52,7 @@ Conventions that differ between programs are fixed once:
 
 ## External programs
 
-`core/external.py` runs programs directly, or in a container when `ACHIRD_RADIO_CONTAINER` is set (`docker:IMAGE` or `apptainer:FILE.sif`). It keeps the log and version of each run. Set `ACHIRD_RADIO_CONTAINER_MOUNTS` to a list of extra folders that the container must see, separated by colons, or by semicolons on Windows. `achird-radio container COMMAND` runs a whole `achird-radio` command in the container. On Windows, `C:\data` appears there as `/c/data`.
+`core/external.py` runs programs directly, or in a container when `ACHIRD_RADIO_CONTAINER` is set (`docker:IMAGE` or `apptainer:FILE.sif`). It keeps the log and version of each run. Set `ACHIRD_RADIO_CONTAINER_MOUNTS` to a list of extra folders that the container must see, separated by colons, or by semicolons on Windows. `achird radio container COMMAND` runs a whole `achird-radio` command in the container. On Windows, `C:\data` appears there as `/c/data`.
 
 ## Why C++
 

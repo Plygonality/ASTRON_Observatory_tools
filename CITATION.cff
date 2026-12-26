@@ -10,8 +10,8 @@ authors:
   - family-names: van Dam
     given-names: Emil
     alias: Plygonality
-version: 0.2.0
-date-released: 2026-12-23
+version: 0.1.1
+date-released: 2026-12-26
 license: MIT
 repository-code: "https://github.com/Plygonality/ASTRON_Observatory_tools"
 keywords:

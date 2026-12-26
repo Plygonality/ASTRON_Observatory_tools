@@ -224,7 +224,8 @@ def write_candidate_catalogue_report(store, out: Path) -> dict[str, Path]:
         d.h("By scientific class")
         d.table(df["scientific_class"].value_counts().rename_axis("scientific_class").reset_index())
         d.h("Candidates")
-        d.table(df[["candidate_id", "designation", "status", "scientific_class", "data_kind", "observatory", "anomaly_rank", "snr"]], max_rows=300)
+        d.table(df[["candidate_id", "designation", "status", "scientific_class", "data_kind", "observatory", "anomaly_rank", "snr",
+                    "selection_reason"]], max_rows=300)
     d.p("Rejected candidates are kept with their reasons; statuses are workflow states, not discoveries.")
     paths.update({f"report_{k}": v for k, v in d.write(out, "candidate_catalogue").items()})
     return paths

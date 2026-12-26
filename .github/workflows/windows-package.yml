@@ -1,4 +1,4 @@
-# Ready-made packages of the toolbox, so that Windows users need no compiler. Each one is installed in the two ways that the documentation gives, in a folder with a space in its name.
+# Ready-made packages of Achird Radio, so that Windows users need no compiler. Each one is installed in the two ways that the documentation gives, in a folder with a space in its name.
 name: Windows package
 
 on:
@@ -38,11 +38,19 @@ jobs:
           git clone --quiet . "$Copy"
           Copy-Item -Recurse toolbox\dist "$Copy\toolbox\dist"
           cd $Copy
-          powershell -ExecutionPolicy Bypass -File toolbox\install_windows.ps1 -Python "$env:PYTHON_EXE"
+          powershell -ExecutionPolicy Bypass -File install_windows.ps1 -Python "$env:PYTHON_EXE"
           if ($LASTEXITCODE) { exit 1 }
-          & ".venv\Scripts\achird-radio.exe" workflow run lotss_catalogue -w "runs\first run"
+          & ".venv\Scripts\achird.exe" radio workflow run lotss_catalogue -w "runs\first run"
           if ($LASTEXITCODE) { exit 1 }
           Get-Content "runs\first run\report.md" -Encoding UTF8
+          # Finds of the sub tools have to arrive in the candidate database
+          & ".venv\Scripts\achird.exe" radio workflow run transient_timedomain -w "runs\second run" --db "runs\candidates.db"
+          if ($LASTEXITCODE) { exit 1 }
+          $List = & ".venv\Scripts\achird.exe" -q candidates --db "runs\candidates.db" list
+          $List
+          if (@($List | Select-String "AC-").Count -lt 3) { throw "The candidates of the workflow are not in the database." }
+          & ".venv\Scripts\achird.exe" hunter --home "runs\hunter" init
+          if ($LASTEXITCODE) { exit 1 }
       - name: Install from the two package files, as in the release notes
         shell: powershell
         run: |
@@ -52,10 +60,13 @@ jobs:
           cd $Folder
           $Core = (Get-ChildItem achird-*.whl).Name
           $Toolbox = (Get-ChildItem achird_radio-*.whl).Name
-          python -m venv achird-radio-env
-          achird-radio-env\Scripts\python.exe -m pip install --quiet ".\$Core" ".\${Toolbox}[all]"
+          python -m venv achird-env
+          achird-env\Scripts\python.exe -m pip install --quiet ".\${Core}[all]" ".\${Toolbox}[all]"
           if ($LASTEXITCODE) { exit 1 }
-          achird-radio-env\Scripts\achird-radio.exe workflow run lotss_catalogue -w first
+          $Status = (achird-env\Scripts\achird.exe -q doctor | Out-String | ConvertFrom-Json).sub_tools
+          $Status
+          if ($Status.radio -ne "ready" -or $Status.hunter -ne "ready") { throw "A sub tool is not ready." }
+          achird-env\Scripts\achird.exe radio workflow run lotss_catalogue -w first
           if ($LASTEXITCODE) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:

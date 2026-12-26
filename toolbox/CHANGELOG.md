@@ -1,6 +1,6 @@
 # Changelog
 
-Versions follow [Semantic Versioning](https://semver.org/). The toolbox has its own version number, separate from the `achird` package in the repository root.
+From version 0.1.1 on, Achird Radio has the same version number as ACHIRD, and its changes are in the [changelog of ACHIRD](../CHANGELOG.md). This page keeps the history before that.
 
 ## [0.1.0] — 2026-12-25
 

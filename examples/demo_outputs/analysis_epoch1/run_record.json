@@ -189,7 +189,7 @@
   },
   "disclaimer": "ACHIRD outputs are preliminary computational results. An anomaly score is a ranking, not a probability of discovery. A missing catalogue counterpart is not proof of novelty. No candidate in this report is a confirmed discovery unless its classification says CONFIRMED_DISCOVERY and cites independent verification.",
   "dq_policy_applied": "DEFAULT[ACHIRD_SYNTHETIC_DQ: exclude ['DO_NOT_USE'] + unnamed bits]",
-  "elapsed_s": 0.523,
+  "elapsed_s": 0.548,
   "n_candidates": 7,
   "n_masked_pixels": 512,
   "n_sources": 396,
@@ -232,7 +232,7 @@
       "filename": "synthetic_field_epoch1.fits",
       "nbytes": 3205440,
       "notes": [],
-      "opened_utc": "2026-12-25T23:02:39Z",
+      "opened_utc": "2026-12-26T00:02:03Z",
       "path": "<demo_output>/data/synthetic_field_epoch1.fits",
       "reader": "astropy.io.fits",
       "sha256": "c99e2b65caacc9885965205069afc996f2055bc117e10063bac0b7ecf318bb67",
@@ -269,9 +269,9 @@
   },
   "schema": "achird.run_record/1",
   "software": {
-    "achird_git_revision": "c2ffe3274de6fc3a7f8ba88179bcf20b6e4d5a4c",
+    "achird_git_revision": "a74ef72d16b7c1798c2936d47262a7692bb87087",
     "packages": {
-      "achird": "0.2.0",
+      "achird": "0.1.1",
       "asdf": "6.0.0",
       "astropy": "8.0.3",
       "astroquery": "0.4.12",
@@ -281,11 +281,12 @@
       "pandas": "3.1.2",
       "photutils": "3.2.0",
       "reproject": "0.21.0",
+      "roman_datamodels": "1.2.0",
       "scikit-learn": "1.10.0",
       "scipy": "1.18.1"
     },
     "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
     "python": "3.12.3"
   },
-  "utc": "2026-12-25T23:02:40Z"
+  "utc": "2026-12-26T00:02:03Z"
 }

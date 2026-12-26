@@ -25,7 +25,7 @@ supported-markers = [
 
 [[package]]
 name = "achird"
-version = "0.2.0"
+version = "0.1.1"
 source = { editable = "../" }
 dependencies = [
     { name = "astropy" },
@@ -44,7 +44,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "achird", extras = ["archives", "roman", "align"], marker = "extra == 'all'" },
+    { name = "achird", extras = ["archives", "align", "transient-hunter-images"], marker = "extra == 'all'" },
     { name = "achird", extras = ["transient-hunter", "roman"], marker = "extra == 'transient-hunter-images'" },
     { name = "asdf", marker = "extra == 'roman'", specifier = ">=3" },
     { name = "astropy", specifier = ">=6.0" },
@@ -76,7 +76,7 @@ provides-extras = ["archives", "roman", "jwst", "align", "transient-hunter", "tr
 
 [[package]]
 name = "achird-radio"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "." }
 dependencies = [
     { name = "achird" },

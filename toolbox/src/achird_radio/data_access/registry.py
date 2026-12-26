@@ -7,7 +7,7 @@
 * ``client``: taken from the released astroquery client;
 * ``unconfirmed``: entered from general knowledge and not confirmed anywhere yet.
 
-``achird-radio archives --check`` contacts the services and reports what answers now.
+``achird radio archives --check`` contacts the services and reports what answers now.
 """
 
 from __future__ import annotations

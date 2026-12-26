@@ -17,11 +17,14 @@ ruff check src tests examples
 | `test_validation.py` | matching, binomial intervals, injection-recovery, inspection of planted artefacts |
 | `test_crossmatch.py` | matching statuses, proper motion, coverage, failures — with a mock fetcher |
 | `test_science_modules.py` | epochs, bands, light curves, spectra, cubes |
-| `test_candidates.py` | IDs, no-delete, transitions, reviewer independence, classification guards |
+| `test_candidates.py` | IDs, no-delete, transitions, reviewer independence, classification guards, finds of other tools, the shared database |
 | `test_acquisition.py` | downloader with a fake HTTP session: resume, checksum, HTML rejection, hosts, redirects, token redaction |
-| `test_cli_reports.py` | every CLI command; reports; full demo (`slow`) |
-| `test_transient_hunter.py` | the full Transient Hunter cycle on synthetic catalogues; no TNS submission; isolation from the core (skipped without the `transient-hunter` extra) |
+| `test_cli_reports.py` | every CLI command; how sub tools are started; reports; full demo (`slow`) |
+| `test_version.py` | one version number in all packages, containers and release notes |
+| `test_transient_hunter.py` | the full Achird Transient Hunter cycle on synthetic catalogues; its candidates in the shared database; no TNS submission; isolation from the core (skipped without the `transient-hunter` extra) |
 | `test_example_adapter.py` | the documented example adapter |
+
+Achird Radio has its own tests in `toolbox/tests` (`.github/workflows/toolbox.yml`).
 
 Principles: tests never use the network (archive access is mocked); synthetic
 scenes have known truth; random seeds are fixed. CI runs Linux (3.11–3.13),

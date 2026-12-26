@@ -6,6 +6,11 @@
 | [Installation](installation.md) · [Getting started](getting_started.md) | short versions for experienced users |
 | [Understanding the astronomy](understanding_astronomy.md) | RA/Dec, WCS, SNR, PSF, DQ, completeness … and what is measured vs inferred |
 
+| Sub tools | |
+|---|---|
+| [Achird Radio](../toolbox/README.md) (`achird radio`) | LOFAR, Apertif, VLA, ALMA and other radio data: install, workflows, guides, notebooks, validation |
+| [Achird Transient Hunter](../src/achird/transient_hunter/README.md) (`achird hunter`) | unattended search in Roman's public catalogues: setup, commands, limitations |
+
 | Reference | |
 |---|---|
 | [Supported observatories](observatories.md) | adapters, status, limitations, archives |
@@ -16,7 +21,6 @@
 | [Scientific methodology](scientific_methodology.md) | integrity principles, references |
 | [Python API](api.md) | functions and classes with examples |
 | [Adding an observatory](adding_an_observatory.md) | writing an adapter |
-| [Transient Hunter](../src/achird/transient_hunter/README.md) | optional unattended search in public Roman catalogues: setup, commands, limitations |
 | [Testing](testing.md) | how the software is tested |
 | [Troubleshooting](troubleshooting.md) · [FAQ](faq.md) · [Glossary](glossary.md) | |
 | [Repository audit](REPOSITORY_AUDIT.md) | the three predecessor projects |

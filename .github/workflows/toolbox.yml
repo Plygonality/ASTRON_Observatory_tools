@@ -1,11 +1,11 @@
-name: Toolbox
+name: Achird Radio
 
 on:
   push:
     branches: [main, "claude/**"]
-    paths: ["toolbox/**", "src/**", "pyproject.toml", ".github/workflows/toolbox.yml", ".github/workflows/windows-package.yml"]
+    paths: ["toolbox/**", "src/**", "pyproject.toml", "install_windows.ps1", ".github/workflows/toolbox.yml", ".github/workflows/windows-package.yml"]
   pull_request:
-    paths: ["toolbox/**", "src/**", "pyproject.toml", ".github/workflows/toolbox.yml", ".github/workflows/windows-package.yml"]
+    paths: ["toolbox/**", "src/**", "pyproject.toml", "install_windows.ps1", ".github/workflows/toolbox.yml", ".github/workflows/windows-package.yml"]
   workflow_dispatch:
 
 permissions:
@@ -58,7 +58,7 @@ jobs:
       - run: pip install "uv==$UV_VERSION"
       - name: Install the locked versions
         run: uv sync --locked --extra all --extra dev
-      - run: uv run --no-sync achird-radio doctor
+      - run: uv run --no-sync achird radio doctor
       - name: Tests, including every workflow in synthetic mode (offline)
         run: uv run --no-sync pytest -n auto
       # Notebook 3 needs Measurement Sets, which Windows does not have
@@ -96,7 +96,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/run" && chmod 777 "$RUNNER_TEMP/run"
           docker run --rm --network none -u 1234:1234 -v "$RUNNER_TEMP/run:/work" achird-radio:ci \
-            achird-radio workflow run lofar_lta_continuum -w /work/lofar -s imaging.engine=wsclean
+            achird radio workflow run lofar_lta_continuum -w /work/lofar -s imaging.engine=wsclean
       - run: pip install "uv==$UV_VERSION" && uv sync --locked --extra all --extra dev --python "$(which python)"
       - name: Comparisons with WSClean
         env:
@@ -110,5 +110,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: eWaterCycle/setup-apptainer@v2
       - name: Build and test the image
-        run: apptainer build --fakeroot achird-radio.sif toolbox/containers/achird-radio.def && apptainer exec achird-radio.sif achird-radio doctor
+        run: apptainer build --fakeroot achird-radio.sif toolbox/containers/achird-radio.def && apptainer exec achird-radio.sif achird radio doctor
         working-directory: .

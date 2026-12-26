@@ -74,22 +74,15 @@ def test_config_file_rejects_unknown_and_secret_keys(tmp_path):
 
 
 def test_old_name_of_the_software_still_works(tmp_path, monkeypatch):
-    """The command, the candidate database and the cache setting from before the software was renamed."""
+    """The command and the cache setting from before the software was renamed. For the candidate database, see test_candidates.py."""
     from importlib.metadata import distribution
 
-    from achird.candidates.store import _is_human
-    from achird.cli import _default_db
+    from achird.candidates.classification import is_human
     from achird.crossmatch.services import cache_dir
 
     commands = {e.name: e.value for e in distribution("achird").entry_points}
     assert commands["achird"] == commands["astron"] == "achird.cli:main"
-    monkeypatch.chdir(tmp_path)
-    assert _default_db() == "achird_candidates.db"
-    (tmp_path / "astron_candidates.db").touch()
-    assert _default_db() == "astron_candidates.db"
-    (tmp_path / "achird_candidates.db").touch()
-    assert _default_db() == "achird_candidates.db"
     monkeypatch.delenv("ACHIRD_CACHE_DIR", raising=False)
     monkeypatch.setenv("ASTRON_CACHE_DIR", str(tmp_path / "old"))
     assert cache_dir() == tmp_path / "old" / "catalogs"
-    assert not _is_human("astron") and not _is_human("achird") and _is_human("Emil")
+    assert not is_human("astron") and not is_human("achird") and is_human("Emil")

@@ -17,10 +17,25 @@ from achird.version import __version__
 logger = logging.getLogger("achird")
 
 
-def _default_db() -> str:
-    """The candidate database of the current folder. One made before the software was renamed is used as it is."""
-    new, old = "achird_candidates.db", "astron_candidates.db"
-    return old if Path(old).exists() and not Path(new).exists() else new
+# What `achird --help` shows, by purpose. Every command has to be in here once.
+GROUPS = (
+    ("Find and download data", ("search", "products", "download", "verify")),
+    ("Look at a file", ("inspect", "metadata", "validate", "observatories")),
+    ("Images", ("analyze", "discover", "inject", "inspect-candidate", "crossmatch", "compare")),
+    ("Light curves and spectra", ("timeseries", "spectrum")),
+    ("Candidates from every tool", ("candidates",)),
+    ("Try it and check it", ("demo", "generate-demo", "doctor")),
+)
+
+
+def _overview(about: dict[str, str]) -> str:
+    """The commands by purpose, for the end of the help text."""
+    from achird.tools import TOOLS
+
+    groups = [(title, {n: about[n] for n in names}) for title, names in GROUPS]
+    groups.insert(-2, ("Sub tools, with commands of their own", {n: f"{t.name}: {t.about}" for n, t in TOOLS.items()}))
+    lines = [line for title, rows in groups for line in (f"{title}:", *(f"  {n:<19}{text}" for n, text in rows.items()), "")]
+    return "\n".join([*lines, "achird COMMAND --help explains one command."])
 
 
 def _print(obj) -> None:
@@ -330,12 +345,26 @@ def cmd_verify(args):
 def cmd_candidates(args):
     from achird.candidates import CandidateStore
 
+    logging.getLogger("achird").info("Candidate database: %s", args.db)
     store = CandidateStore(args.db)
     sub = args.cand_cmd
     if sub == "list":
         df = store.list(status=args.status.split(",") if args.status else None)
-        cols = ["candidate_id", "designation", "status", "scientific_class", "data_kind", "observatory", "anomaly_rank", "snr"]
-        print(df[cols].to_string(index=False) if len(df) else "(no candidates)")
+        cols = ["candidate_id", "designation", "status", "scientific_class", "data_kind", "observatory", "anomaly_rank", "snr", "selection_reason"]
+        text = {"anomaly_rank": lambda v: f"{v:.2f}", "snr": lambda v: f"{v:.1f}"}
+        show = df[cols].apply(lambda c: c.map(lambda v: "-" if v is None or v != v else text.get(c.name, str)(v)))
+        print(show.to_string(index=False) if len(df) else "(no candidates)")
+    elif sub == "add":
+        from achird.candidates import from_table
+
+        finds = from_table(args.table, args.reason, args.where, ra=args.ra_col, dec=args.dec_col, snr=args.snr_col,
+                           observatory=args.observatory, instrument=args.instrument, filter=args.filter)
+        if len(finds) > args.max_rows and not args.yes:
+            print(f"{len(finds)} rows selected (> --max-rows {args.max_rows}). Candidates cannot be deleted. Select fewer rows "
+                  "with --where, or confirm with --yes.", file=sys.stderr)
+            return 2
+        done = store.add(finds, f"hand from {Path(args.table).name}", f"table:{finds[0].source_sha256}") if finds else []
+        print(f"{len(done)} rows selected, {sum(new for _, new in done)} new candidates in {args.db}")
     elif sub == "show":
         _print(store.get(args.id))
     elif sub == "history":
@@ -367,20 +396,24 @@ def cmd_candidates(args):
 
 # ---------------------------------------------------------------- parser
 def build_parser() -> argparse.ArgumentParser:
+    from achird.candidates.store import default_db
+
     # Global options are accepted before or after the command name.
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("-v", "--verbose", action="count", default=argparse.SUPPRESS, help="more log output (-v, -vv)")
     common.add_argument("-q", "--quiet", action="store_true", default=argparse.SUPPRESS, help="only warnings and errors")
     common.add_argument("--log-file", default=argparse.SUPPRESS, help="also write the log to this file")
-    p = argparse.ArgumentParser(prog="achird", parents=[common],
+    p = argparse.ArgumentParser(prog="achird", parents=[common], formatter_class=argparse.RawDescriptionHelpFormatter,
                                 description="ACHIRD - Archive Candidate Hunting, Inspection, Ranking and Detection")
     # No p.set_defaults() for these: the action objects are shared with every
     # subparser, so a default here would overwrite a flag given before the command.
     p.add_argument("--version", action="version", version=f"achird {__version__}")
-    sp = p.add_subparsers(dest="command", metavar="COMMAND")
+    sp = p.add_subparsers(dest="command", metavar="COMMAND", help="one of the commands below")
+    about = {}
 
     def add(name, func, help_):
-        s = sp.add_parser(name, help=help_, description=help_, parents=[common])
+        about[name] = help_
+        s = sp.add_parser(name, description=help_, parents=[common])
         s.set_defaults(func=func)
         return s
 
@@ -417,7 +450,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = add("discover", cmd_discover, "analyse + inspect + register candidates (+ optional cross-match / injection)")
     s.add_argument("file")
     s.add_argument("--out", required=True)
-    s.add_argument("--db", default=_default_db())
+    s.add_argument("--db", default="default", help="candidate database; by default the one that all ACHIRD tools share, "
+                   "and for simulated data one in the output folder")
     s.add_argument("--crossmatch", action="store_true", help="query catalogues (network)")
     s.add_argument("--catalogs", default="gaia_dr3,simbad")
     s.add_argument("--inject", action="store_true", help="also run injection-recovery")
@@ -496,7 +530,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("files", nargs="+")
 
     c = add("candidates", cmd_candidates, "manage the persistent candidate catalogue")
-    c.add_argument("--db", default=_default_db())
+    c.add_argument("--db", default=default_db(), help="by default the one that all ACHIRD tools share: %(default)s")
     cs = c.add_subparsers(dest="cand_cmd", required=True)
     _cs_add = cs.add_parser
 
@@ -506,6 +540,18 @@ def build_parser() -> argparse.ArgumentParser:
     cs.add_parser = cs_add  # type: ignore[method-assign]
     x = cs.add_parser("list")
     x.add_argument("--status")
+    x = cs.add_parser("add", description="Add rows of a table (CSV, ECSV, FITS or VOTable) that you selected yourself.")
+    x.add_argument("table")
+    x.add_argument("--reason", required=True, help="why these rows are unusual")
+    x.add_argument("--where", help="which rows, for example: \"alpha < -1.3\"")
+    x.add_argument("--observatory", default="")
+    x.add_argument("--instrument", default="")
+    x.add_argument("--filter", default="")
+    x.add_argument("--ra-col", default="ra", help="column with the right ascension in degrees")
+    x.add_argument("--dec-col", default="dec", help="column with the declination in degrees")
+    x.add_argument("--snr-col", default="snr")
+    x.add_argument("--max-rows", type=int, default=100)
+    x.add_argument("--yes", action="store_true", help="confirm adding more than --max-rows")
     for name in ("show", "history"):
         cs.add_parser(name).add_argument("id")
     x = cs.add_parser("evidence")
@@ -537,13 +583,19 @@ def build_parser() -> argparse.ArgumentParser:
     x.add_argument("--out", required=True)
     x = cs.add_parser("report")
     x.add_argument("--out", required=True)
+    p.epilog = _overview(about)
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     from achird.core.config import setup_logging
     from achird.core.errors import AchirdError
+    from achird.tools import TOOLS
+    from achird.tools import run as run_tool
 
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv and argv[0] in TOOLS:
+        return run_tool(argv[0], argv[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):

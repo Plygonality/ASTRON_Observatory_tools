@@ -23,6 +23,9 @@ ntfy_server = "https://ntfy.sh"
 ntfy_topic = "{topic}"    # anyone who knows this name can read alerts, so they never contain coordinates
 cutouts_per_cycle = 3     # each candidate streams two images of about 200 MB. 0 = off
 
+[candidates]
+db = ""                   # "" = the database that all ACHIRD tools share
+
 [tns]
 user_id = 0               # number shown on your TNS account page (not a password)
 user_name = ""            # your TNS user name

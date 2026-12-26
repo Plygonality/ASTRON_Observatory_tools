@@ -20,7 +20,7 @@ What to know:
 ### HI
 
 ```bash
-achird-radio workflow run spectral_line_cube -w runs/hi -s mode=live -s 'data.apertif_target=[35.0,42.3]' -s data.apertif_velocity_km_s=5000 -s line.distance_mpc=20
+achird radio workflow run spectral_line_cube -w runs/hi -s mode=live -s 'data.apertif_target=[35.0,42.3]' -s data.apertif_velocity_km_s=5000 -s line.distance_mpc=20
 ```
 
 Every beam has four cubes of 2 GB in different frequency ranges. The velocity (cz) selects the one that has the line; `apertif.hi_cube` does the same in Python. Treat the cubes as not corrected for the primary beam, like the images.
@@ -40,7 +40,7 @@ lofar_sources = astron_vo.catalog("lotss_dr3", (218.0, 34.5), 1.0)
 The beam-formed data are PSRFITS files with 384 channels of 0.8 MHz, 2.048 ms sampling and 1 bit per sample ([release paper](https://arxiv.org/abs/2205.12362)).
 
 ```bash
-achird-radio workflow run transient_timedomain -w runs/frb -s mode=live -s 'data.beamformed=[file1.fits,file2.fits]' -s pulses.dm_max=2000 -s pulses.chunk_s=120
+achird radio workflow run transient_timedomain -w runs/frb -s mode=live -s 'data.beamformed=[file1.fits,file2.fits]' -s pulses.dm_max=2000 -s pulses.chunk_s=120
 ```
 
 Find the files of a pointing with an FRB:

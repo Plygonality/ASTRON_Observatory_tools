@@ -2,7 +2,7 @@
 
 Made by `docs/generate.py` from `achird_radio.data_access`.
 
-`achird-radio archives --check` contacts every service and reports which ones answer. In December 2026 the services marked *queries against the live service* were tested with real queries and downloads. The others were not contacted while version 0.1.0 was developed, so check them before you rely on one.
+`achird radio archives --check` contacts every service and reports which ones answer. In December 2026 the services marked *queries against the live service* were tested with real queries and downloads. The others were not contacted during development, so check them before you rely on one.
 
 ## Archives
 
@@ -48,7 +48,7 @@ Made by `docs/generate.py` from `achird_radio.data_access`.
 
 ## ASTRON VO collections
 
-Use the key with `achird-radio catalog KEY TARGET` or `astron_vo.catalog`.
+Use the key with `achird radio catalog KEY TARGET` or `astron_vo.catalog`.
 
 | Key | Survey | Frequency (MHz) | Beam (arcsec) |
 |---|---|---|---|

@@ -42,8 +42,9 @@ def _at_least(status: str, minimum: S) -> bool:
     return s in ORDER and ORDER.index(s) >= ORDER.index(minimum)
 
 
-def _human(actor: str) -> bool:
-    return bool(actor) and actor.strip().lower() not in ("software", "achird")
+def is_human(actor: str) -> bool:
+    """Whether an actor is taken as a named person. The names of the software, old and new, are not."""
+    return bool(actor) and actor.strip().lower() not in ("software", "achird", "astron", "")
 
 
 def check_classification(cand: dict, cls: C, actor: str, evidence_ids: list[int]) -> None:
@@ -65,7 +66,7 @@ def check_classification(cand: dict, cls: C, actor: str, evidence_ids: list[int]
         fail(f"data kind is {kind.value}; synthetic/simulated data cannot support claims about the sky.")
     if kind == DataKind.UNVERIFIED and CLASS_ORDER.index(cls) > CLASS_ORDER.index(C.POTENTIALLY_INTERESTING_ASTROPHYSICAL_CANDIDATE):
         fail("data provenance is UNVERIFIED; establish that it is an archive observation first.")
-    if cls not in SOFTWARE_MAX and not _human(actor):
+    if cls not in SOFTWARE_MAX and not is_human(actor):
         fail("this class must be assigned by a named person.")
 
     if cls == C.DETECTED_SIGNAL:

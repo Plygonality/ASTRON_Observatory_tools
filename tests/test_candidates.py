@@ -6,9 +6,11 @@ import sqlite3
 
 import pandas as pd
 import pytest
+from astropy import units as u
+from astropy.table import Table
 
 from achird.candidates import CandidateStore, candidate_id, designation, record_crossmatch, record_inspection
-from achird.core.errors import CandidateStateError, ScientificGuardError
+from achird.core.errors import CandidateStateError, InvalidDataError, ScientificGuardError
 from achird.validation.inspection import inspect_candidates
 
 
@@ -131,3 +133,97 @@ def test_rejected_are_kept_and_exports(store, tmp_path):
     with pytest.raises(CandidateStateError):
         store.transition(cid, "DETECTED", "reopen", "software")
     store.transition(cid, "DETECTED", "reopen after re-check", "Emil")
+
+
+@pytest.fixture
+def empty(tmp_path):
+    return CandidateStore(tmp_path / "empty.db")
+
+
+def _find(**k):
+    from achird.candidates import Find
+
+    return Find(**{"key": "pulse:1.000", "reason": "Short pulse", "data_kind": "UNVERIFIED", "source_file": "beam.fil", "source_sha256": "ab" * 32, **k})
+
+
+def test_finds_of_other_tools(empty):
+    a, b = _find(ra=150.1, dec=2.2, snr=8.0, observatory="WSRT", evidence=[("other", "1 check failed", {"n": 1})]), _find(key="pulse:2.000", snr=float("nan"))
+    done = empty.add([a, b], "Achird Radio", "run 1")
+    assert [n for _, n in done] == [True, True] and done[0][0] == a.candidate_id != b.candidate_id
+    c = empty.get(a.candidate_id)
+    assert (c["status"], c["scientific_class"], c["data_kind"], c["observatory"]) == ("DETECTED", "DETECTED_SIGNAL", "UNVERIFIED", "WSRT")
+    assert c["designation"].startswith("ACHIRD-CAND J1000") and c["transitions"][0]["reason"] == "Selected by Achird Radio."
+    c = empty.get(b.candidate_id)
+    assert c["designation"] is None and c["ra"] is None and c["snr"] is None
+    # the same run again changes nothing; another run adds a detection, with its evidence, to the same candidate
+    assert empty.add([a, b], "Achird Radio", "run 1") == [(a.candidate_id, False), (b.candidate_id, False)]
+    assert empty.add([a], "Achird Radio", "run 2") == [(a.candidate_id, False)]
+    c = empty.get(a.candidate_id)
+    assert len(empty.list()) == 2 and [d["run_id"] for d in c["detections"]] == ["run 1", "run 2"] and len(c["evidence"]) == 2
+
+
+@pytest.mark.parametrize("wrong", [{"ra": 150.0}, {"ra": 400.0, "dec": 0.0}, {"data_kind": "REAL"}, {"reason": " "}, {"key": ""}, {"evidence": [("proof", "x", None)]}])
+def test_a_wrong_find_adds_nothing(empty, wrong):
+    with pytest.raises(InvalidDataError):
+        empty.add([_find(), _find(**{"key": "other", **wrong})], "test", "run")
+    assert empty.list().empty
+
+
+def test_checks_of_a_workflow_do_not_validate_a_candidate(empty):
+    (cid, _), = empty.add([_find(evidence=[("other", "All checks passed", {})])], "Achird Radio", "run")
+    with pytest.raises(CandidateStateError):
+        empty.transition(cid, "SCREENED", "checks passed", "software", [empty.get(cid)["evidence"][0]["id"]])
+
+
+def test_the_names_of_the_software_are_not_people(empty):
+    from achird.candidates.classification import is_human
+
+    assert not any(map(is_human, ("software", "ACHIRD", "astron", " ", ""))) and is_human("Emil van Dam")
+
+
+def test_rows_of_a_table(tmp_path, empty):
+    import json
+
+    from achird.candidates import from_table
+
+    t = Table({"RA": [10.0, 11.0, 12.0], "Dec": [1.0, 2.0, 3.0], "alpha": [-0.7, -1.5, -1.8], "upper_limit": [False, True, False]})
+    t.write(tmp_path / "a.ecsv")
+    f, = from_table(tmp_path / "a.ecsv", "Steep spectrum", "alpha < -1.3 and not upper_limit", observatory="LOFAR")
+    assert (f.ra, f.dec, f.data_kind, f.observatory, f.row["alpha"]) == (12.0, 3.0, "UNVERIFIED", "LOFAR", -1.8)
+    empty.add([f], "hand", "x")
+    # hours are converted, and a table that is marked or stored as synthetic stays synthetic
+    t["RA"] = [1.0, 2.0, 3.0] * u.hourangle
+    t.meta["data_kind"] = "SYNTHETIC"
+    t.write(tmp_path / "b.ecsv")
+    g = from_table(tmp_path / "b.ecsv", "All")
+    assert [round(x.ra, 6) for x in g] == [15.0, 30.0, 45.0] and {str(x.data_kind) for x in g} == {"SYNTHETIC"}
+    (tmp_path / "run").mkdir()
+    (tmp_path / "run/step.run.json").write_text(json.dumps({"data_kind": "SYNTHETIC"}))
+    pd.DataFrame({"ra": [1.0], "dec": [2.0]}).to_csv(tmp_path / "run/c.csv", index=False)
+    assert from_table(tmp_path / "run/c.csv", "All")[0].data_kind == "SYNTHETIC"
+    with pytest.raises(InvalidDataError, match="columns"):
+        from_table(tmp_path / "a.ecsv", "x", "beta > 1")
+    with pytest.raises(InvalidDataError, match="no columns 'lon'"):
+        from_table(tmp_path / "a.ecsv", "x", ra="lon")
+    pd.DataFrame({"ra": [1.0, None], "dec": [2.0, 3.0]}).to_csv(tmp_path / "d.csv", index=False)
+    with pytest.raises(InvalidDataError, match="1 of the 2 rows"):
+        from_table(tmp_path / "d.csv", "x")
+
+
+def test_one_database_for_all_tools(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from achird.candidates import default_db, run_db, shared_db
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
+    monkeypatch.delenv("ACHIRD_DB")
+    everywhere = str(tmp_path / "home" / ".achird" / "candidates.db")
+    assert default_db() == shared_db() == run_db("runs/a", simulated=False) == everywhere
+    assert Path(run_db("runs/a", simulated=True)) == Path("runs/a/achird_candidates.db")
+    # a database that an earlier version made in this folder is still used, also under the first name of the software
+    for name in ("astron_candidates.db", "achird_candidates.db"):
+        CandidateStore(name)
+        assert default_db() == name and shared_db() == everywhere
+    monkeypatch.setenv("ACHIRD_DB", str(tmp_path / "all.db"))
+    assert default_db() == shared_db() == str(tmp_path / "all.db")

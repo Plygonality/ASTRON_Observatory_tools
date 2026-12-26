@@ -1,4 +1,5 @@
 import json, logging, time
+from pathlib import Path
 import numpy as np
 import requests
 from . import catalog, detect, known, report
@@ -128,11 +129,47 @@ def vet(store, cfg, mast, touched):
     return fresh
 
 
+TOO_MANY = 200
+
+
+def share(store, cfg):
+    """Copy the candidates to the database that all ACHIRD tools share. One that turns out to be known gets that as evidence."""
+    from achird.candidates import CandidateStore, Find, shared_db
+    db = CandidateStore(Path(cfg["candidates"]["db"] or shared_db()).expanduser())
+    there = set(db.list()["candidate_id"])
+    finds = []
+    for r in store.q("SELECT * FROM cands"):
+        D = json.loads(r["data"])
+        b = max(D["bands"].values(), key=lambda b: b["score"])
+        checks = {k: v for k, v in D.get("checks", {}).items() if k in ("TNS", "SIMBAD", "Gaia DR3")}
+        full = len(checks) == 3 and not any("not checked" in str(v) for v in checks.values())
+        f = Find(
+            key=f'hunter:{r["ra"]:.5f}:{r["dec"]:.5f}', source_sha256="NO-CHECKSUM", source_file=b["lc"][-1]["name"],
+            data_kind="UNVERIFIED",             # the catalogues come from MAST, but no checksum of them is kept
+            reason=f'Source {b["kind"]}: {"at least " if b["lower_limit"] else ""}{b["delta_mag"]:.2f} mag in {b["filter"]}, {b["sigma"]:.1f} sigma. Achird Transient Hunter score {r["score"]:.1f}',
+            ra=r["ra"], dec=r["dec"], snr=b["sigma"], observatory="Nancy Grace Roman Space Telescope", instrument="WFI", filter=", ".join(sorted(D["bands"])),
+            flags="; ".join(b["flags"]), row={"hunter_id": f'TH-{r["id"]:04d}', "hunter_status": r["status"], "score": r["score"], "bands": D["bands"]},
+            evidence=[("crossmatch" if full else "other", "; ".join(f"{k}: {v}" for k, v in checks.items()), checks)] if checks else [])
+        if f.candidate_id in there or r["status"] == "new" and r["score"] >= cfg["alert"]["min_score"]:
+            finds.append((f, f'hunter:{r["status"]}:{r["updated"]}'))
+    new = sum(f.candidate_id not in there for f, _ in finds)
+    if new > TOO_MANY:                          # nothing can be deleted there
+        log.warning("%d new candidates at once point to bad data, so they are only on the dashboard. "
+                    "Raise alert.min_score to put the best of them in the shared list", new)
+        finds = [(f, run) for f, run in finds if f.candidate_id in there]
+    for f, run in finds:
+        db.add([f], "Achird Transient Hunter", run)
+
+
 def run(store, cfg, mast):
     try:
         known.tns_refresh(store.home, cfg["tns"])
         n = sync(store, mast, cfg)
         fresh = vet(store, cfg, mast, analyse(store, cfg))
+        try:
+            share(store, cfg)
+        except Exception:                       # the candidates are still on the dashboard, and the next cycle tries again
+            log.exception("the candidates could not be copied to the shared database")
         store.set("last_ok", time.time())
         store.set("last_error", None)
         store.set("fails", 0)

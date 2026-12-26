@@ -122,3 +122,63 @@ def test_network_error_is_a_clean_message(capsys, monkeypatch):
     monkeypatch.setattr(cli, "cmd_search", boom)
     assert cli.main(["search", "--ra", "1", "--dec", "2", "-q"]) == 3
     assert "network problem" in capsys.readouterr().err
+
+
+def test_every_command_is_in_the_overview_once():
+    from achird.cli import GROUPS, build_parser
+    from achird.tools import TOOLS
+
+    p = build_parser()
+    commands = next(a.choices for a in p._actions if a.dest == "command")
+    listed = [n for _, names in GROUPS for n in names]
+    assert sorted(listed) == sorted(commands) and not set(TOOLS) & set(commands)
+    assert all(f"\n  {n} " in p.format_help() for n in [*listed, *TOOLS])
+
+
+def test_sub_tools(capsys, monkeypatch):
+    import sys
+    import types
+
+    from achird import __version__, tools
+
+    seen = []
+    fake = types.ModuleType("fake_tool")
+    fake.main = lambda argv, prog: seen.append((prog, argv))
+    fake.__spec__ = types.SimpleNamespace(name="fake_tool")
+    fake.__version__ = __version__
+    monkeypatch.setitem(sys.modules, "fake_tool", fake)
+    monkeypatch.setitem(tools.TOOLS, "fake", tools.Tool("Fake", "x", "fake_tool", "pip install fake"))
+    assert main(["fake", "run", "--help", "-q"]) == 0 and seen == [("achird fake", ["run", "--help", "-q"])]
+    # a sub tool of another version could write to the candidate database in another way
+    fake.__version__ = "0.1.0"
+    assert main(["fake", "run"]) == 2 and "version 0.1.0, which does not fit" in capsys.readouterr().err and len(seen) == 1
+    monkeypatch.setitem(tools.TOOLS, "absent", tools.Tool("Absent", "x", "no_such_module.cli", "pip install absent"))
+    assert main(["absent", "doctor"]) == 2 and "Absent is not installed" in capsys.readouterr().err
+    assert "pip install absent" in tools.status()["absent"] and "does not fit" in tools.status()["fake"]
+
+
+def test_discover_keeps_simulated_data_out_of_the_shared_database(tmp_path, small_fits, monkeypatch):
+    from pathlib import Path
+
+    from achird.candidates import CandidateStore, shared_db
+
+    monkeypatch.chdir(tmp_path)
+    assert main(["discover", str(small_fits), "--out", "sim"]) == 0
+    assert len(CandidateStore("sim/achird_candidates.db").list()) and not Path(shared_db()).exists()
+
+
+def test_add_rows_of_a_table(capsys, tmp_path):
+    import pandas as pd
+
+    pd.DataFrame({"ra": [10.0, 20.0], "dec": [1.0, 2.0], "snr": [5.0, 9.0]}).to_csv(tmp_path / "t.csv", index=False)
+    db = ["candidates", "--db", str(tmp_path / "c.db")]
+    add = [*db, "add", str(tmp_path / "t.csv"), "--reason", "Bright", "--observatory", "LOFAR"]
+    assert main([*add, "--max-rows", "1"]) == 2 and "cannot be deleted" in capsys.readouterr().err
+    assert main([*add, "--where", "snr > 6"]) == 0 and "1 rows selected, 1 new" in capsys.readouterr().out
+    assert main(add) == 0 and "2 rows selected, 1 new" in capsys.readouterr().out
+    assert main([*add, "--where", "snr > 100"]) == 0 and "0 rows selected" in capsys.readouterr().out
+    assert main([*db, "list"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("LOFAR") == 2 and "Bright" in out and "9.0" in out
+    cid = out.split("AC-")[1].split()[0]
+    assert main([*db, "dossier", f"AC-{cid}", "--out", str(tmp_path / "d")]) == 0 and main([*db, "report", "--out", str(tmp_path / "r")]) == 0

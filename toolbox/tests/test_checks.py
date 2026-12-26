@@ -46,7 +46,7 @@ def test_failed_and_passed(tmp_path):
 def test_the_command_says_what_happened(tmp_path, monkeypatch, capsys, checks, code, words):
     _summary(tmp_path, *checks)
     monkeypatch.setattr(common, "run", lambda *a, **k: tmp_path / "report.md")
-    a = argparse.Namespace(action="run", name="x", workdir=str(tmp_path), set=None, config=None, cores=1, dry_run=False, snakemake=None)
+    a = argparse.Namespace(action="run", name="x", workdir=str(tmp_path), set=None, config=None, cores=1, dry_run=False, snakemake=None, db=None, no_db=False)
     assert cli.workflow(a) == code
     out = capsys.readouterr().out
     assert words in out and (code == 0) == ("checks passed" in out)

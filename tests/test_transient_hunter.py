@@ -118,6 +118,43 @@ def test_recovers_injections_and_rejects_junk(env):
     assert len(sent) == 1                                   # no repeat alert
 
 
+def test_candidates_go_to_the_shared_database(env, tmp_path, monkeypatch):
+    from achird.candidates import CandidateStore
+    store, cfg, _ = env
+    monkeypatch.setenv("ACHIRD_DB", str(tmp_path / "shared" / "all.db"))
+    cycle.run(store, cfg, FakeMast())
+    db = CandidateStore(tmp_path / "shared" / "all.db")
+    rows = db.list()
+    alerted = store.q("SELECT * FROM cands WHERE status='new' AND score>=?", cfg["alert"]["min_score"])
+    assert len(rows) == len(alerted) == 2 and set(rows["status"]) == {"DETECTED"} and set(rows["data_kind"]) == {"UNVERIFIED"}
+    assert rows["selection_reason"].str.contains("Achird Transient Hunter score").all() and set(rows["observatory"]) == {"Nancy Grace Roman Space Telescope"}
+    before = [db.get(c) for c in rows["candidate_id"]]
+    assert {e["kind"] for c in before for e in c["evidence"]} == {"other"}      # TNS was not checked, so this is no cross-match
+    cycle.share(store, cfg)
+    assert [db.get(c) for c in rows["candidate_id"]] == before                  # nothing new, nothing added
+    store.x("UPDATE cands SET status='known' WHERE id=?", alerted[0]["id"])     # the TNS lists it now
+    cycle.share(store, cfg)
+    assert len(db.list()) == 2 and sorted(len(db.get(c)["detections"]) for c in rows["candidate_id"]) == [1, 2]
+
+
+def test_a_flood_of_candidates_stays_out_of_the_shared_database(env, monkeypatch, caplog):
+    from achird.candidates import CandidateStore, shared_db
+    store, cfg, _ = env
+    monkeypatch.setattr(cycle, "TOO_MANY", 1)
+    cycle.run(store, cfg, FakeMast())
+    assert CandidateStore(shared_db()).list().empty and "Raise alert.min_score" in caplog.text
+    cfg["alert"]["min_score"] = sorted(r["score"] for r in store.q("SELECT score FROM cands"))[-1]
+    cycle.share(store, cfg)
+    assert len(CandidateStore(shared_db()).list()) == 1
+
+
+def test_a_broken_shared_database_does_not_stop_the_search(env, tmp_path):
+    store, cfg, _ = env
+    (tmp_path / "bad.db").write_text("not a database, but long enough to be mistaken for one" * 20)
+    cfg["candidates"]["db"] = str(tmp_path / "bad.db")
+    assert cycle.run(store, cfg, FakeMast()) and store.get("last_error") is None
+
+
 @pytest.mark.parametrize("seed", range(1, 9))
 def test_empty_sky_is_quiet(env, seed):
     s, cfg, sent = env

@@ -1,10 +1,21 @@
 # ACHIRD — Archive Candidate Hunting, Inspection, Ranking and Detection
 
-**ACHIRD is open-source research software that reads calibrated data from many
-telescopes into one common, provenance-tracked format, finds and measures
-sources, ranks unusual ones for review, tests how reliable those detections are,
-compares them with astronomical catalogues and other telescopes, and keeps an
-auditable record of every candidate from first detection to final verdict.**
+**ACHIRD is open-source research software that searches public telescope data
+for unusual sources. It finds and measures them, ranks them for review, tests
+how reliable the detections are, compares them with catalogues and other
+telescopes, and keeps an auditable record of every candidate from first
+detection to final verdict.**
+
+It is one tool, `achird`, with two sub tools for special purposes:
+
+| Part | Command | Purpose |
+|---|---|---|
+| **ACHIRD** | `achird` | Images, light curves, spectra and cubes from Roman, JWST, Hubble, TESS and other observatories; the list of candidates |
+| **[Achird Radio](toolbox/README.md)** | `achird radio` | Radio telescopes such as LOFAR, Apertif/WSRT, VLA and ALMA: downloads from 25 archives, calibration, imaging, and six complete workflows |
+| **[Achird Transient Hunter](src/achird/transient_hunter/README.md)** | `achird hunter` | Watches Roman's public source catalogues by itself, for sources that appear, vanish or change |
+
+All three put what they find in the same candidate database, and they share one
+version number. `achird --help` shows every command by purpose.
 
 ACHIRD (say *AY-churd*) is named after a double star in Cassiopeia. The
 software was called ASTRON until December 2026, and the command `astron` still
@@ -49,11 +60,6 @@ Astronomy.
 New to the command line or GitHub? Start with the
 **[click-by-click guide](docs/click_by_click_guide.md)** (Windows first, with macOS/Linux notes).
 
-Working with radio interferometers or survey archives? The separate
-**[Achird Radio](toolbox/README.md)** in `toolbox/` calibrates,
-images and analyses public LOFAR, Apertif/WSRT, VLA, ALMA and other radio data,
-together with NASA/ESA archives. It runs on Windows, Linux and macOS.
-
 ---
 
 ## 1. Project introduction
@@ -85,6 +91,8 @@ repositories are unchanged.
 | Spectra | Continuum, line detection and fitting, line identification, cube moment maps | `achird.spectroscopy` |
 | Track | SQLite candidate catalogue with stable IDs, an enforced workflow, evidence and classification guards; nothing is deleted | `achird.candidates` |
 | Report | Markdown, HTML, PDF, CSV, ECSV, FITS, JSON, PNG; per-candidate dossiers | `achird.reporting` |
+| Radio | Calibration, imaging, line cubes, polarisation, variables, transients and bursts in radio data, matched with other wavelengths | `achird_radio` (`achird radio`) |
+| Watch | Unattended search of new Roman catalogues, with checks against known objects, a dashboard and phone alerts | `achird.transient_hunter` (`achird hunter`) |
 
 ## 3. What kinds of discoveries ACHIRD can investigate
 
@@ -100,6 +108,8 @@ ACHIRD helps you *find and vet* things worth a closer look:
 * **Multi-wavelength oddities** — objects seen in one band but not another,
   with proper upper limits.
 * **Spectral features** — emission or absorption lines, kinematics in cubes.
+* **Radio sources** — variable and transient sources, single pulses, unusual
+  radio spectra, polarised sources, and radio sources without a counterpart.
 
 Most candidates turn out to be artefacts or known objects. ACHIRD's job is to
 make that elimination fast, documented and reproducible.
@@ -119,6 +129,9 @@ Status is reported honestly; see [docs/observatories.md](docs/observatories.md) 
 | **ALMA** | Archive FITS continuum images and cubes | Partial (no visibilities) | layout fixture |
 | **Euclid** | MER mosaics + RMS/FLAG; multi-extension frames | Experimental | layout fixture |
 | Generic FITS | any 2-D image with optional WCS | Implemented | synthetic |
+
+For radio data, `achird radio` has its own [list of archives](toolbox/docs/data_sources.md)
+and [measured accuracy](toolbox/docs/validation.md), partly on real data from LOFAR, Apertif and ALMA.
 
 "Tested with layout fixtures" means files with the real extension names,
 keywords and units, filled with synthetic pixels. **No adapter has yet been run
@@ -143,7 +156,9 @@ flowchart LR
     E --> H[Validation<br/>inspection, injection-recovery]
     E --> I[Cross-match<br/>catalogues]
     E --> J[Multi-wavelength /<br/>multi-epoch]
-    H & I & J --> K[(Candidate catalogue<br/>SQLite, audited)]
+    H & I & J --> K[(Candidate database<br/>SQLite, audited)]
+    R[achird radio<br/>LOFAR, Apertif, ALMA ...] --> K
+    T[achird hunter<br/>Roman catalogues] --> K
     K --> L[Reports & dossiers<br/>MD HTML PDF CSV ECSV FITS JSON]
 ```
 
@@ -165,16 +180,19 @@ Details: [docs/architecture.md](docs/architecture.md).
 | `achird.reporting` | figures, document renderer (MD/HTML/PDF), report builders |
 | `achird.acquisition` | archive search, verified downloads |
 | `achird.cli`, `achird.workflows` | command line, end-to-end workflows and demo |
-| `achird.transient_hunter` | optional: unattended transient search in public Roman catalogues (below) |
+| `achird.tools` | the sub tools: which there are, and how `achird` starts them |
+| `achird.transient_hunter` | Achird Transient Hunter |
+| `achird_radio` (in `toolbox/`) | Achird Radio. A package of its own, because part of it is C++ |
 
-**Transient Hunter (optional).** Watches public Roman WFI source catalogues on
-MAST for sources that appear, vanish or change, checks them against TNS, SIMBAD
-and Gaia DR3, builds a local dashboard and sends a phone alert. It writes TNS
-report *drafts* and **never submits them**: you review and submit yourself. It
-has its own command (`hunter`), settings and database, separate from the ACHIRD
-candidate catalogue, and has not yet run against the live services. Install it
-with `python -m pip install -e ".[transient-hunter]"`; setup, scheduling and
-limitations are in [its README](src/achird/transient_hunter/README.md).
+**Achird Radio** starts with simulated data, so you can try it without an account
+or a download: `achird radio workflow run lotss_catalogue -w runs/first`. See
+[its README](toolbox/README.md).
+
+**Achird Transient Hunter** checks what it finds against TNS, SIMBAD and Gaia
+DR3, builds a local dashboard and sends a phone alert. It writes TNS report
+*drafts* and **never submits them**: you review and submit yourself. Setup,
+scheduling and limitations are in
+[its README](src/achird/transient_hunter/README.md).
 
 ## 7. System requirements
 
@@ -190,8 +208,8 @@ limitations are in [its README](src/achird/transient_hunter/README.md).
 ## 8. Installation
 
 ```bash
-git clone https://github.com/Plygonality/ASTRON_Observatory_tools.git
-cd ASTRON_Observatory_tools
+git clone https://github.com/Plygonality/ACHIRD_Skywatch.git
+cd ACHIRD_Skywatch
 python -m venv .venv
 ```
 
@@ -203,12 +221,19 @@ Activate the environment:
 | Windows Command Prompt | `.venv\Scripts\activate.bat` |
 | macOS / Linux | `source .venv/bin/activate` |
 
-Then install:
+Then install ACHIRD with both sub tools:
 
 ```bash
 python -m pip install --upgrade pip
-python -m pip install -e ".[archives]"
+python -m pip install -e ".[all]" -e "./toolbox[all]"
+achird doctor                  # shows which parts are ready
 ```
+
+Achird Radio is partly C++ and needs a compiler. On Windows you can do without:
+the [release page](https://github.com/Plygonality/ACHIRD_Skywatch/releases) has
+ready-made files, and `install_windows.ps1` installs everything in one go
+(see [Achird Radio's README](toolbox/README.md#windows)). Without Achird Radio,
+leave out the second `-e`.
 
 Full instructions, including PowerShell execution-policy errors and Python
 version conflicts: [docs/installation.md](docs/installation.md).
@@ -224,9 +249,9 @@ scikit-learn, matplotlib, pyyaml.
 | `roman` | roman_datamodels 1.2.x, asdf, gwcs | Roman ASDF files |
 | `jwst` | stdatamodels | the official JWST DQ table (a documented snapshot is used otherwise) |
 | `align` | reproject | difference images between different pixel grids |
-| `transient-hunter` | astroquery, pyarrow, requests | the optional `hunter` command |
-| `transient-hunter-images` | transient-hunter + roman + lz4, s3fs | `hunter` with before/after cutouts |
-| `all` | archives + roman + align | everything except `jwst` and `transient-hunter` |
+| `transient-hunter` | astroquery, pyarrow, requests | `achird hunter` |
+| `transient-hunter-images` | transient-hunter + roman + lz4, s3fs | `achird hunter` with before/after cutouts |
+| `all` | all of the above, without `jwst` | everything, including Achird Transient Hunter |
 | `dev` | pytest, pytest-cov, ruff | development |
 
 Example: `python -m pip install -e ".[archives,roman]"`.
@@ -252,14 +277,18 @@ achird observatories                        # what each adapter reads, and its s
 achird validate image_cal.fits              # problems before analysis
 achird inspect image_cal.fits --provenance  # metadata ACHIRD reads
 achird analyze image_cal.fits --out runs/img1
-achird discover image_cal.fits --out runs/img1 --db my_candidates.db
+achird discover image_cal.fits --out runs/img1
 achird inject image_cal.fits --out runs/img1_validation
 achird compare epoch1.fits epoch2.fits --out runs/compare
 achird compare opt.fits ir.fits --mode bands --out runs/bands
 achird timeseries tess_lc.fits --out runs/lc
 achird spectrum spectrum_x1d.fits --out runs/spec
 achird crossmatch runs/img1/candidates.csv --out runs/xm --epoch 2023.5
-achird candidates --db my_candidates.db list
+achird radio workflow list                  # radio telescopes; every workflow can run on simulated data
+achird radio workflow run lotss_catalogue -w runs/radio
+achird hunter doctor                        # Roman catalogues; checks the services it needs
+achird hunter run
+achird candidates list                      # what all of them found
 ```
 
 Every command has `--help`. Add `-v` for more detail or `-q` for less.
@@ -321,11 +350,28 @@ independent review needs a *different* person. Scientific classes
 are guarded by evidence rules; synthetic and simulated data cannot get past
 `TECHNICALLY_VALIDATED_CANDIDATE`. The database refuses deletions.
 
+**One list for all tools.** These commands add candidates to it:
+
+| Command | Adds |
+|---|---|
+| `achird discover` | unusual sources in an image |
+| `achird radio workflow run transient_timedomain` | radio sources that appear or vary, and single pulses |
+| `achird hunter run` | sources that appeared, vanished or changed in Roman's catalogues |
+| `achird candidates add TABLE` | rows that you select from any catalogue, for example radio sources with a very steep spectrum |
+
+The list is the file `.achird/candidates.db` in your home folder. Set `ACHIRD_DB`
+to keep it somewhere else, or give a command `--db FILE` for a separate one.
+Finds in simulated data stay out of it: they go in a database in the folder of
+the run. A file `achird_candidates.db` in the current folder, which earlier
+versions made there, is still used.
+
 ```bash
-achird candidates --db my.db show AC-1CCB9E9D971B
-achird candidates --db my.db evidence AC-1CCB9E9D971B --kind manual_review --summary "Cutout looks stellar" --actor "Emil van Dam"
-achird candidates --db my.db set-status AC-1CCB9E9D971B VALIDATED --reason "Reviewed" --actor "Emil van Dam" --evidence 2 5
-achird candidates --db my.db set-status AC-1CCB9E9D971B REJECTED --reason "Cosmic ray" --actor "Emil van Dam"
+achird candidates list
+achird candidates show AC-1CCB9E9D971B
+achird candidates evidence AC-1CCB9E9D971B --kind manual_review --summary "Cutout looks stellar" --actor "Emil van Dam"
+achird candidates set-status AC-1CCB9E9D971B VALIDATED --reason "Reviewed" --actor "Emil van Dam" --evidence 2 5
+achird candidates set-status AC-1CCB9E9D971B REJECTED --reason "Cosmic ray" --actor "Emil van Dam"
+achird candidates add runs/bootes/spectra/alpha.ecsv --where "alpha < -1.3" --reason "Very steep radio spectrum" --observatory LOFAR
 ```
 
 ## 16. Report generation
@@ -413,6 +459,12 @@ Full list: [docs/troubleshooting.md](docs/troubleshooting.md) · [FAQ](docs/faq.
 * Adapters were validated against documented layouts, not yet against
   archive downloads in CI (Section 4).
 * Euclid flag bits are treated as opaque until a verified dictionary is added.
+* Two tools that find the same object give two candidates. `achird candidates list`
+  shows both positions; ACHIRD does not merge them by itself.
+
+The limits of [Achird Radio](toolbox/README.md#limits) and
+[Achird Transient Hunter](src/achird/transient_hunter/README.md#what-it-does-not-do)
+are in their own READMEs.
 
 ## 21. Citation and attribution
 
@@ -435,7 +487,7 @@ issues privately ([SECURITY.md](SECURITY.md)). Code of conduct:
 | Status | Item |
 |---|---|
 | ✅ Done (0.1.0) | shared data model; 10 adapters; image pipeline; injection-recovery; inspection; cross-matching; multi-wavelength and epoch comparison; light curves; spectra and cubes; candidate catalogue; reports; MAST acquisition; CLI; CI |
-| ✅ Done (0.2.0) | Transient Hunter as an optional component |
+| ✅ Done (0.1.1) | one tool with two sub tools, Achird Radio and Achird Transient Hunter, that share one candidate database and one version number |
 | 🔜 Next | live tests against public MAST/ESO/ALMA products; full JWST GWCS via `stdatamodels`; Roman L3 context joins; PSF-fitting photometry option |
 | 🧪 Experimental → stable | ObsCore archives (ESO, ALMA, CADC, IRSA, HEASARC, Euclid); verified Euclid flag dictionary |
 | 📋 Planned | Rubin RSP/Butler access and alert streams; PSF-matched image differencing; SED fitting; optional local web GUI (evaluated, not started: the CLI and HTML reports cover current needs) |

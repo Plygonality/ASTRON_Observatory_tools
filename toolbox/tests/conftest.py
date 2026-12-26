@@ -30,7 +30,8 @@ def pytest_runtest_call(item):
 
 @pytest.fixture(autouse=True)
 def _isolated_cache(tmp_path_factory, monkeypatch):
-    """No test reads or writes the user's cache."""
+    """No test reads or writes the user's cache or candidate database."""
+    monkeypatch.setenv("ACHIRD_DB", str(tmp_path_factory.mktemp("db") / "candidates.db"))
     monkeypatch.setenv("ACHIRD_RADIO_CACHE_DIR", str(tmp_path_factory.mktemp("cache")))
 
 

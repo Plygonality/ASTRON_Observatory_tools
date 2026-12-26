@@ -29,6 +29,9 @@ labelled `OBSERVATION` only if a sidecar is present **and** its sha256 matches t
 a JSON with service, catalogue id, position, radius and UTC.
 
 ## Candidate database (SQLite)
+
+One file for all ACHIRD tools: `~/.achird/candidates.db`, or the file in `ACHIRD_DB`. The IDs come from the checksum of the source file and the position in it. For finds of the sub tools, a short key such as `transient:RA:DEC` takes the place of the pixel position, and `x` and `y` are empty. A single radio pulse has no position: only the direction of the telescope is known, and it is in the measurements (`row_json`).
+
 | Table | Content |
 |---|---|
 | `candidates` | id, designation, position, source file + sha256, observatory/instrument/filter, data kind, status, scientific class, rank, SNR, flags, selection reason |

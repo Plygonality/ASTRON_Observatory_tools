@@ -23,7 +23,7 @@ files = radio.alma_files("uid://A001/X124a/X1cc") # single FITS files of one MOU
 ```
 
 ```bash
-achird-radio workflow run spectral_line_cube -w runs/ngc3351 -s mode=live -s data.alma_mous=uid://A001/X124a/X1cc \
+achird radio workflow run spectral_line_cube -w runs/ngc3351 -s mode=live -s data.alma_mous=uid://A001/X124a/X1cc \
   -s 'data.alma_pattern=NGC3351_sci.spw16.cube.*pbcor.fits$' \
   -s line.name=CO -s line.rest_freq_hz=230.538e9 -s line.r_j1=0.65 -s line.distance_mpc=10
 ```

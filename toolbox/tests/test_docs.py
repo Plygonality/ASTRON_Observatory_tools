@@ -35,7 +35,7 @@ def _commands() -> list[tuple[str, str]]:
     for p in PAGES:
         for block in re.findall(r"```(?:bash|sh)\n(.*?)```", p.read_text(encoding="utf-8"), re.S):
             for line in block.replace("\\\n", " ").splitlines():
-                if line.strip().startswith("achird-radio "):
+                if line.strip().startswith("achird radio "):
                     out.append((p.name, line.strip()))
     return out
 
@@ -46,7 +46,7 @@ def test_commands_in_the_documentation_are_valid():
     bad = []
     for page, line in commands:
         try:
-            a = cli.parser().parse_args(shlex.split(line, comments=True)[1:])
+            a = cli.parser().parse_args(shlex.split(line, comments=True)[2:])
             if a.command == "workflow" and a.name:
                 common.merge(common.default_config(a.name), common.assignments(a.set or []))  # refuses unknown settings
         except (SystemExit, InvalidDataError) as e:

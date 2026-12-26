@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -237,17 +239,21 @@ def test_container_runs_a_toolbox_command(tmp_path, monkeypatch, capsys):
     import subprocess
 
     from achird_radio import cli
+    from achird_radio.core.external import container_path
 
     seen = []
     monkeypatch.setattr(subprocess, "call", lambda cmd: seen.extend(cmd) or 3)
     monkeypatch.delenv("ACHIRD_RADIO_CONTAINER", raising=False)
     assert cli.main(["container", "doctor"]) == 1 and "Set ACHIRD_RADIO_CONTAINER" in capsys.readouterr().err and not seen
-    monkeypatch.setenv("ACHIRD_RADIO_CONTAINER", "docker:achird-radio:0.1.0")
+    monkeypatch.setenv("ACHIRD_RADIO_CONTAINER", "docker:achird-radio:9.9")
     monkeypatch.setenv("MAST_API_TOKEN", "secret")
     monkeypatch.chdir(tmp_path)
     (tmp_path / "elsewhere").mkdir()
     assert cli.main(["container", "workflow", "run", "x", "-w", "runs/a", "-c", str(tmp_path / "elsewhere")]) == 3
-    assert seen[seen.index("docker:achird-radio:0.1.0".partition(":")[2]) + 1:][:6] == ["achird-radio", "workflow", "run", "x", "-w", "runs/a"]
+    assert seen[seen.index("docker:achird-radio:9.9".partition(":")[2]) + 1:][:6] == ["achird-radio", "workflow", "run", "x", "-w", "runs/a"]
+    # the shared candidate database lies outside the current folder, and has to be there in the container too
+    db = Path(os.environ["ACHIRD_DB"]).resolve()
+    assert f"ACHIRD_DB={container_path(str(db)) if os.name == 'nt' else db}" in seen and any(x.startswith(f"{db.parent}:") for x in seen)
     assert "none" not in seen and "MAST_API_TOKEN" in seen and "secret" not in " ".join(seen)
 
 
@@ -255,7 +261,7 @@ def test_missing_packages_come_with_advice_that_works(monkeypatch):
     from achird_radio.core import errors as X
 
     monkeypatch.setattr(X.sys, "platform", "win32")
-    assert "achird-radio container" in str(X.MissingDependency("casacore", "ms")) and "achird-radio container" in str(X.MissingDependency("bdsf", "finding"))
+    assert "achird radio container" in str(X.MissingDependency("casacore", "ms")) and "achird radio container" in str(X.MissingDependency("bdsf", "finding"))
     assert "under Linux" in str(X.MissingDependency("casatools", "casa")) and "[stats]" in str(X.MissingDependency("emcee", "stats"))
     monkeypatch.setattr(X.sys, "platform", "linux")
     monkeypatch.setattr(X.platform, "machine", lambda: "x86_64")

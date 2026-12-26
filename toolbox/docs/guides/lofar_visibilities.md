@@ -14,7 +14,7 @@ Search the [LTA](https://lta.lofar.eu) for the target and its flux calibrator, a
 
 ```bash
 export STAGEIT_API_TOKEN=...          # from your StageIT profile page
-achird-radio stage target.txt --wait
+achird radio stage target.txt --wait
 ```
 
 Tape takes hours to days. The workflow can also do this step: it saves the request number and continues with the same request when you start it again.
@@ -22,7 +22,7 @@ Tape takes hours to days. The workflow can also do this step: it saves the reque
 ## 2. Configure
 
 ```bash
-achird-radio workflow init lofar_lta_continuum -w runs/field -s mode=live \
+achird radio workflow init lofar_lta_continuum -w runs/field -s mode=live \
   -s data.target_surls=target.txt -s data.calibrator_surls=calibrator.txt
 ```
 
@@ -41,7 +41,7 @@ If you already have Measurement Sets, set `data.target_ms` and leave the SURLs e
 ## 3. Run
 
 ```bash
-achird-radio workflow run lofar_lta_continuum -w runs/field -j 16
+achird radio workflow run lofar_lta_continuum -w runs/field -j 16
 ```
 
 When staging is complete, the LTA sends a list of download links and a macaroon (a temporary key). Save both, set `data.webdav_list` and `data.macaroon_file`, and run the command again.

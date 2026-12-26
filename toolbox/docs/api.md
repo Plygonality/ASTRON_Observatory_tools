@@ -782,6 +782,13 @@ Hooks to interactive viewers. CARTA is the best choice for large cubes; DS9 and 
 
 ## `achird_radio.workflows`
 
+### `workflows.candidates`
+
+Put the finds of a workflow run in ACHIRD's candidate database, next to those from other telescopes.
+
+- `collect(work)`: What a finished run selected as unusual. Empty for a workflow that does not search for such things.
+- `register(work, db=None, everything=False)`: Add the finds of a run to the database: by default the one that all ACHIRD tools share, and for simulated data one in the folder of the run. Returns `(ID, True if new)` for each, and the database.
+
 ### `workflows.common`
 
 Shared parts of the workflows: configuration, run records, the report, and starting Snakemake.

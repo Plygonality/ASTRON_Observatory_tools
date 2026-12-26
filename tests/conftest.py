@@ -18,6 +18,12 @@ from achird.synthetic import make_demo_dataset, make_image_scene, tan_wcs, write
 RNG = np.random.default_rng(7)
 
 
+@pytest.fixture(autouse=True)
+def _isolated_database(tmp_path, monkeypatch):
+    """No test writes to the user's candidate database, where nothing can be deleted."""
+    monkeypatch.setenv("ACHIRD_DB", str(tmp_path / "shared.db"))
+
+
 @pytest.fixture(scope="session")
 def demo_dir(tmp_path_factory) -> Path:
     d = tmp_path_factory.mktemp("demo")

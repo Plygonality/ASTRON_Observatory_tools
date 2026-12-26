@@ -1,6 +1,6 @@
 """Speed and memory of the main steps on this machine.
 
-Every benchmark runs its step at one size that takes about a second, reports the rate, and lets :func:`estimate` scale it to real data. Rates depend on the machine, so run ``achird-radio bench`` where the data will be processed.
+Every benchmark runs its step at one size that takes about a second, reports the rate, and lets :func:`estimate` scale it to real data. Rates depend on the machine, so run ``achird radio bench`` where the data will be processed.
 """
 
 from __future__ import annotations

@@ -42,7 +42,7 @@ class MissingDependency(AchirdError, ImportError):
         what = f" for {purpose}" if purpose else ""
         hint = f' Install it with: pip install "achird-radio[{extra}]"' if extra else ""
         if container_only(package):
-            hint = " It cannot be installed on this system. Run the same command in the container: achird-radio container ... (see the README)."
+            hint = " It cannot be installed on this system. Run the same command in the container: achird radio container ... (see the README)."
         elif package in ("casatools", "casatasks") and sys.platform == "win32":
             hint = " CASA has no Windows version; use it under Linux."
         super().__init__(f"The optional package '{package}' is required{what}.{hint}")

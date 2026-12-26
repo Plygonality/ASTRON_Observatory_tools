@@ -49,7 +49,7 @@ achird doctor
 - Two tools that find the same object give two candidates. ACHIRD doesn't merge them.
 - Only the time-domain workflow of Achird Radio searches for candidates by itself. The other five measure and make catalogues.
 - Of the archives, ASTRON VO, the Apertif tables, LOFAR Surveys, ALMA and MAST were tested with real queries. The others were tested with simulated answers.
-- Achird Transient Hunter has now run on Roman's real catalogues. Its Gaia check worked on real stars. The checks with TNS and SIMBAD, and the images before and after a change, have only been tested with simulated answers.
+- Achird Transient Hunter has now run on 1,296 of Roman's real catalogues, and [its README](https://github.com/Plygonality/ACHIRD_Skywatch/blob/v0.1.1/src/achird/transient_hunter/README.md#status) has the result. It found the known transient AT 2026anlz, but false finds can still get through. The checks with TNS and SIMBAD have only been tested with simulated answers.
 - The burst search has not been run on a real fast radio burst. Calibration was tested on simulated radio data only.
 
 [Validation](https://github.com/Plygonality/ACHIRD_Skywatch/blob/v0.1.1/toolbox/docs/validation.md) lists what was compared with what, and the measured differences. ACHIRD was developed with AI assistance under the direction of its author.

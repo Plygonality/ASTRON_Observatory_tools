@@ -65,9 +65,26 @@ What is left and reaches `alert.min_score` is looked at in the images, `alert.cu
 
 ## Status
 
-Tested end to end on synthetic catalogues only (`pytest tests/test_transient_hunter.py`). The MAST, TNS, SIMBAD and Gaia connections were written
-from their documentation and client code and have not yet run against the live services. `hunter doctor` tests each one,
-using AT 2026anlz as the known object.
+Tested end to end on synthetic catalogues and images (`pytest tests/test_transient_hunter.py`), and on 26 December 2026 on
+1,296 of Roman's public catalogues of the COSMOS field (programmes 1049 and 1095, 24 October to 8 December 2026):
+
+| Step | Candidates |
+|---|---|
+| Changed between dates according to the catalogues | 440 |
+| Reached `alert.min_score` | 58 |
+| Known star, according to Gaia | 2 |
+| Looked at in the images | 56 |
+| Dropped: did not change | 36 |
+| Dropped: diffraction spike | 10 |
+| Below `alert.min_score` with the change measured in the images | 2 |
+| Reported | 8 |
+
+AT 2026anlz, the known transient in this field, is one of the 8: it faded by 1.6 mag in F062. The others are not confirmed.
+One is a faint diffraction spike that the check missed and one was too faint to measure, so look at the images yourself.
+
+The search on MAST, the catalogues, the images and Gaia have been used live, Gaia through VizieR's mirror at Harvard. The
+connections to TNS and SIMBAD have only been tested with simulated answers. `achird hunter doctor` tests each service, with
+AT 2026anlz as the known object.
 
 Archive behaviour (row caps, retries, file names) follows the notes in RomanSpaceTelescope/roman-mast-tools.
 MIT licence, see [LICENSE](LICENSE). Written with AI assistance.

@@ -2,7 +2,7 @@
 
 The sub tool of [ACHIRD](../../../README.md) that searches by itself. It watches public Roman WFI source catalogues on MAST for sources that appeared, vanished or changed.
 Every 30 minutes it downloads new per-detector catalogues, builds light curves across all overlapping exposures,
-checks TNS, SIMBAD and Gaia DR3, ranks what is left, makes before/after cutouts, writes a TNS report draft
+checks TNS, SIMBAD and Gaia DR3, looks at the best ones in the images of both dates, writes a TNS report draft
 and alerts your phone.
 
 What it reports goes in the list of candidates that all ACHIRD tools share: `achird candidates list` shows it next to
@@ -23,6 +23,25 @@ Coming from the standalone 0.1.0 package: the settings folder and database are u
 
 Commands: `achird hunter doctor`, `achird hunter run`, `achird hunter open`, `achird hunter test-push`. The first command,
 `hunter`, still works.
+
+## How it keeps false finds out
+
+Most sources that seem to appear or vanish in Roman's catalogues did not. Two things cause nearly all of them:
+
+* **The catalogue misses a source that is there**, for example where the diffraction spike of a bright star crosses it. So a
+  source only counts as gone if the catalogues do list it in every exposure of the dates on which it is bright.
+* **The catalogue lists a piece of a diffraction spike.** Spikes lie elsewhere on every date. Something new that is wider
+  than 1.2 arcsec is left out, because a point source is not that wide.
+
+What is left and reaches `alert.min_score` is looked at in the images, `alert.cutouts_per_cycle` candidates per cycle:
+
+* It measures the source in one image of each date. If it is there on both dates without a change of at least
+  `detect.min_delta_mag`, it gets the status `artefact`. So does a line, such as a spike.
+* If it is there on both dates but changed, the measured change replaces the limit from the catalogue.
+* Artefacts stay on the dashboard, below the rest. They cause no alert and do not go in the shared list.
+* A candidate that has to wait for its turn is reported after its images were looked at. If the images cannot be read, it is
+  reported with `Images: not checked`. This is also the case with `cutouts_per_cycle = 0`, or without the packages of the
+  extra `transient-hunter-images`.
 
 ## Its candidates in the shared list
 

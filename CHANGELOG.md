@@ -2,7 +2,7 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.1.1] — 2026-12-25
+## [0.1.1] — 2026-12-26
 
 ACHIRD and its sub tools now have one version number. Before, ACHIRD was 0.2.0
 and Achird Radio 0.1.0, so this version is newer than 0.2.0 although its number
@@ -21,6 +21,9 @@ is lower. Later versions count up from here.
   learns about them later.
 - `achird candidates add` puts selected rows of any catalogue in the database.
 - `CandidateStore.add()`, `Find` and `from_table()` do the same from Python.
+- Achird Transient Hunter measures its best candidates in the images of both
+  dates. Those that did not change, and pieces of diffraction spikes, get the
+  status `artefact`, without an alert.
 - `achird candidates list` shows why each candidate was selected.
 
 ### Changed
@@ -30,6 +33,9 @@ is lower. Later versions count up from here.
 - Candidates in simulated data go in a database in the output folder, unless
   `--db` is given.
 - The extra `all` includes Achird Transient Hunter.
+- Achird Transient Hunter no longer lowers the score of sources that Roman's
+  catalogues call extended, which two thirds of them are. A source that is
+  measured on both dates scores as high as one that appears or vanishes.
 - `install_windows.ps1` is in the main folder and installs ACHIRD with both sub
   tools.
 - The repository is now `Plygonality/ACHIRD_Skywatch`. Releases have tags such
@@ -38,6 +44,13 @@ is lower. Later versions count up from here.
 ### Fixed
 - After the rename, the name `astron` counted as a person who may classify a
   candidate. No name of the software does.
+- Achird Transient Hunter took a gap in a catalogue as proof that a source was
+  gone. It now needs the source in every catalogue of the dates on which it is
+  bright, and leaves out new sources that are too wide for a point source.
+- A source that stays in place for weeks is no longer flagged as a possible
+  Solar System object.
+- A known star stays marked as a star in later cycles.
+- The before and after images compare the two dates that the candidate is about.
 
 ## [0.2.0, second edition] — 2026-12-25
 

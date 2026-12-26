@@ -16,7 +16,7 @@ def slim(src, dst):
 
     want = {"ra": pick("ra"), "dec": pick("dec"),
             "flux": pick("psf_flux", r"psf_f\d{3}_flux"), "err": pick("psf_flux_err", r"psf_f\d{3}_flux_err"),
-            "ext": pick("is_extended", r"is_extended_f\d{3}"),
+            "ext": pick("is_extended", r"is_extended_f\d{3}"), "fwhm": pick("fwhm", r"fwhm_f\d{3}"),
             "wflag": pick("warning_flags"), "iflag": pick("image_flags"), "pflag": pick("psf_flags", r"psf_flags_f\d{3}")}
     missing = [k for k in ("ra", "dec", "flux", "err") if not want[k]]
     if missing:
@@ -28,7 +28,8 @@ def slim(src, dst):
     ok = np.isfinite(a["ra"]) & np.isfinite(a["dec"]) & np.isfinite(a["flux"]) & (a["err"] > 0)
     bad = np.nan_to_num(a["wflag"], nan=1) + np.nan_to_num(a["iflag"], nan=1) + np.nan_to_num(a["pflag"], nan=1) != 0
     np.savez_compressed(dst, ra=a["ra"][ok], dec=a["dec"][ok], flux=a["flux"][ok].astype("f4"),
-                        err=a["err"][ok].astype("f4"), ext=np.nan_to_num(a["ext"][ok]) > 0, bad=bad[ok])
+                        err=a["err"][ok].astype("f4"), ext=np.nan_to_num(a["ext"][ok]) > 0, bad=bad[ok],
+                        fwhm=np.nan_to_num(a["fwhm"][ok]).astype("f4"))
     ra, dec = a["ra"][ok], a["dec"][ok]
     if len(ra) < 20:
         return len(ra), 0.0, 0.0, 0.0

@@ -10,6 +10,7 @@ ACHIRD searches public telescope data for unusual sources, measures them and kee
 
 - **One command.** `achird --help` shows everything, sorted by purpose. The old commands `achird-radio` and `hunter` still work.
 - **One list of candidates.** What Achird Radio and Achird Transient Hunter find now goes in the same list as the finds of ACHIRD itself. `achird candidates list` shows them all. Finds in simulated data stay out of it.
+- **Fewer false finds.** Achird Transient Hunter now looks at its best candidates in the images of both dates. It drops the ones that didn't change, and streaks of light from bright stars.
 - **Your own selection.** `achird candidates add` puts rows from any catalogue in the list, for example radio sources with a very steep spectrum.
 - **One version number.** ACHIRD and its sub tools now always have the same number. Before, ACHIRD was 0.2.0 and Achird Radio 0.1.0. So 0.1.1 is newer than both.
 - The project has a new address: `github.com/Plygonality/ACHIRD_Skywatch`. Links to the old address still work.

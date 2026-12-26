@@ -189,10 +189,10 @@ or a download: `achird radio workflow run lotss_catalogue -w runs/first`. See
 [its README](toolbox/README.md).
 
 **Achird Transient Hunter** checks what it finds against TNS, SIMBAD and Gaia
-DR3, builds a local dashboard and sends a phone alert. It writes TNS report
-*drafts* and **never submits them**: you review and submit yourself. Setup,
-scheduling and limitations are in
-[its README](src/achird/transient_hunter/README.md).
+DR3, looks at the best finds in the images of both dates, builds a local
+dashboard and sends a phone alert. It writes TNS report *drafts* and **never
+submits them**: you review and submit yourself. Setup, scheduling and
+limitations are in [its README](src/achird/transient_hunter/README.md).
 
 ## 7. System requirements
 
@@ -250,7 +250,7 @@ scikit-learn, matplotlib, pyyaml.
 | `jwst` | stdatamodels | the official JWST DQ table (a documented snapshot is used otherwise) |
 | `align` | reproject | difference images between different pixel grids |
 | `transient-hunter` | astroquery, pyarrow, requests | `achird hunter` |
-| `transient-hunter-images` | transient-hunter + roman + lz4, s3fs | `achird hunter` with before/after cutouts |
+| `transient-hunter-images` | transient-hunter + roman + lz4, s3fs | `achird hunter`, with its check in the images |
 | `all` | all of the above, without `jwst` | everything, including Achird Transient Hunter |
 | `dev` | pytest, pytest-cov, ruff | development |
 

@@ -2,9 +2,10 @@ import json, logging, time
 from pathlib import Path
 import numpy as np
 import requests
-from . import catalog, detect, known, report
+from . import catalog, detect, images, known, report
 
 log = logging.getLogger("hunter")
+WAITING = "waiting for a later cycle"
 
 
 def push(cfg, title, body):
@@ -102,23 +103,38 @@ def vet(store, cfg, mast, touched):
         star = ck.get("_star", False)
         if s >= A["min_score"] and (not ck.get("Gaia DR3") or any("not checked" in str(v) for k, v in ck.items() if k != "TNS")):
             notes, star = known.stars(r["ra"], r["dec"])
-            ck.update(notes)
+            ck.update(notes, _star=star)
         status = "known" if name else "star" if star else "new"
         D["checks"] = ck
-        if s >= A["min_score"] and status == "new" and not r["cutout"] and cut < A["cutouts_per_cycle"]:
-            cut += 1
-            try:
-                from . import images
-                (home / "cutouts").mkdir(exist_ok=True)
-                f = f'TH-{r["id"]:04d}.png'
-                images.make(mast, max(D["bands"].values(), key=lambda b: b["score"]), home / "cutouts" / f)
-                store.x("UPDATE cands SET cutout=? WHERE id=?", f, r["id"])
-                ck.pop("Cutouts", None)
-            except Exception as e:
-                log.warning("cutout for TH-%04d failed: %s", r["id"], e)
-                ck["Cutouts"] = f"failed ({type(e).__name__})"
+        best = max(D["bands"].values(), key=lambda b: b["score"])
+        if s >= A["min_score"] and status == "new":
+            pair = [p["name"] for p in images.pick(best, cfg["detect"]["epoch_gap_days"])]
+            if ck.get("_images") == pair:
+                pass                                        # looked at already
+            elif not A["cutouts_per_cycle"]:
+                ck["Images"] = "not checked (switched off in config.toml)"
+            elif cut >= A["cutouts_per_cycle"]:
+                ck["Images"] = WAITING
+            else:
+                cut += 1
+                try:
+                    (home / "cutouts").mkdir(exist_ok=True)
+                    f = f'TH-{r["id"]:04d}.png'
+                    seen = images.make(mast, best, home / "cutouts" / f, cfg["detect"])
+                    store.x("UPDATE cands SET cutout=? WHERE id=?", f, r["id"])
+                    ck.update({"Images": seen["note"], "_images": pair, "_artefact": seen["artefact"], "_delta": seen["delta_mag"]})
+                except Exception as e:
+                    log.warning("images of TH-%04d failed: %s", r["id"], e)
+                    ck["Images"] = f"not checked ({type(e).__name__})"
+            if ck.get("_images") == pair:
+                if ck["_artefact"]:
+                    status = "artefact"
+                elif ck["_delta"] is not None and best["lower_limit"]:      # the images show it on both dates, so the limit is not the change
+                    best.update(delta_mag=round(ck["_delta"], 3), lower_limit=False, kind={"appeared": "brightened", "vanished": "faded"}[best["kind"]])
+                    best["score"] = detect.score(best)
+                    s = max(detect.score(b, len(D["bands"])) for b in D["bands"].values())
         store.x("UPDATE cands SET score=?, status=?, data=? WHERE id=?", s, status, json.dumps(D), r["id"])
-        if status == "new" and not r["pushed"] and s >= A["min_score"]:
+        if status == "new" and not r["pushed"] and s >= A["min_score"] and ck.get("Images") != WAITING:
             fresh.append((r["id"], s, ck["TNS"]))
     if fresh:
         top = fresh[0]
@@ -141,8 +157,9 @@ def share(store, cfg):
     for r in store.q("SELECT * FROM cands"):
         D = json.loads(r["data"])
         b = max(D["bands"].values(), key=lambda b: b["score"])
-        checks = {k: v for k, v in D.get("checks", {}).items() if k in ("TNS", "SIMBAD", "Gaia DR3")}
-        full = len(checks) == 3 and not any("not checked" in str(v) for v in checks.values())
+        checks = {k: v for k, v in D.get("checks", {}).items() if k in ("TNS", "SIMBAD", "Gaia DR3", "Images")}
+        known_at = [v for k, v in checks.items() if k != "Images"]
+        full = len(known_at) == 3 and not any("not checked" in str(v) for v in known_at)
         f = Find(
             key=f'hunter:{r["ra"]:.5f}:{r["dec"]:.5f}', source_sha256="NO-CHECKSUM", source_file=b["lc"][-1]["name"],
             data_kind="UNVERIFIED",             # the catalogues come from MAST, but no checksum of them is kept
@@ -150,7 +167,7 @@ def share(store, cfg):
             ra=r["ra"], dec=r["dec"], snr=b["sigma"], observatory="Nancy Grace Roman Space Telescope", instrument="WFI", filter=", ".join(sorted(D["bands"])),
             flags="; ".join(b["flags"]), row={"hunter_id": f'TH-{r["id"]:04d}', "hunter_status": r["status"], "score": r["score"], "bands": D["bands"]},
             evidence=[("crossmatch" if full else "other", "; ".join(f"{k}: {v}" for k, v in checks.items()), checks)] if checks else [])
-        if f.candidate_id in there or r["status"] == "new" and r["score"] >= cfg["alert"]["min_score"]:
+        if f.candidate_id in there or r["status"] == "new" and r["score"] >= cfg["alert"]["min_score"] and checks.get("Images") != WAITING:
             finds.append((f, f'hunter:{r["status"]}:{r["updated"]}'))
     new = sum(f.candidate_id not in there for f, _ in finds)
     if new > TOO_MANY:                          # nothing can be deleted there

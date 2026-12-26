@@ -21,7 +21,7 @@ edge_arcsec = 2.0
 min_score = 4.0
 ntfy_server = "https://ntfy.sh"
 ntfy_topic = "{topic}"    # anyone who knows this name can read alerts, so they never contain coordinates
-cutouts_per_cycle = 3     # each candidate streams two images of about 200 MB. 0 = off
+cutouts_per_cycle = 3     # look at this many candidates in the images, two of about 200 MB each. 0 = off, which lets far more false finds through
 
 [candidates]
 db = ""                   # "" = the database that all ACHIRD tools share

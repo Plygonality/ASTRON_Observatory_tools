@@ -8,6 +8,7 @@ from scipy.spatial import ConvexHull, QhullError, cKDTree
 from .catalog import project, unproject
 
 MATCH, LOOSE = 0.15, 0.40           # arcsec
+WIDE = 1.2                          # arcsec. In Roman's catalogues, pieces of diffraction spikes are 1.4 to 2 wide and point sources 0.3 to 0.6
 
 
 def mag(f):
@@ -21,6 +22,7 @@ class Cat:
         self.f, self.e = arr["flux"].astype(float), arr["err"].astype(float)
         self.shift = np.zeros(2)
         self.ext, self.bad = arr["ext"], arr["bad"]
+        self.fwhm = arr.get("fwhm", np.zeros(len(self.f)))      # catalogues that an older version read lack it
         # depth: what a source needs to reach SNR 5 given the typical faint-source error
         faint = self.f < np.median(self.f)
         self.limit = 5 * float(np.median(self.e[faint])) if faint.any() else np.inf
@@ -98,7 +100,7 @@ def field(anchor, others, ra0, dec0, load, P):
     n, k = len(M), len(cats)
     F, E = np.full((n, k), np.nan), np.full((n, k), np.nan)
     COV, LOOSEHIT = np.zeros((n, k), bool), np.zeros((n, k), bool)
-    BAD, EXT = np.zeros((n, k), bool), np.zeros((n, k), bool)
+    BAD, EXT, FWHM = np.zeros((n, k), bool), np.zeros((n, k), bool), np.full((n, k), np.nan)
     for i, c in enumerate(cats):
         COV[:, i] = c.inside(M, P["edge_arcsec"])
         d, j = c.tree.query(M, distance_upper_bound=LOOSE)
@@ -107,7 +109,7 @@ def field(anchor, others, ra0, dec0, load, P):
         LOOSEHIT[:, i] = near & ~hit
         jj = j[hit]
         F[hit, i], E[hit, i] = c.f[jj], c.e[jj]
-        BAD[hit, i], EXT[hit, i] = c.bad[jj], c.ext[jj]
+        BAD[hit, i], EXT[hit, i], FWHM[hit, i] = c.bad[jj], c.ext[jj], c.fwhm[jj]
 
     F[BAD] = E[BAD] = np.nan            # flagged measurements are neither detection nor non-detection
     ne = ep[-1] + 1
@@ -143,7 +145,11 @@ def field(anchor, others, ra0, dec0, load, P):
         hi = max(D, key=lambda e: mean[i, e])
         if mean[i, hi] / err[i, hi] < P["min_snr"]:
             continue
-        gone = [e for e in range(ne) if nd[i, e] == 0 and nmiss[i, e] >= m and mean[i, hi] > 2 * elim[e]]
+        # Roman's catalogues miss about 1 in 100 bright sources, mostly where the diffraction spike of a star crosses them.
+        # A source that is also missed while it is bright did not vanish: there the catalogue is no evidence of absence.
+        missed = any(nd[i, e] and nmiss[i, e] and mean[i, e] > 2 * elim[e] for e in range(ne))
+        wide = np.median(FWHM[i, det[i]]) > WIDE        # something new that wide is a piece of a spike, not a point source
+        gone = [] if missed or wide else [e for e in range(ne) if nd[i, e] == 0 and nmiss[i, e] >= m and mean[i, hi] > 2 * elim[e]]
         kind = None
         if gone:
             lo = min(gone, key=lambda e: elim[e])
@@ -178,7 +184,7 @@ def field(anchor, others, ra0, dec0, load, P):
             if blend is None and a.f[j] > 30 * mean[i, hi] and d < 3:
                 blend = round(float(d), 2)
         flags = []
-        if (times.max() - times.min()) * 24 < 0.5:
+        if (nd[i] > 0).sum() == 1 and (times.max() - times.min()) * 24 < 0.5:      # what stays in place for days is not one
             flags.append("short time span in the bright epoch: a slow Solar System object is possible")
         if blend is not None:
             flags.append(f"source more than 30x brighter {blend} arcsec away: artefact or blending risk")
@@ -202,8 +208,8 @@ def field(anchor, others, ra0, dec0, load, P):
 
 
 def score(c, n_filters=1):
-    s = min(c["delta_mag"], 3) + min(np.log10(max(c["sigma"], 1)), 2)
-    s += 1 if c["kind"] in ("appeared", "vanished") else 0
+    """Order of looking, not a probability. Two thirds of all sources in Roman's catalogues are called extended, so that flag costs nothing."""
+    s = 1 + min(c["delta_mag"], 3) + min(np.log10(max(c["sigma"], 1)), 2)
     s += 1 if c["host_arcsec"] is not None and c["host_arcsec"] < 4 else 0
     s += 1.5 * (n_filters - 1)
-    return round(float(s - 1.2 * len(c["flags"])), 2)
+    return round(float(s - 1.2 * sum(not f.startswith("measured as extended") for f in c["flags"])), 2)

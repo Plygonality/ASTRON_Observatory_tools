@@ -15,7 +15,7 @@ pa = pytest.importorskip("pyarrow", reason="needs the transient-hunter extra")
 pytest.importorskip("requests", reason="needs the transient-hunter extra")
 import pyarrow.parquet as pq
 
-from achird.transient_hunter import archive, catalog, cli, config, cycle, known
+from achird.transient_hunter import archive, catalog, cli, config, cycle, detect, images, known
 from achird.transient_hunter.store import Store
 
 RA0, DEC0 = 150.16, 2.117
@@ -42,7 +42,9 @@ class FakeMast:
                     if inject:
                         add = [(10, 10, {0: 23.23, 1: 24.46, 2: 25.05}[e]),       # fades like T1-02
                                (-60, 40, {0: None, 1: None, 2: 23.8}[e]),          # appears
-                               (50, -70 + 0.5 * d, 23.0 if e == 1 else None)]      # moves between dithers
+                               (50, -70 + 0.5 * d, 23.0 if e == 1 else None),      # moves between dithers
+                               (120, -30, 22.0 if e == 2 and d != 1 else None),    # the catalogue misses it, also while it is bright
+                               (-120, 90, 21.5 if e == 1 else None)]               # a piece of a diffraction spike
                         if d == 1 and e == 2:
                             add.append((90, 90, 22.0))                            # single-exposure cosmic ray
                         for q in add:
@@ -56,11 +58,12 @@ class FakeMast:
                     er = np.hypot(er, .004 * f)
                     fo = r.normal(f, er)
                     s = fo > 5 * er
+                    width = np.where(np.hypot(X[k] + 120, Y[k] - 90) < .3, 1.8, .3).astype("f4")
                     ra, dec = catalog.unproject((X[k] + sx + r.normal(0, .01, k.sum()))[s], (Y[k] + sy + r.normal(0, .01, k.sum()))[s], RA0, DEC0)
                     b = filt.lower()
                     col = (lambda a: f"psf_{b}_{a}") if fi == 0 else (lambda a: f"psf_{a}")   # both schema styles
                     t_ = pa.table({"label": np.arange(s.sum()), "ra": ra, "dec": dec, col("flux"): (fo[s] * zp).astype("f4"),
-                                   col("flux_err"): (er[s] * zp).astype("f4"), "is_extended": EX[k][s],
+                                   col("flux_err"): (er[s] * zp).astype("f4"), "is_extended": EX[k][s], "fwhm": width[s],
                                    "warning_flags": np.zeros(s.sum(), "i4"), "image_flags": np.zeros(s.sum(), "i4")})
                     buf = io.BytesIO(); pq.write_table(t_, buf)
                     self.files[name] = buf.getvalue()
@@ -135,6 +138,86 @@ def test_candidates_go_to_the_shared_database(env, tmp_path, monkeypatch):
     store.x("UPDATE cands SET status='known' WHERE id=?", alerted[0]["id"])     # the TNS lists it now
     cycle.share(store, cfg)
     assert len(db.list()) == 2 and sorted(len(db.get(c)["detections"]) for c in rows["candidate_id"]) == [1, 2]
+
+
+def picture(flux, spike=0.0, seed=0):
+    """A Roman-like image with a source, or a diffraction spike, at the position that is asked for."""
+    y, x = np.mgrid[:101, :101] - 50
+    njy = np.random.default_rng(seed).normal(300, 15, x.shape) + flux / (2 * np.pi) * np.exp(-(x ** 2 + y ** 2) / 2)
+    njy += spike * np.exp(-(x * .5 - y * .866) ** 2 / 2)
+    dq = np.zeros(x.shape, "u4")
+    dq[50, 55], njy[50, 55] = 1, 1e6                        # a pixel that must be ignored
+    wcs = type("Wcs", (), {"invert": lambda self, ra, dec: (50.2, 49.9)})()
+    return type("Image", (), {"tree": {"roman": {"data": njy / 150, "dq": dq, "meta": {
+        "wcs": wcs, "photometry": {"conversion_megajanskys": .5, "pixel_area": 3e-13}}}}})()
+
+
+@pytest.mark.parametrize("bright, faint, artefact, delta, note", [
+    ((5000,), (0,), False, None, "visible on one date only"),
+    ((5000,), (1500,), False, 1.31, "changed by"),
+    ((5000,), (4900,), True, 0.02, "no change"),
+    ((0, 800), (0,), True, None, "a line"),
+    ((200,), (0,), False, None, "not checked (too faint"),
+])
+def test_what_the_images_say(bright, faint, artefact, delta, note):
+    a, b = (images.stamp(picture(*p, seed=i), 1.0, 2.0) for i, p in enumerate((bright, faint)))
+    assert a.shape == (61, 61) and np.isnan(a[30, 35]) and np.isnan(a).sum() == 1
+    r = images.compare(a, b, 0.3)
+    assert r["artefact"] is artefact and r["note"].startswith(note)
+    assert r["delta_mag"] == (None if delta is None else pytest.approx(delta, abs=.12))
+    if bright[0] == 5000:
+        assert images.measure(a)[0] == pytest.approx(5000 * .96, rel=.05)       # the aperture holds 96% of this source
+
+
+@pytest.mark.parametrize("bright, faint, status, alerts", [
+    ((5000,), (0,), "new", 1), ((5000,), (4900,), "artefact", 0), ((0, 800), (0,), "artefact", 0)])
+def test_the_images_decide_what_is_reported(env, bright, faint, status, alerts):
+    from achird.candidates import CandidateStore, shared_db
+    store, cfg, sent = env
+    cfg["alert"]["cutouts_per_cycle"] = 1
+
+    class Mast(FakeMast):
+        calls = 0
+
+        def image(self, name):
+            Mast.calls += 1
+            return picture(*(bright if Mast.calls % 2 else faint))
+
+    cycle.run(store, cfg, Mast())
+    waiting = [r for r in store.q("SELECT * FROM cands") if json.loads(r["data"])["checks"].get("Images") == cycle.WAITING]
+    assert Mast.calls == 2 and len(waiting) == 1                                # one candidate per cycle, the other one is not reported yet
+    assert len(CandidateStore(shared_db()).list()) == alerts
+    for _ in range(3):
+        cycle.run(store, cfg, Mast())
+    assert Mast.calls == 4                                                      # nothing is downloaded twice
+    assert {r["status"] for r in store.q("SELECT status FROM cands")} == {status}
+    db = CandidateStore(shared_db())
+    assert len(db.list()) == len(sent) == 2 * alerts
+    assert "_images" not in (store.home / "dashboard.html").read_text("utf-8")
+    if alerts:
+        assert "Images: visible on one date only" in str([db.get(c)["evidence"] for c in db.list()["candidate_id"]])
+
+
+def test_a_known_star_stays_known(env, monkeypatch):
+    store, cfg, sent = env
+    monkeypatch.setattr(known, "stars", lambda ra, dec: ({"SIMBAD": "a star", "Gaia DR3": "1, G=20"}, True))
+    cycle.run(store, cfg, FakeMast())
+    store.x("UPDATE cats SET analysed=0")
+    cycle.run(store, cfg, FakeMast())
+    assert {r["status"] for r in store.q("SELECT status FROM cands")} == {"star"} and not sent
+
+
+def test_the_dates_that_are_compared():
+    p = lambda t, mag, limit=25.0: dict(name=f"{t}", mjd=t, mag=mag, limit=limit)
+    lc = [p(10.0, None, 25.1), p(10.1, None, 25.2), p(20.0, 21.0), p(20.1, None, 26.0), p(20.2, 20.9)]
+    assert [q["name"] for q in images.pick({"lc": lc})] == ["20.2", "10.1"]     # not 20.1: that is the date on which it is bright
+    assert [q["name"] for q in images.pick({"lc": [p(1.0, 20.0), p(9.0, 22.0)]})] == ["1.0", "9.0"]
+
+
+def test_flags_that_do_not_fit():
+    c = dict(delta_mag=1.0, sigma=10.0, kind="faded", host_arcsec=None, flags=[])
+    ext, slow = "measured as extended: galaxy nucleus or bad deblend possible", "short time span in the bright epoch: a slow Solar System object is possible"
+    assert detect.score(c) == detect.score({**c, "flags": [ext]}) == pytest.approx(detect.score({**c, "flags": [slow]}) + 1.2)
 
 
 def test_a_flood_of_candidates_stays_out_of_the_shared_database(env, monkeypatch, caplog):

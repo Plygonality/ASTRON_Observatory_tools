@@ -39,9 +39,9 @@ What is left and reaches `alert.min_score` is looked at in the images, `alert.cu
   `detect.min_delta_mag`, it gets the status `artefact`. So does a line, such as a spike.
 * If it is there on both dates but changed, the measured change replaces the limit from the catalogue.
 * Artefacts stay on the dashboard, below the rest. They cause no alert and do not go in the shared list.
-* A candidate that has to wait for its turn is reported after its images were looked at. If the images cannot be read, it is
-  reported with `Images: not checked`. This is also the case with `cutouts_per_cycle = 0`, or without the packages of the
-  extra `transient-hunter-images`.
+* A candidate that has to wait for its turn is reported after its images were looked at. If the images cannot be read
+  in three cycles, it is reported with `Images: not checked`. This is also the case with `cutouts_per_cycle = 0`, or
+  without the packages of the extra `transient-hunter-images`.
 
 ## Its candidates in the shared list
 

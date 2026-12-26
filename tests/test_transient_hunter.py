@@ -79,7 +79,7 @@ class FakeMast:
         path.write_bytes(self.files[name]); return True
 
     def image(self, name):
-        raise OSError("no image in test")
+        raise ImportError("the packages for images are not installed")
 
 
 @pytest.fixture
@@ -196,6 +196,19 @@ def test_the_images_decide_what_is_reported(env, bright, faint, status, alerts):
     assert "_images" not in (store.home / "dashboard.html").read_text("utf-8")
     if alerts:
         assert "Images: visible on one date only" in str([db.get(c)["evidence"] for c in db.list()["candidate_id"]])
+
+
+def test_images_that_cannot_be_read_are_tried_again(env):
+    store, cfg, sent = env
+
+    class Mast(FakeMast):
+        def image(self, name):
+            raise OSError("the archive answers 500")
+
+    for alerts in (0, 0, 1):
+        cycle.run(store, cfg, Mast())
+        assert len(sent) == alerts
+    assert "not checked (OSError)" in (store.home / "dashboard.html").read_text("utf-8")
 
 
 def test_a_known_star_stays_known(env, monkeypatch):

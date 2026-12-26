@@ -125,7 +125,9 @@ def vet(store, cfg, mast, touched):
                     ck.update({"Images": seen["note"], "_images": pair, "_artefact": seen["artefact"], "_delta": seen["delta_mag"]})
                 except Exception as e:
                     log.warning("images of TH-%04d failed: %s", r["id"], e)
-                    ck["Images"] = f"not checked ({type(e).__name__})"
+                    ck["_tries"] = ck.get("_tries", 0) + 1
+                    retry = ck["_tries"] < 3 and not isinstance(e, ImportError)     # the archive may be back next time, a missing package is not
+                    ck["Images"] = WAITING if retry else f"not checked ({type(e).__name__})"
             if ck.get("_images") == pair:
                 if ck["_artefact"]:
                     status = "artefact"
